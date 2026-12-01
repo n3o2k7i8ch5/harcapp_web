@@ -7,6 +7,7 @@ import 'package:harcapp_core/comm_widgets/app_text_field_hint.dart';
 import 'package:harcapp_core/comm_widgets/simple_button.dart';
 import 'package:harcapp_core/harcthought/common/file_format.dart';
 import 'package:harcapp_core/harcthought/common/file_format_selector_row_widget.dart';
+import 'package:harcapp_core/harcthought/konspekts/konspekt.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/konspekt_workspace/models/konspekt_attachment_data.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
@@ -127,34 +128,13 @@ class _CounterButton extends StatelessWidget {
       );
 }
 
-enum _AmountMode { absolute, perParticipant }
-
 class _MaterialWidgetState extends State<MaterialWidget> {
-
-  late _AmountMode _amountMode;
 
   int get index => widget.index;
   KonspektMaterialData get materialData => widget.materialData;
   Widget? get nameTrailing => widget.nameTrailing;
   List<KonspektAttachmentData> get attachments => widget.attachments;
   VoidCallback? get onRemove => widget.onRemove;
-
-  TextEditingController? get _activeAmountController =>
-      _amountMode == _AmountMode.absolute
-          ? materialData.amountController
-          : materialData.amountAttendantFactorController;
-
-  @override
-  void initState() {
-    super.initState();
-    final hasPerParticipant =
-        (materialData.amountAttendantFactorController?.text.trim() ?? '').isNotEmpty;
-    final hasAbsolute =
-        (materialData.amountController?.text.trim() ?? '').isNotEmpty;
-    _amountMode = hasPerParticipant && !hasAbsolute
-        ? _AmountMode.perParticipant
-        : _AmountMode.absolute;
-  }
 
   @override
   Widget build(BuildContext context) => Material(
@@ -177,20 +157,9 @@ class _MaterialWidgetState extends State<MaterialWidget> {
                   ),
                   SizedBox(width: Dimen.defMarg),
                   _AmountSection(
-                    controller: _activeAmountController,
-                    amountMode: _amountMode,
-                    onModeChanged: (mode) => setState(() {
-                      // Preserve entered value when switching between absolute / per-participant
-                      final prevController = _activeAmountController;
-                      _amountMode = mode;
-                      final nextController = _activeAmountController;
-                      if (prevController != null &&
-                          nextController != null &&
-                          !identical(prevController, nextController) &&
-                          prevController.text.trim().isNotEmpty) {
-                        nextController.text = prevController.text;
-                      }
-                    }),
+                    controller: materialData.amountController,
+                    amountUnit: materialData.amountUnit,
+                    onUnitChanged: (unit) => setState(() => materialData.amountUnit = unit),
                   ),
                   if (nameTrailing != null) ...[
                     SizedBox(width: Dimen.defMarg),
@@ -273,14 +242,20 @@ class _SecondaryField extends StatelessWidget {
 
 class _AmountSection extends StatelessWidget {
   final TextEditingController? controller;
-  final _AmountMode amountMode;
-  final ValueChanged<_AmountMode> onModeChanged;
+  final KonspektMaterialAmountUnit amountUnit;
+  final ValueChanged<KonspektMaterialAmountUnit> onUnitChanged;
 
   const _AmountSection({
     required this.controller,
-    required this.amountMode,
-    required this.onModeChanged,
+    required this.amountUnit,
+    required this.onUnitChanged,
   });
+
+  static String _unitText(KonspektMaterialAmountUnit unit) => switch(unit){
+    KonspektMaterialAmountUnit.pieces => 'Łącznie',
+    KonspektMaterialAmountUnit.perAttendant => 'Na uczestnika',
+    KonspektMaterialAmountUnit.perGroup => 'Na grupę',
+  };
 
   @override
   Widget build(BuildContext context) => IntrinsicHeight(
@@ -302,16 +277,12 @@ class _AmountSection extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _AmountModeButton(
-                  text: 'Łącznie',
-                  selected: amountMode == _AmountMode.absolute,
-                  onTap: () => onModeChanged(_AmountMode.absolute),
-                ),
-                _AmountModeButton(
-                  text: 'Na uczestnika',
-                  selected: amountMode == _AmountMode.perParticipant,
-                  onTap: () => onModeChanged(_AmountMode.perParticipant),
-                )
+                for(final unit in KonspektMaterialAmountUnit.values)
+                  _AmountModeButton(
+                    text: _unitText(unit),
+                    selected: amountUnit == unit,
+                    onTap: () => onUnitChanged(unit),
+                  ),
               ],
             ),
           ),

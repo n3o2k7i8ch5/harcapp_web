@@ -34,7 +34,6 @@ KonspektData _buildBaseKonspekt({
     additionalPreparationController: TextEditingController(text: 'Przygotowanie'),
     attachmentNameController: TextEditingController(text: 'zalacznik'),
     amountController: TextEditingController(text: '1'),
-    amountAttendantFactorController: TextEditingController(text: '0'),
   );
 
   final KonspektStepData step = KonspektStepData(
@@ -182,7 +181,7 @@ void _expectMaterialDataEqual(KonspektMaterialData restored, KonspektMaterialDat
   expect(restored.additionalPreparationController?.text, original.additionalPreparationController?.text, reason: reason);
   expect(restored.attachmentNameController?.text, original.attachmentNameController?.text, reason: reason);
   expect(restored.amountController?.text, original.amountController?.text, reason: reason);
-  expect(restored.amountAttendantFactorController?.text, original.amountAttendantFactorController?.text, reason: reason);
+  expect(restored.amountUnit, original.amountUnit, reason: reason);
 }
 
 void _expectStepDataEqual(KonspektStepData restored, KonspektStepData original, {String? reason}) {
@@ -285,6 +284,27 @@ void _expectKonspektDataEqual(KonspektData restored, KonspektData original, {Str
 }
 
 void main() {
+
+  test('Material JSON: old amountAttendantFactor is read as perAttendant', () {
+    final legacy = <String, dynamic>{'amount': 1, 'amountAttendantFactor': 10, 'name': 'Żetony'};
+    final m = KonspektMaterial.fromJsonMap(legacy);
+    expect(m.amount, 10);
+    expect(m.amountUnit, KonspektMaterialAmountUnit.perAttendant);
+
+    final d = KonspektMaterialData.fromJsonMap(legacy);
+    expect(d.amount, 10);
+    expect(d.amountUnit, KonspektMaterialAmountUnit.perAttendant);
+
+    final plain = KonspektMaterial.fromJsonMap({'amount': 2, 'amountAttendantFactor': null, 'name': 'Kartki'});
+    expect(plain.amount, 2);
+    expect(plain.amountUnit, KonspektMaterialAmountUnit.pieces);
+
+    final group = KonspektMaterial(amount: 1, amountUnit: KonspektMaterialAmountUnit.perGroup, name: 'Plansza');
+    final back = KonspektMaterial.fromJsonMap(Map<String, dynamic>.from(group.toJsonMap()));
+    expect(back.amount, 1);
+    expect(back.amountUnit, KonspektMaterialAmountUnit.perGroup);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('KonspektData spheres roundtrip for multiple variants', () {
@@ -329,8 +349,8 @@ void main() {
       commentController: TextEditingController(text: 'Uważać na ogień'),
       additionalPreparationController: TextEditingController(text: 'Kupić dzień wcześniej'),
       attachmentNameController: TextEditingController(text: 'zalacznik_swieczka'),
-      amountController: TextEditingController(text: '10'),
-      amountAttendantFactorController: TextEditingController(text: '2'),
+      amountController: TextEditingController(text: '2'),
+      amountUnit: KonspektMaterialAmountUnit.perAttendant,
     );
 
     final KonspektMaterialData material2 = KonspektMaterialData(
@@ -339,8 +359,7 @@ void main() {
       additionalPreparationController: TextEditingController(text: 'Wydrukować w kolorze'),
       attachmentNameController: TextEditingController(text: 'zalacznik_mapa'),
       amountController: TextEditingController(text: '1'),
-      amountAttendantFactorController: TextEditingController(text: '0'),
-    );
+      );
 
     final KonspektStepData step1 = KonspektStepData(
       titleController: TextEditingController(text: 'Zbiórka i wprowadzenie'),
@@ -489,7 +508,7 @@ void main() {
       expect(r.additionalPreparationController?.text, o.additionalPreparationController?.text);
       expect(r.attachmentNameController?.text, o.attachmentNameController?.text);
       expect(r.amountController?.text, o.amountController?.text);
-      expect(r.amountAttendantFactorController?.text, o.amountAttendantFactorController?.text);
+      expect(r.amountUnit, o.amountUnit);
     }
 
     // Załączniki (na poziomie rdzenia konspektu, nie binarnych plików).

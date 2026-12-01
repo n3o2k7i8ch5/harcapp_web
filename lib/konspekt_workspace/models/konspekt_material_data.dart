@@ -6,16 +6,16 @@ class KonspektMaterialData extends BaseKonspektMaterial{
   final TextEditingController? commentController;
   final TextEditingController? additionalPreparationController;
   final TextEditingController? attachmentNameController;
-  final TextEditingController? amountController; // plain amount
-  final TextEditingController? amountAttendantFactorController; // per participant factor
+  final TextEditingController? amountController;
+  KonspektMaterialAmountUnit amountUnit;
 
-  const KonspektMaterialData({
+  KonspektMaterialData({
     required this.nameController,
     this.commentController,
     this.additionalPreparationController,
     this.attachmentNameController,
     this.amountController,
-    this.amountAttendantFactorController,
+    this.amountUnit = KonspektMaterialAmountUnit.pieces,
   });
   
   static KonspektMaterialData empty() => KonspektMaterialData(
@@ -24,7 +24,6 @@ class KonspektMaterialData extends BaseKonspektMaterial{
       additionalPreparationController: TextEditingController(),
       attachmentNameController: TextEditingController(),
       amountController: TextEditingController(),
-      amountAttendantFactorController: TextEditingController()
   );
 
   String get name => nameController.text;
@@ -32,11 +31,10 @@ class KonspektMaterialData extends BaseKonspektMaterial{
   String? get additionalPreparation => _textOrNull(additionalPreparationController);
   String? get attachmentName => _textOrNull(attachmentNameController);
   int? get amount => _intOrNull(amountController);
-  int? get amountAttendantFactor => _intOrNull(amountAttendantFactorController);
 
   KonspektMaterial toKonspektMaterial() => KonspektMaterial(
     amount: amount,
-    amountAttendantFactor: amountAttendantFactor,
+    amountUnit: amountUnit,
     name: name,
     comment: comment,
     attachmentName: attachmentName,
@@ -59,25 +57,18 @@ class KonspektMaterialData extends BaseKonspektMaterial{
   }
 
 
-  static KonspektMaterialData fromJsonMap(Map<String, dynamic> map) => KonspektMaterialData(
-    nameController: TextEditingController(text: map['name']),
-    commentController: TextEditingController(text: map['comment']),
-    additionalPreparationController: TextEditingController(text: map['additionalPreparation']),
-    attachmentNameController: TextEditingController(text: map['attachmentName']),
-
-    // Jeśli w JSON-ie amount/amountAttendantFactor są null,
-    // nie chcemy mieć dosłownego tekstu 'null' w polu liczbowym.
-    // Zamiast tego wstawiamy pusty string, a logika UI zadba
-    // o domyślną wartość (np. 1) tam, gdzie to potrzebne.
-    amountController: TextEditingController(
-      text: map['amount'] == null ? '' : map['amount'].toString(),
-    ),
-    amountAttendantFactorController: TextEditingController(
-      text: map['amountAttendantFactor'] == null
-          ? ''
-          : map['amountAttendantFactor'].toString(),
-    ),
-  );
+  static KonspektMaterialData fromJsonMap(Map<String, dynamic> map){
+    final (amount, amountUnit) = BaseKonspektMaterial.amountFromJsonMap(map);
+    return KonspektMaterialData(
+      nameController: TextEditingController(text: map['name']),
+      commentController: TextEditingController(text: map['comment']),
+      additionalPreparationController: TextEditingController(text: map['additionalPreparation']),
+      attachmentNameController: TextEditingController(text: map['attachmentName']),
+      // Pusty tekst zamiast 'null' — UI samo wstawi domyślne 1.
+      amountController: TextEditingController(text: amount?.toString() ?? ''),
+      amountUnit: amountUnit,
+    );
+  }
 
   static KonspektMaterialData fromKonspektMaterial(KonspektMaterial m) => KonspektMaterialData(
     nameController: TextEditingController(text: m.name),
@@ -85,7 +76,7 @@ class KonspektMaterialData extends BaseKonspektMaterial{
     additionalPreparationController: TextEditingController(text: m.additionalPreparation),
     attachmentNameController: TextEditingController(text: m.attachmentName),
     amountController: TextEditingController(text: m.amount?.toString() ?? ''),
-    amountAttendantFactorController: TextEditingController(text: m.amountAttendantFactor?.toString() ?? ''),
+    amountUnit: m.amountUnit,
   );
 
 }
