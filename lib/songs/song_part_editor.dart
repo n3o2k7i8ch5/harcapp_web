@@ -12,7 +12,9 @@ import 'package:harcapp_core/song_book/song_editor/widgets/song_part_editor_temp
 import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:harcapp_web/songs/providers.dart';
+import 'package:harcapp_web/songs/part_chord_player.dart';
 import 'package:harcapp_web/songs/song_address.dart';
+import 'package:harcapp_core/song_book/song_editor/widgets/song_part_editor_template/providers.dart';
 
 /// Which verse (from 1) the part at [index] of [song] is: the refrains in
 /// between are not counted.
@@ -153,6 +155,10 @@ class SongPartEditorState extends State<SongPartEditor>{
 
   late bool showErrBar;
 
+  /// Czy nad edytorem jest odtwarzacz akordów. Zostaje włączony w kolejnych
+  /// oknach, dopóki strona jest otwarta.
+  static bool _chordPlayerShown = false;
+
   String get title {
     if(isRefren) return 'Refren';
     int? number = widget.verseNumber;
@@ -177,13 +183,31 @@ class SongPartEditorState extends State<SongPartEditor>{
       onChordsChanged: onChordsChanged,
       onShiftedChanged: onShiftedChanged,
       // Back (the app bar's default) drops the changes, the check keeps them.
-      topBuilder: (context, state) => AppBarX(
-        backgroundColor: cardEnab_(context),
-        title: title,
-        actions: [
-          AppButton(
-            icon: Icon(MdiIcons.check),
-            onTap: widget.onConfirm,
+      topBuilder: (context, state) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppBarX(
+            backgroundColor: cardEnab_(context),
+            title: title,
+            actions: [
+              AppButton(
+                icon: Icon(_chordPlayerShown ? MdiIcons.guitarPick : MdiIcons.guitarPickOutline),
+                color: _chordPlayerShown ? accent_(context) : null,
+                tooltip: _chordPlayerShown ? 'Schowaj gryf' : 'Pokaż gryf',
+                onTap: () => setState(() => _chordPlayerShown = !_chordPlayerShown),
+              ),
+              AppButton(
+                icon: Icon(MdiIcons.check),
+                onTap: widget.onConfirm,
+              ),
+            ],
+          ),
+          _AnimatedReveal(
+            shown: _chordPlayerShown,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Dimen.defMarg),
+              child: PartChordPlayer(chords: ChordsProvider.of(context).controller),
+            ),
           ),
         ],
       ),
@@ -199,6 +223,29 @@ class SongPartEditorState extends State<SongPartEditor>{
         ],
       ),
     ),
+  );
+
+}
+
+/// [child] wysuwa się (i chowa) pionowo, gdy [shown] się zmienia.
+class _AnimatedReveal extends StatelessWidget{
+
+  final bool shown;
+  final Widget child;
+
+  const _AnimatedReveal({required this.shown, required this.child});
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 250),
+    switchInCurve: Curves.easeOutCubic,
+    switchOutCurve: Curves.easeInCubic,
+    transitionBuilder: (child, animation) => SizeTransition(
+      sizeFactor: animation,
+      axisAlignment: -1,
+      child: FadeTransition(opacity: animation, child: child),
+    ),
+    child: shown ? child : const SizedBox(width: double.infinity),
   );
 
 }

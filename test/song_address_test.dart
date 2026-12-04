@@ -9,6 +9,9 @@ import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/song_address.dart';
 import 'package:harcapp_web/songs/song_part_editor.dart';
+import 'package:harcapp_web/songs/part_chord_player.dart';
+import 'package:harcapp_core/song_book/providers.dart';
+import 'package:harcapp_web/songs/song_preview_widget.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:oktoast/oktoast.dart';
@@ -114,7 +117,7 @@ Future<(FakeBrowser, GoRouter)> _pumpApp(WidgetTester tester) async {
   final router = _router();
   addTearDown(router.dispose);
 
-  await tester.pumpWidget(MultiProvider(
+  await tester.pumpWidget(HarcAppSongBook(MultiProvider(
     providers: [
       ChangeNotifierProvider.value(value: all),
       ChangeNotifierProvider(create: (_) => CurrentItemProvider(song: SongRaw.empty())),
@@ -130,7 +133,7 @@ Future<(FakeBrowser, GoRouter)> _pumpApp(WidgetTester tester) async {
       theme: ColorPackGraphite().themeData(context),
       routerConfig: router,
     ))),
-  ));
+  ), SongBaseSettings()));
   await tester.pumpAndSettle();
   return (browser, router);
 }
@@ -319,5 +322,24 @@ void main() {
     expect(browser.location, pathSongWorkshop);
     await tester.pump(const Duration(seconds: 10));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the pick button slides the chord player of the part in and out', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final (browser, _) = await _pumpApp(tester);
+    b.songParts[0].chords = 'a C';
+    await browser.open(pathSongPartOf(all.keyOf(b)!, verseNumber: 1));
+    await tester.pumpAndSettle();
+    expect(find.byType(PartChordPlayer), findsNothing);
+
+    await tester.tap(find.byIcon(MdiIcons.guitarPickOutline));
+    await tester.pumpAndSettle();
+    expect(find.byType(PartChordPlayer), findsOneWidget);
+
+    await tester.tap(find.byIcon(MdiIcons.guitarPick));
+    await tester.pumpAndSettle();
+    expect(find.byType(PartChordPlayer), findsNothing);
   });
 }
