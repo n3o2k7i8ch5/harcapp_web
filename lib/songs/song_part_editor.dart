@@ -13,6 +13,8 @@ import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/part_chord_player.dart';
+import 'package:harcapp_web/songs/part_editor_panels.dart';
+import 'package:provider/provider.dart';
 import 'package:harcapp_web/songs/song_address.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/song_part_editor_template/providers.dart';
 
@@ -82,10 +84,6 @@ class _SongPartEditorDialogState extends State<SongPartEditorDialog>{
 
   bool showErrBar = true;
 
-  /// Czy nad edytorem jest odtwarzacz akordów. Zostaje włączony w kolejnych
-  /// oknach, dopóki strona jest otwarta.
-  static bool _chordPlayerShown = false;
-
   String get title => widget.isRefren ? 'Refren' : 'Zwrotka ${widget.verseNumber}';
 
   void _onChordsChanged(String newChords, int errCount){
@@ -130,39 +128,33 @@ class _SongPartEditorDialogState extends State<SongPartEditorDialog>{
             mainAxisSize: MainAxisSize.min,
             children: [
               // Jasny pasek: z niego wystaje zakładka kostki, w kolorze panelu
-              // gryfu pod spodem. Zakładka pod paskiem, nie w nim: splash
-              // przycisku rysuje się na pasku, więc na wierzchu zakładki.
-              Stack(
-                children: [
-                  Positioned.fill(child: ColoredBox(color: background_(context))),
-                  // Kostka jest drugim przyciskiem od prawej, za nią ptaszek.
-                  Positioned(
-                    top: 0,
-                    bottom: 0,
-                    right: kMinInteractiveDimension,
-                    width: kMinInteractiveDimension,
-                    child: _Tab(shown: _chordPlayerShown, color: cardEnab_(context)),
-                  ),
-                  AppBarX(
-                    backgroundColor: Colors.transparent,
-                    title: title,
-                    actions: [
-                      AppButton(
-                        icon: Icon(_chordPlayerShown ? MdiIcons.guitarPick : MdiIcons.guitarPickOutline),
-                        tooltip: _chordPlayerShown ? 'Schowaj gryf' : 'Pokaż gryf',
-                        onTap: () => setState(() => _chordPlayerShown = !_chordPlayerShown),
+              // gryfu pod spodem.
+              Consumer<PartEditorPanelsProvider>(
+                builder: (context, panels, _) => AppBarX(
+                  backgroundColor: background_(context),
+                  title: title,
+                  actions: [
+                    _Tab(
+                      shown: panels.chordPlayer,
+                      color: cardEnab_(context),
+                      child: AppButton(
+                        icon: Icon(panels.chordPlayer ? MdiIcons.guitarPick : MdiIcons.guitarPickOutline),
+                        tooltip: panels.chordPlayer ? 'Schowaj gryf' : 'Pokaż gryf',
+                        onTap: () => panels.chordPlayer = !panels.chordPlayer,
                       ),
-                      AppButton(
-                        icon: Icon(MdiIcons.check),
-                        onTap: confirm,
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                    AppButton(
+                      icon: Icon(MdiIcons.check),
+                      onTap: confirm,
+                    ),
+                  ],
+                ),
               ),
-              _AnimatedReveal(
-                shown: _chordPlayerShown,
-                child: PartChordPlayer(chords: ChordsProvider.of(context).controller),
+              Consumer<PartEditorPanelsProvider>(
+                builder: (context, panels, _) => _AnimatedReveal(
+                  shown: panels.chordPlayer,
+                  child: PartChordPlayer(chords: ChordsProvider.of(context).controller),
+                ),
               ),
             ],
           ),
@@ -207,31 +199,41 @@ class _AnimatedReveal extends StatelessWidget{
 
 }
 
-/// Zakładka w kolorze [color] za przyciskiem paska, jak wybrana karta
-/// przeglądarki: od dołu paska, gdzie przechodzi w panel pod nim, wklęsłymi
-/// łukami po bokach. Wysuwa się z panelu, gdy [shown].
+/// Zakładka w kolorze [color] za przyciskiem paska [child], jak wybrana
+/// karta przeglądarki: od góry przycisku do dołu paska, gdzie wklęsłymi
+/// łukami po bokach przechodzi w panel pod nim. Wysuwa się z panelu, gdy
+/// [shown].
+///
+/// Rysuje się na pasku tak jak splash przycisku ([Ink]), więc jest zawsze
+/// tam, gdzie przycisk, a splash — na jej wierzchu.
 class _Tab extends StatelessWidget{
 
   static const Duration duration = Duration(milliseconds: 250);
 
   final bool shown;
   final Color color;
+  final Widget child;
 
-  const _Tab({required this.shown, required this.color});
+  const _Tab({required this.shown, required this.color, required this.child});
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(end: shown ? 1 : 0),
     duration: duration,
     curve: shown ? Curves.easeOutCubic : Curves.easeInCubic,
-    builder: (context, rise, _) => CustomPaint(
-      painter: _TabPainter(color: color, rise: rise),
+    builder: (context, rise, child) => Ink(
+      decoration: rise == 0 ? null : ShapeDecoration(color: color, shape: _TabBorder(rise)),
+      child: child,
     ),
+    child: child,
   );
 
 }
 
-class _TabPainter extends CustomPainter{
+/// Obrys zakładki wokół przycisku wyśrodkowanego w pasku: sięga do dołu
+/// paska (wysokości [kToolbarHeight], jak [AppBarX]), [rise] (0..1) — na ile
+/// jest wysunięta.
+class _TabBorder extends ShapeBorder{
 
   /// Zaokrąglenie górnych rogów zakładki.
   static const double radius = 12;
@@ -239,39 +241,49 @@ class _TabPainter extends CustomPainter{
   /// Łuki, którymi zakładka przechodzi w panel.
   static const double fillet = 8;
 
-  final Color color;
-
-  /// Jak bardzo jest wysunięta: 0 — schowana w panelu, 1 — cała.
   final double rise;
 
-  const _TabPainter({required this.color, required this.rise});
+  const _TabBorder(this.rise);
 
   @override
-  void paint(Canvas canvas, Size size){
-    if(rise == 0) return;
-    // Jak przycisk: od jego góry (wyśrodkowanego w pasku) do dołu paska.
-    double top = (size.height - kMinInteractiveDimension)/2;
-    double height = (size.height - top)*rise;
-    double y = size.height - height;
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}){
+    // Dół paska: przycisk jest w nim wyśrodkowany.
+    double h = rect.bottom + (kToolbarHeight - rect.height)/2;
+    double height = (h - rect.top)*rise;
+    double y = h - height;
     double r = radius.clamp(0, height);
     double f = fillet.clamp(0, height);
-    double w = size.width;
-    double h = size.height;
+    double l = rect.left;
+    double w = rect.right;
 
-    Path path = Path()
-      ..moveTo(-f, h)
-      ..quadraticBezierTo(0, h, 0, h - f)
-      ..lineTo(0, y + r)
-      ..quadraticBezierTo(0, y, r, y)
+    return Path()
+      ..moveTo(l - f, h)
+      ..quadraticBezierTo(l, h, l, h - f)
+      ..lineTo(l, y + r)
+      ..quadraticBezierTo(l, y, l + r, y)
       ..lineTo(w - r, y)
       ..quadraticBezierTo(w, y, w, y + r)
       ..lineTo(w, h - f)
       ..quadraticBezierTo(w, h, w + f, h)
       ..close();
-    canvas.drawPath(path, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(_TabPainter old) => old.color != color || old.rise != rise;
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) => getOuterPath(rect);
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}){}
+
+  @override
+  ShapeBorder scale(double t) => this;
+
+  @override
+  bool operator ==(Object other) => other is _TabBorder && other.rise == rise;
+
+  @override
+  int get hashCode => rise.hashCode;
 
 }

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:harcapp_web/songs/part_editor_panels.dart';
+import 'package:harcapp_core/chords/widgets/chord_browser.dart';
+import 'package:harcapp_core/chords/widgets/chord_tile.dart';
+import 'package:harcapp_core/chords/widgets/playable_fretboard.dart';
 import 'package:go_router/go_router.dart';
 import 'package:harcapp_web/color_pack.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
@@ -117,6 +121,7 @@ Future<(FakeBrowser, GoRouter)> _pumpApp(WidgetTester tester) async {
       ChangeNotifierProvider.value(value: all),
       ChangeNotifierProvider(create: (_) => CurrentItemProvider(song: SongRaw.empty())),
       ChangeNotifierProvider(create: (_) => SongPreviewProvider()),
+      ChangeNotifierProvider(create: (_) => PartEditorPanelsProvider()),
       ChangeNotifierProvider(create: (_) => BindTitleFileNameProvider()),
       ChangeNotifierProvider(create: (_) => SongEditorPanelProvider()),
       ChangeNotifierProvider(create: (_) => TagsProvider([])),
@@ -333,7 +338,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PartChordPlayer), findsOneWidget);
 
-    await tester.tap(find.byIcon(MdiIcons.guitarPick));
+    String onFretboard() => tester.widget<PlayableFretboard>(find.byType(PlayableFretboard)).variants.first.name;
+    // How strongly each chord of the strip is marked.
+    List<double> stripMarks() => [
+      for (final o in tester.widgetList<AnimatedOpacity>(find.descendant(of: find.descendant(of: find.byType(PartChordPlayer), matching: find.byType(ChordTile)), matching: find.byType(AnimatedOpacity))))
+        o.opacity,
+    ];
+    expect(onFretboard(), 'a');
+    expect(stripMarks(), [1, 0]);
+
+    // Every chord, in a window under the song's chords.
+    expect(find.byType(ChordBrowser), findsNothing);
+    await tester.tap(find.byTooltip('Wszystkie chwyty'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ChordBrowser), findsOneWidget);
+
+    // A chord from there goes on the fretboard; the strip has none marked.
+    await tester.tap(find.text('C7'));
+    await tester.pumpAndSettle();
+    expect(onFretboard(), 'C7');
+    expect(stripMarks(), [0, 0]);
+
+    // And a chord of the strip takes it back.
+    await tester.tap(find.text('a'));
+    await tester.pumpAndSettle();
+    expect(onFretboard(), 'a');
+    expect(stripMarks(), [1, 0]);
+
+    await tester.tap(find.byTooltip('Schowaj wszystkie chwyty'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChordBrowser), findsNothing);
+
+    await tester.tap(find.byTooltip('Schowaj gryf'));
     await tester.pumpAndSettle();
     expect(find.byType(PartChordPlayer), findsNothing);
   });

@@ -19,6 +19,7 @@ import 'package:harcapp_web/_common_classes/firebase.dart';
 import 'package:harcapp_web/common/sha_pref.dart';
 import 'package:harcapp_web/logger.dart';
 import 'package:harcapp_web/router.dart';
+import 'package:harcapp_web/songs/part_editor_panels.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
 import 'package:harcapp_web/songs/workshop_song_store.dart';
@@ -126,6 +127,8 @@ class MyAppState extends State<MyApp>{
                       ChangeNotifierProvider(create: (context) => SongFileNameDupErrProvider(AllSongsProvider.of(context))),
 
                       ChangeNotifierProvider(create: (context) => SongPreviewProvider()),
+
+                      ChangeNotifierProvider(create: (context) => PartEditorPanelsProvider()),
 
                       ChangeNotifierProvider(create: (context) => SongEditorPanelProvider()),
 
