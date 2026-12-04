@@ -95,11 +95,7 @@ class SongListTileWidget extends StatelessWidget{
                     onTap: () => AppScaffold.showMessage(context,
                       text: 'Przytrzymaj, by usunąć wszystkie piosenki',
                     ),
-                    onLongPress: (){
-                      allSongsProv.clear();
-                      openSongInstead(context, null);
-                      SongFileNameDupErrProvider.of(context).checkAllDups(context);
-                    },
+                    onLongPress: () => changeWorkshopSongs(context, (workshop) => workshop.clear()),
                     icon: MdiIcons.close,
                     text: 'Zeruj'
                 )

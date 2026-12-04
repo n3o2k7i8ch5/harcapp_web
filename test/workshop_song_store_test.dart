@@ -56,12 +56,14 @@ SongRaw fullSong(String id, String title){
 /// To, co zapisywał dotychczasowy cache (wpis pliku z warsztatu).
 String fileEntryOf(SongRaw s) => jsonEncode(s.toApiJsonMap(withId: false, withPiosenkomatData: true));
 
+/// Co trafiło do zapisu: treść piosenki w chwili zapisu i przynależność.
+typedef PutSong = ({String json, bool isConf});
+
 /// Zapis spisujący wołania, bez bazy — do sprawdzania, kiedy i co się pisze.
 class RecordingStore implements WorkshopSongStore{
 
-  final List<Map<String, Object>> puts = [];
+  final List<Map<String, PutSong>> puts = [];
   final List<List<String>> deletes = [];
-  int clears = 0;
 
   List<String> get putKeys => [for(final p in puts) ...p.keys];
 
@@ -69,16 +71,15 @@ class RecordingStore implements WorkshopSongStore{
   Database get database => throw UnimplementedError();
 
   @override
-  Future<List<StoredSong>> loadAll() async => [];
+  Future<Map<String, WorkshopSongEntry>> loadAll() async => {};
 
   @override
-  Future<void> putAll(Map<String, Object> records) async => puts.add(records);
+  Future<void> putAll(Map<String, WorkshopSongEntry> songs) async => puts.add({
+    for(final e in songs.entries) e.key: (json: fileEntryOf(e.value.song), isConf: e.value.isConf),
+  });
 
   @override
   Future<void> deleteAll(Iterable<String> keys) async => deletes.add(keys.toList());
-
-  @override
-  Future<void> clear() async => clears++;
 
 }
 
@@ -97,16 +98,13 @@ class FailingStore implements WorkshopSongStore{
   Database get database => throw UnimplementedError();
 
   @override
-  Future<List<StoredSong>> loadAll() => throw StateError('baza nie do odczytu');
+  Future<Map<String, WorkshopSongEntry>> loadAll() => throw StateError('baza nie do odczytu');
 
   @override
-  Future<void> putAll(Map<String, Object> records) => _fail();
+  Future<void> putAll(Map<String, WorkshopSongEntry> songs) => _fail();
 
   @override
   Future<void> deleteAll(Iterable<String> keys) => _fail();
-
-  @override
-  Future<void> clear() => _fail();
 
 }
 
@@ -120,10 +118,10 @@ void main(){
   Future<WorkshopSongStore> openStore() async => WorkshopSongStore(await IDB.open(factory));
 
   /// Stan po odświeżeniu strony.
-  Future<List<StoredSong>> reload() async => (await openStore()).loadAll();
+  Future<Map<String, WorkshopSongEntry>> reload() async => (await openStore()).loadAll();
 
   /// Tytuły zapisanych piosenek, po kolei — baza nie trzyma porządku listy.
-  List<String> titlesOf(List<StoredSong> stored) => [for(final s in stored) s.song.title]..sort();
+  List<String> titlesOf(Map<String, WorkshopSongEntry> stored) => [for(final e in stored.values) e.song.title]..sort();
 
   Future<AllSongsProvider> restoredProvider({Duration saveDelay = const Duration(milliseconds: 10)}) async {
     final store = await openStore();
@@ -191,13 +189,13 @@ void main(){
 
       for(final original in [official, duplicate, conf, confByFlag]){
         final key = prov.keyOf(original)!;
-        final loaded = stored.singleWhere((s) => s.key == key);
+        final loaded = stored[key]!;
         expect(loaded.song.id, original.id);
         expect(fileEntryOf(loaded.song), fileEntryOf(original), reason: 'to samo, co wpis pliku z warsztatu');
         expect(loaded.isConf, prov.isConf(original));
       }
 
-      final loadedConf = stored.singleWhere((s) => s.song.title == 'Tajna').song;
+      final loadedConf = stored.values.singleWhere((e) => e.song.title == 'Tajna').song;
       expect(loadedConf.hidTitles, ['Ukryty tytuł', 'Drugi ukryty']);
       expect(loadedConf.piosenkomatData!.rejected, isTrue);
       expect(loadedConf.piosenkomatData!.issues.single.issue, SongIssue.missingChords);
@@ -252,14 +250,14 @@ void main(){
       await settle(prov);
 
       final stored = await reload();
-      expect(stored.single.song.id, 'o!_nowa');
-      expect(stored.single.song.title, 'Nowa');
-      expect(stored.single.key, key, reason: 'bez sieroty i bez duplikatu');
+      expect(stored.keys, [key], reason: 'bez sieroty i bez duplikatu');
+      expect(stored[key]!.song.id, 'o!_nowa');
+      expect(stored[key]!.song.title, 'Nowa');
     });
 
     testWidgets('edycja zapisuje tylko tę piosenkę, ~500 ms po ostatniej zmianie', (tester) async {
       final store = RecordingStore();
-      final prov = AllSongsProvider.restored(const [], store: store);
+      final prov = AllSongsProvider.restored(const {}, store: store);
       final a = song('o!_a', 'A');
       final b = song('o!_b', 'B');
       prov.addAll([a, b], {a: false, b: false});
@@ -280,8 +278,7 @@ void main(){
       await tester.pump(const Duration(milliseconds: 1));
       expect(store.puts, hasLength(1));
       expect(store.putKeys, [prov.keyOf(a)], reason: 'tylko edytowana piosenka');
-      final record = store.puts.single[prov.keyOf(a)]! as Map;
-      expect(record['song'], contains('"Trzy"'), reason: 'zapisuje się ostatnia treść');
+      expect(store.puts.single[prov.keyOf(a)]!.json, contains('"Trzy"'), reason: 'zapisuje się ostatnia treść');
 
       await tester.pump(const Duration(seconds: 2));
       expect(store.puts, hasLength(1), reason: 'jeden zapis na serię zmian');
@@ -290,7 +287,7 @@ void main(){
 
     testWidgets('przełącznik oficjalna/niejawna przepisuje rekord od razu, zamiast czekającej edycji', (tester) async {
       final store = RecordingStore();
-      final prov = AllSongsProvider.restored(const [], store: store);
+      final prov = AllSongsProvider.restored(const {}, store: store);
       final s = song('o!_a', 'A');
       prov.addOff(s);
       store.puts.clear();
@@ -300,7 +297,7 @@ void main(){
       prov.set(s, true);
       await tester.pump();
       expect(store.puts, hasLength(1));
-      expect((store.puts.single[prov.keyOf(s)]! as Map)['isConf'], isTrue);
+      expect(store.puts.single[prov.keyOf(s)]!.isConf, isTrue);
 
       await tester.pump(const Duration(seconds: 1));
       expect(store.puts, hasLength(1), reason: 'czekająca edycja już się zapisała razem z przełącznikiem');
@@ -309,7 +306,7 @@ void main(){
 
     testWidgets('czekające edycje zapisują się przy zamknięciu, bez czekania', (tester) async {
       final store = RecordingStore();
-      final prov = AllSongsProvider.restored(const [], store: store);
+      final prov = AllSongsProvider.restored(const {}, store: store);
       final s = song('o!_a', 'A');
       prov.addOff(s);
       store.puts.clear();
@@ -321,7 +318,7 @@ void main(){
       expect(store.puts, hasLength(1));
     });
 
-    test('usunięcie kasuje rekord, a zerowanie czyści wszystko', () async {
+    test('usunięcie kasuje rekord, a zerowanie — rekordy całego warsztatu', () async {
       final prov = await restoredProvider();
       final a = song('o!_a', 'A');
       final b = song('o!_b', 'B');
@@ -370,7 +367,21 @@ void main(){
 
       final stored = await reload();
       expect(titlesOf(stored), ['Wspólna poprawiona', 'Z karty A', 'Z karty B']);
-      expect(stored.singleWhere((s) => s.song.title == 'Z karty B').isConf, isTrue);
+      expect(stored.values.singleWhere((e) => e.song.title == 'Z karty B').isConf, isTrue);
+    });
+
+    test('zerowanie w jednej karcie nie kasuje piosenek dodanych w drugiej', () async {
+      final tabA = await restoredProvider();
+      final tabB = await restoredProvider();
+      tabA.addOff(song('o!_z_a', 'Z karty A'));
+      tabB.addOff(song('o!_z_b', 'Z karty B'));
+      await tabA.savesDone;
+      await tabB.savesDone;
+
+      tabA.clear();
+      await tabA.savesDone;
+
+      expect(titlesOf(await reload()), ['Z karty B']);
     });
 
   });
@@ -379,7 +390,7 @@ void main(){
 
     for(final synchronously in [true, false])
       test('nie wychodzą poza warsztat (${synchronously? 'od razu': 'później'})', () async {
-        final prov = AllSongsProvider.restored(const [],
+        final prov = AllSongsProvider.restored(const {},
             store: FailingStore(synchronously: synchronously), saveDelay: const Duration(milliseconds: 10));
         final s = song('o!_a', 'A');
         prov.addOff(s);
@@ -402,7 +413,7 @@ void main(){
 
     test('zamknięta baza też nie', () async {
       final db = await IDB.open(factory);
-      final prov = AllSongsProvider.restored(const [], store: WorkshopSongStore(db));
+      final prov = AllSongsProvider.restored(const {}, store: WorkshopSongStore(db));
       db.close();
       prov.addOff(song('o!_a', 'A'));
       await prov.savesDone;

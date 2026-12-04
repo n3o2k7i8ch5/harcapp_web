@@ -18,12 +18,9 @@ String newWorkshopSongKey() => base64Url
     .encode(List<int>.generate(16, (_) => _keyRandom.nextInt(256)))
     .replaceAll('=', '');
 
-/// Piosenka do zapisu: ona sama i to, czy jest niejawna.
+/// Piosenka warsztatu w przeglądarce: ona sama i to, czy jest niejawna.
+/// Zapisywana i czytana po kluczu z [newWorkshopSongKey].
 typedef WorkshopSongEntry = ({SongRaw song, bool isConf});
-
-/// Piosenka zapisana w przeglądarce: klucz jej rekordu, ona sama i to, czy
-/// jest niejawna.
-typedef StoredSong = ({String key, SongRaw song, bool isConf});
 
 /// Piosenki warsztatu w przeglądarce (IndexedDB): po jednym rekordzie na
 /// piosenkę, pod jej kluczem z [newWorkshopSongKey]. Dzięki temu zmiana
@@ -31,8 +28,8 @@ typedef StoredSong = ({String key, SongRaw song, bool isConf});
 /// sobie nawzajem całego śpiewnika.
 ///
 /// Rekord niesie to samo, co wpis w pliku z warsztatu (razem ze śladem
-/// piosenkomatu), plus id i przynależność. Kiedy pisać, decyduje
-/// [WorkshopSongSaver] — tu jest tylko odczyt i zapis.
+/// piosenkomatu), plus id i przynależność. Jak wygląda rekord, wie tylko ta
+/// klasa; kiedy pisać, decyduje [WorkshopSongSaver].
 class WorkshopSongStore{
 
   static const String storeName = IDB.storeNameWorkshopSongs;
@@ -48,7 +45,7 @@ class WorkshopSongStore{
   /// Rekord piosenki. Piosenka jako tekst JSON — tak samo jak w pliku, więc
   /// i czytamy ją tak samo jak import pliku. Przeglądarka nie musi wtedy
   /// niczego tłumaczyć na swoje obiekty i z powrotem.
-  static Map<String, Object> recordOf(SongRaw song, bool isConf) => {
+  static Map<String, Object> _recordOf(SongRaw song, bool isConf) => {
       _paramId: song.id,
       _paramSong: jsonEncode(song.toApiJsonMap(withId: false, withPiosenkomatData: true)),
       _paramIsConf: isConf,
@@ -57,7 +54,7 @@ class WorkshopSongStore{
   /// Piosenka z rekordu — jak w imporcie pliku (`importHrcpsng`): ta sama
   /// `SongRaw.fromApiRespMap` na mapie prosto z `jsonDecode`. Id zostaje,
   /// jakie było — to stan warsztatu, nie plik do poprawiania.
-  static WorkshopSongEntry entryOf(Object record){
+  static WorkshopSongEntry _entryOf(Object record){
     Map map = record as Map;
     SongRaw song = SongRaw.fromApiRespMap(map[_paramId] as String, jsonDecode(map[_paramSong] as String) as Map);
     return (song: song, isConf: map[_paramIsConf] as bool);
@@ -65,33 +62,36 @@ class WorkshopSongStore{
 
   /// Cały zapisany warsztat. Rekord, którego nie da się odczytać, pomijamy
   /// (i zostaje w bazie) — jedna zepsuta piosenka nie może zabrać reszty.
-  Future<List<StoredSong>> loadAll() async {
+  Future<Map<String, WorkshopSongEntry>> loadAll() async {
     Transaction txn = database.transaction(storeName, idbModeReadOnly);
     ObjectStore store = txn.objectStore(storeName);
     List<Object> keys = await store.getAllKeys();
     List<Object> records = await store.getAll();
     await txn.completed;
 
-    List<StoredSong> result = [];
+    Map<String, WorkshopSongEntry> result = {};
     for(int i = 0; i < keys.length; i++)
       try {
-        WorkshopSongEntry entry = entryOf(records[i]);
-        result.add((key: keys[i] as String, song: entry.song, isConf: entry.isConf));
+        result[keys[i] as String] = _entryOf(records[i]);
       } catch(e, s){
         logger.w('Pominięto piosenkę z warsztatu (${keys[i]}): $e', stackTrace: s);
       }
     return result;
   }
 
-  /// Zapisuje gotowe rekordy ([recordOf]) w jednej transakcji.
-  Future<void> putAll(Map<String, Object> records) =>
-      _write((store) => [for(MapEntry<String, Object> e in records.entries) store.put(e.value, e.key)]);
+  /// Zapisuje [songs] (po kluczu) w jednej transakcji, w ich obecnej treści.
+  Future<void> putAll(Map<String, WorkshopSongEntry> songs){
+    // Treść teraz, przed czekaniem na bazę — zapisuje się to, co jest w chwili
+    // zapisu.
+    Map<String, Object> records = {
+      for(MapEntry<String, WorkshopSongEntry> e in songs.entries)
+        e.key: _recordOf(e.value.song, e.value.isConf)
+    };
+    return _write((store) => [for(MapEntry<String, Object> e in records.entries) store.put(e.value, e.key)]);
+  }
 
   Future<void> deleteAll(Iterable<String> keys) =>
       _write((store) => [for(String key in keys) store.delete(key)]);
-
-  Future<void> clear() =>
-      _write((store) => [store.clear()]);
 
   /// Jedna transakcja do zapisu. Zapytania idą od razu, bez czekania na
   /// każde z osobna; o powodzeniu mówi koniec transakcji (nieudane zapytanie
@@ -110,12 +110,12 @@ extension WorkshopSongStoreStartup on WorkshopSongStore{
 
   /// [loadAll] na start strony. Gdy warsztatu nie da się odczytać — pusty:
   /// strona ma działać i bez niego.
-  Future<List<StoredSong>> loadAllOrEmpty() async {
+  Future<Map<String, WorkshopSongEntry>> loadAllOrEmpty() async {
     try {
       return await loadAll();
     } catch(e, s){
       logger.w('Nie udało się wczytać warsztatu piosenek z przeglądarki: $e', stackTrace: s);
-      return [];
+      return {};
     }
   }
 
@@ -131,6 +131,8 @@ extension WorkshopSongStoreStartup on WorkshopSongStore{
 /// nie może wywrócić warsztatu.
 class WorkshopSongSaver{
 
+  static const Duration defaultDelay = Duration(milliseconds: 500);
+
   final WorkshopSongStore store;
   final Duration delay;
 
@@ -143,7 +145,7 @@ class WorkshopSongSaver{
 
   late final void Function() _stopListening;
 
-  WorkshopSongSaver(this.store, {this.delay = const Duration(milliseconds: 500)}){
+  WorkshopSongSaver(this.store, {this.delay = defaultDelay}){
     _stopListening = onPageHidden(flush);
   }
 
@@ -159,13 +161,7 @@ class WorkshopSongSaver{
   void save(Map<String, WorkshopSongEntry> songs){
     if(songs.isEmpty) return;
     _forget(songs.keys);
-    _run('zapis', (){
-      Map<String, Object> records = {
-        for(MapEntry<String, WorkshopSongEntry> e in songs.entries)
-          e.key: WorkshopSongStore.recordOf(e.value.song, e.value.isConf)
-      };
-      return store.putAll(records);
-    });
+    _run('zapis', () => store.putAll(songs));
   }
 
   void delete(Iterable<String> keys){
@@ -173,11 +169,6 @@ class WorkshopSongSaver{
     if(list.isEmpty) return;
     _forget(list);
     _run('usunięcie', () => store.deleteAll(list));
-  }
-
-  void clear(){
-    _forget(_pending.keys);
-    _run('wyczyszczenie', store.clear);
   }
 
   /// Wszystko, co czeka, zapisane od razu.

@@ -6,15 +6,11 @@ import 'package:harcapp_web/songs/providers.dart';
 SongRaw _song(String id, String title) => SongRaw.empty(id: id)..title = title;
 
 void main() {
-  test('plik z warsztatu: zdublowanego id nie zapisze, a cache przeniesie je dalej', () {
+  test('plik z warsztatu: zdublowanego id nie zapisze', () {
     final prov = AllSongsProvider([_song('o!_barka', 'Barka'), _song('o!_barka', 'Barka druga')]);
 
     expect(() => prov.convertAllToCode(),
         throwsA(isA<HrcpsngDuplicateIdError>().having((e) => e.ids, 'ids', ['o!_barka'])));
-
-    final cache = prov.convertAllToCode(allowDuplicateIds: true);
-    expect(importHrcpsng(cache).$1.map((s) => s.title), ['Barka', 'Barka druga'],
-        reason: 'po odświeżeniu duplikat dalej jest do naprawienia');
   });
 
   test('bez duplikatów: oficjalne i niejawne jak dotąd', () {

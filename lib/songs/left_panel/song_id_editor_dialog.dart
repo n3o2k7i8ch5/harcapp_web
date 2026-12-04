@@ -66,8 +66,6 @@ class SongIdEditorDialogState extends State<SongIdEditorDialog>{
 
                                 song.id = (isConfid?'oc!_':'o!_') + texts[0];
                                 AllSongsProvider.of(context).edited(song);
-
-                                prov.checkAllDups(context);
                               }
                           ),
                         )
@@ -78,7 +76,6 @@ class SongIdEditorDialogState extends State<SongIdEditorDialog>{
                     icon: Icon(MdiIcons.check, color: iconEnab_(context)),
                     onTap: (){
                       BindTitleFileNameProvider.of(context).setSetBasedOnSong(song);
-                      SongFileNameDupErrProvider.of(context).checkAllDups(context);
                       Navigator.pop(context);
                     }
                 ),

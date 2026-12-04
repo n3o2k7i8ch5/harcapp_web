@@ -48,11 +48,6 @@ class SongsPageState extends State<SongsPage>{
 
   void asyncInitState() async {
     await SongContributionRulesAcceptanceManager.ensureRulesAccepted(context);
-    if(!mounted) return;
-    // Warsztat wraca z przeglądarki taki, jaki był — z ewentualnymi
-    // powtórzonymi nazwami plików do pokazania.
-    if(AllSongsProvider.of(context).length > 0)
-      SongFileNameDupErrProvider.of(context).checkAllDups(context);
   }
 
   @override

@@ -24,6 +24,9 @@ import 'package:harcapp_web/rozwazania_ewangeliczne/apel_ewan_viewer_page.dart';
 import 'package:harcapp_web/song_book/_main.dart';
 import 'package:harcapp_web/songs/_main.dart';
 import 'package:harcapp_web/songs/song_address.dart';
+
+// The song workshop's paths live with its other addresses.
+export 'package:harcapp_web/songs/song_address.dart' show pathSong;
 import 'package:harcapp_web/songs/song_part_editor.dart';
 import 'package:harcapp_web/songs/song_contribution_rules_page.dart';
 import 'package:harcapp_web/sprawnosci_page/_main.dart';
@@ -68,9 +71,6 @@ String pathArticlesSource = HarcappLinks.articleSourceListTemplate;
 String pathArticlesSourceShort = HarcappLinks.articleSourceListTemplateShort;
 String pathArticlesSourceItem = HarcappLinks.articleItemTemplate;
 String pathArticlesSourceItemShort = HarcappLinks.articleItemTemplateShort;
-String pathSong = pathSongWorkshop;
-/// A song of the workshop, by its workshop key (see [pathSongOf]).
-String pathSongItem = '$pathSong/:$workshopSongKeyParam';
 String pathSongContributionRules = HarcappLinks.songContributionRulesTemplate;
 String pathPrivacyPolicy = HarcappLinks.privacyPolicyTemplate;
 String pathRozwazaniaEwangeliczne = HarcappLinks.apelEwanFolderListTemplate;
@@ -494,19 +494,19 @@ GoRouter router = GoRouter(
             GoRoute(
                 path: pathSong,
                 pageBuilder: (context, state) => const NoTransitionPage(
-                  key: ValueKey('song_workshop'),
+                  key: songWorkshopPageKey,
                   child: SongsPage(),
                 ),
             ),
             GoRoute(
                 path: pathSongItem,
                 pageBuilder: (context, state) => NoTransitionPage(
-                  key: const ValueKey('song_workshop'),
+                  key: songWorkshopPageKey,
                   child: SongsPage(workshopSongKey: state.pathParameters[workshopSongKeyParam]),
                 ),
                 routes: [
                   routedDialogRoute(
-                    path: songPartEditorPath,
+                    path: pathSongPartEditor,
                     parentNavigatorKey: _rootNavigatorKey,
                     dialogAt: songPartEditorDialogAt,
                   ),

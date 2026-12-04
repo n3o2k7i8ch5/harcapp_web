@@ -191,7 +191,6 @@ class _MoreButton extends StatelessWidget{
     else song.id = 'oc!_' + song.id.substring(3);
 
     AllSongsProvider.of(context).set(song, song.isConfid);
-    SongFileNameDupErrProvider.of(context).checkAllDups(context);
   }
 
   void deleteSong(BuildContext context) => showAlertDialog(
@@ -202,23 +201,7 @@ class _MoreButton extends StatelessWidget{
       AppDialogButton(
           text: 'Usuń',
           onTap: (){
-            AllSongsProvider allSongsProv = AllSongsProvider.of(context);
-
-            int remIndex = allSongsProv.songs.indexOf(song);
-            allSongsProv.remove(song);
-
-            if(CurrentItemProvider.of(context).song == song){
-
-              if(remIndex == allSongsProv.length)
-                remIndex--;
-
-              openSongInstead(context, remIndex < 0 ? null : allSongsProv.songs[remIndex]);
-            }
-
-            SearchListProvider.of(context).research();
-            SongFileNameDupErrProvider.of(context).checkAllDups(context);
-            SongEditorPanelProvider.of(context).notify();
-
+            changeWorkshopSongs(context, (workshop) => workshop.remove(song));
             popPage(context);
           }
       ),

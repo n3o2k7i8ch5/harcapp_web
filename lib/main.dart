@@ -1,3 +1,4 @@
+import 'package:oktoast/oktoast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_quill/flutter_quill.dart';
@@ -15,6 +16,7 @@ import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_editor_app.dart';
 import 'package:harcapp_web/_common_classes/firebase.dart';
+import 'package:harcapp_web/common/sha_pref.dart';
 import 'package:harcapp_web/logger.dart';
 import 'package:harcapp_web/router.dart';
 import 'package:harcapp_web/songs/providers.dart';
@@ -56,18 +58,23 @@ void main() async {
   await ShaPref.init();
   await AudioMeta.load();
   final WorkshopSongStore workshopSongStore = WorkshopSongStore(IDB.database);
-  final List<StoredSong> storedWorkshop = await workshopSongStore.loadAllOrEmpty();
+  final Map<String, WorkshopSongEntry> storedWorkshop = await workshopSongStore.loadAllOrEmpty();
+  // Dawny zapis warsztatu (cały naraz, sprzed IndexedDB) — już niepotrzebny.
+  ShaPref.remove(SHA_PREF_LAST_EDITED_SONGS);
   // Make context.push() change url.
   GoRouter.optionURLReflectsImperativeAPIs = true;
   final SongBaseSettings songBookSettings = SongBaseSettings();
   SongbookPlaybackController.instance.settings = songBookSettings;
   runApp(
-    ArticleRenderers(
-      coverBuilder: webCoverBuilder,
-      imageBuilder: webImageBuilder,
-      child: HarcAppSongBook(
-        MyApp(workshopSongStore: workshopSongStore, storedWorkshop: storedWorkshop),
-        songBookSettings,
+    // Dymki z harcapp_core (np. podpowiedzi przy chwytach) — jak w apce.
+    OKToast(
+      child: ArticleRenderers(
+        coverBuilder: webCoverBuilder,
+        imageBuilder: webImageBuilder,
+        child: HarcAppSongBook(
+          MyApp(workshopSongStore: workshopSongStore, storedWorkshop: storedWorkshop),
+          songBookSettings,
+        ),
       ),
     ),
   );
@@ -79,7 +86,7 @@ class MyApp extends StatefulWidget {
   final WorkshopSongStore workshopSongStore;
 
   /// What the song workshop left there, read at startup.
-  final List<StoredSong> storedWorkshop;
+  final Map<String, WorkshopSongEntry> storedWorkshop;
 
   const MyApp({required this.workshopSongStore, required this.storedWorkshop, super.key});
 
@@ -90,9 +97,6 @@ class MyApp extends StatefulWidget {
 
 class MyAppState extends State<MyApp>{
 
-  late AllSongsProvider allSongsProv;
-  late BindTitleFileNameProvider bindTitleFileNameProv;
-  late SongFileNameDupErrProvider songFileNameDupErrProv;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
@@ -105,15 +109,11 @@ class MyAppState extends State<MyApp>{
                 builder: (context, _) => MultiProvider(
                     providers: [
 
-                      ChangeNotifierProvider(create: (context){
-                        allSongsProv = AllSongsProvider.restored(widget.storedWorkshop, store: widget.workshopSongStore)
-                          ..followEditor(CurrentItemProvider.of(context));
-                        return allSongsProv;
-                      }),
+                      ChangeNotifierProvider(create: (context) =>
+                        AllSongsProvider.restored(widget.storedWorkshop, store: widget.workshopSongStore)
+                          ..followEditor(CurrentItemProvider.of(context))),
 
-                      ChangeNotifierProvider(create: (context) => SearchListProvider(
-                          allSongsProv.songs
-                      )),
+                      ChangeNotifierProvider(create: (context) => SearchListProvider(AllSongsProvider.of(context))),
 
                       ChangeNotifierProvider(create: (context){
                         SimilarSongProvider prov = SimilarSongProvider(workspace: AllSongsProvider.of(context));
@@ -121,15 +121,9 @@ class MyAppState extends State<MyApp>{
                         return prov;
                       }),
 
-                      ChangeNotifierProvider(create: (context){
-                        bindTitleFileNameProv = BindTitleFileNameProvider();
-                        return bindTitleFileNameProv;
-                      }),
+                      ChangeNotifierProvider(create: (context) => BindTitleFileNameProvider()),
 
-                      ChangeNotifierProvider(create: (context){
-                        songFileNameDupErrProv = SongFileNameDupErrProvider();
-                        return songFileNameDupErrProv;
-                      }),
+                      ChangeNotifierProvider(create: (context) => SongFileNameDupErrProvider(AllSongsProvider.of(context))),
 
                       ChangeNotifierProvider(create: (context) => SongPreviewProvider()),
 
