@@ -7,7 +7,6 @@ import 'package:harcapp_core/song_book/song_editor/widgets/contributor_ref_list_
 import 'package:harcapp_core/song_book/song_editor/widgets/piosenkomat_header_widget.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/add_buttons_widget.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/basic_data_widget.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/refren_template.dart';
@@ -16,9 +15,9 @@ import 'package:harcapp_core/song_book/song_editor/widgets/song_origins_widget.d
 import 'package:harcapp_core/song_book/song_editor/widgets/song_parts_list_widget.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/tags_widget.dart';
 import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
-import 'package:harcapp_web/router.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/similar_song_banner.dart';
+import 'package:harcapp_web/songs/song_address.dart';
 import 'package:harcapp_web/songs/song_editor_no_song_widget.dart';
 import 'package:harcapp_web/songs/song_part_editor.dart';
 import 'package:provider/provider.dart';
@@ -62,64 +61,15 @@ class SongEditorPanelState extends State<SongEditorPanel>{
     }
   }
 
-  /// Which verse (from 1) the part at [index] of the song is: the refrains
-  /// in between are not counted.
-  static int _verseNumber(SongRaw song, int index) => song.songParts
-      .take(index + 1)
-      .where((part) => part.element != song.refrenPart.element)
-      .length;
-
-  Future<void> _editPart({
-    required BuildContext context,
-    required dynamic part,
-    required VoidCallback onAfterChange,
-    int? verseNumber,
-    bool barrierDismissible = true,
-  }) async {
-    String text = part.getText();
-    String chords = part.chords;
-    bool shifted = part.shift;
-    bool isError = part.isError;
-
-    // Only the check button keeps the changes; back (the dialog's, the
-    // browser's) or a tap outside drops them.
-    final bool? confirmed = await showRoutedDialog<bool>(
-      context,
-      location: pathSongPartEditorOf(AllSongsProvider.of(context).keyOf(CurrentItemProvider.of(context).song)!),
-      barrierDismissible: barrierDismissible,
-      builder: (dialogContext) => Center(
-        child: SizedBox(
-          width: songDialogWidth,
-          child: SongPartEditor(
-            initText: text,
-            initChords: chords,
-            initShifted: shifted,
-            isRefren: part.isRefren(dialogContext),
-            verseNumber: verseNumber,
-            onTextChanged: (newText, errCount) {
-              text = newText;
-              isError = errCount != 0;
-            },
-            onChordsChanged: (newChords, errCount) {
-              chords = newChords;
-              isError = errCount != 0;
-            },
-            onShiftedChanged: (newShifted) {
-              shifted = newShifted;
-            },
-          ),
-        ),
-      ),
-    );
-
-    if(confirmed != true) return;
-
-    part.setText(text);
-    part.chords = chords;
-    part.shift = shifted;
-    part.isError = isError;
-    onAfterChange();
-  }
+  /// Opens the editor of a part of the shown song: its own step in the
+  /// history, with an address of its own.
+  void _editPart(BuildContext context, {int? verseNumber}) => openRoutedDialog(
+    context,
+    pathSongPartOf(
+      AllSongsProvider.of(context).keyOf(CurrentItemProvider.of(context).song)!,
+      verseNumber: verseNumber,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Consumer2<SongEditorPanelProvider, SongPreviewProvider>(
@@ -159,14 +109,7 @@ class SongEditorPanelState extends State<SongEditorPanel>{
 
   Widget _buildPartsList(BuildContext context, CurrentItemProvider currItemProv) => SongPartsListWidget(
         maxDialogWidth: appDialogMaxWidth,
-        onPartTap: (index) async {
-          await _editPart(
-            context: context,
-            part: currItemProv.song.songParts[index],
-            verseNumber: _verseNumber(currItemProv.song, index),
-            onAfterChange: () => currItemProv.notify(),
-          );
-        },
+        onPartTap: (index) => _editPart(context, verseNumber: verseNumberAt(currItemProv.song, index)),
         controller: scrollController,
         header: Column(
           children: [
@@ -274,18 +217,7 @@ class SongEditorPanelState extends State<SongEditorPanel>{
 
             RefrenTemplate(
                 accentColor: iconEnab_(context),
-                onPartTap: () async {
-                  final part = currItemProv.song.refrenPart;
-                  await _editPart(
-                    context: context,
-                    part: part,
-                    onAfterChange: () {
-                      currItemProv.notify();
-                      Provider.of<RefrenPartProvider>(context, listen: false).notify();
-                    },
-                    barrierDismissible: false,
-                  );
-                }
+                onPartTap: () => _editPart(context)
             ),
 
             SizedBox(height: SEPARATOR_HEIGHT),

@@ -8,6 +8,9 @@ import 'package:harcapp_web/common/routed_dialog/browser_history.dart';
 import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/song_address.dart';
+import 'package:harcapp_web/songs/song_part_editor.dart';
+import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
+import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:provider/provider.dart';
 
@@ -81,7 +84,7 @@ GoRouter _router() {
               key: const ValueKey('workshop'),
               child: _Workshop(state.pathParameters[workshopSongKeyParam]),
             ),
-            routes: [routedDialogRoute(path: 'edycja', parentNavigatorKey: rootKey)],
+            routes: [routedDialogRoute(path: songPartEditorPath, parentNavigatorKey: rootKey, dialogAt: songPartEditorDialogAt)],
           ),
         ],
       ),
@@ -95,7 +98,14 @@ late AllSongsProvider all;
 Future<(FakeBrowser, GoRouter)> _pumpApp(WidgetTester tester) async {
   _Workshop.created = 0;
   a = _song('o!_a', 'A');
-  b = _song('o!_b', 'B');
+  b = _song('o!_b', 'B')
+    ..refrenPart = SongPart.from(SongElement('ref', '', true))
+    ..songParts = [];
+  b.songParts.addAll([
+    SongPart.from(SongElement('pierwsza', '', false)),
+    SongPart(b.refrenPart.element, false),
+    SongPart.from(SongElement('druga', '', false)),
+  ]);
   c = _song('o!_c', 'C');
   all = AllSongsProvider([a, b, c]);
 
@@ -112,6 +122,8 @@ Future<(FakeBrowser, GoRouter)> _pumpApp(WidgetTester tester) async {
       ChangeNotifierProvider(create: (_) => BindTitleFileNameProvider()),
       ChangeNotifierProvider(create: (_) => SongEditorPanelProvider()),
       ChangeNotifierProvider(create: (_) => TagsProvider([])),
+      ChangeNotifierProvider(create: (_) => RefrenPartProvider()),
+      ChangeNotifierProvider(create: (_) => RefrenEnabProvider(true)),
     ],
     // Z motywem aplikacji: komunikat warsztatu bierze z niego kolory.
     child: Builder(builder: (context) => OKToast(child: MaterialApp.router(
@@ -226,25 +238,86 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('the verse editor dialog opens over the song and back returns to the song', (tester) async {
+  testWidgets('a verse editor opened from the workshop: over the song, back returns to the song', (tester) async {
     final (browser, _) = await _pumpApp(tester);
     await browser.open(_at(b));
     await tester.pumpAndSettle();
 
-    showRoutedDialog<void>(
-      tester.element(find.byType(_Workshop)),
-      location: '${_at(b)}/edycja',
-      builder: (context) => const Center(child: Text('dialog')),
-    );
+    openRoutedDialog(tester.element(find.byType(_Workshop)), pathSongPartOf(all.keyOf(b)!, verseNumber: 2));
     await tester.pumpAndSettle();
-    expect(find.text('dialog'), findsOneWidget);
-    expect(browser.location, '${_at(b)}/edycja');
+    expect(find.text('Zwrotka 2'), findsOneWidget);
+    expect(browser.location, '${_at(b)}/edycja/2');
 
     browser.back();
     await tester.pumpAndSettle();
-    expect(find.text('dialog'), findsNothing);
+    expect(find.text('Zwrotka 2'), findsNothing);
     expect(find.text('shown B'), findsOneWidget);
     expect(browser.location, _at(b));
     expect(_Workshop.created, 1);
+  });
+
+  testWidgets('a verse editor entered anew: the verse of its number, the check keeps the changes', (tester) async {
+    final (browser, _) = await _pumpApp(tester);
+
+    // The refrain in between is not counted: verse 2 is the third part.
+    await browser.open(pathSongPartOf(all.keyOf(b)!, verseNumber: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Zwrotka 2'), findsOneWidget);
+    expect(find.text('shown B', skipOffstage: false), findsOneWidget);
+    expect(find.text('druga'), findsOneWidget);
+
+    await tester.enterText(find.text('druga'), 'druga zmieniona');
+    await tester.tap(find.byIcon(MdiIcons.check));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Zwrotka 2'), findsNothing);
+    expect(b.songParts[2].getText(), 'druga zmieniona');
+    expect(all.revisionOf(b), 1, reason: 'the workshop saves it');
+    expect(browser.trail, ['/', _at(b)]);
+  });
+
+  testWidgets('back in the verse editor drops the changes', (tester) async {
+    final (browser, _) = await _pumpApp(tester);
+    await browser.open(pathSongPartOf(all.keyOf(b)!, verseNumber: 1));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.text('pierwsza'), 'inna');
+    browser.back();
+    await tester.pumpAndSettle();
+
+    expect(b.songParts[0].getText(), 'pierwsza');
+    expect(all.revisionOf(b), 0);
+  });
+
+  testWidgets('the refrain editor has its own address', (tester) async {
+    final (browser, _) = await _pumpApp(tester);
+    await browser.open(pathSongPartOf(all.keyOf(b)!));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Refren'), findsOneWidget);
+    expect(find.text('ref'), findsOneWidget);
+    expect(browser.location, '${_at(b)}/edycja/refren');
+  });
+
+  testWidgets('a verse that is not there leads to the song', (tester) async {
+    final (browser, _) = await _pumpApp(tester);
+    await browser.open('${_at(b)}/edycja/3');
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Zwrotka'), findsNothing);
+    expect(find.text('shown B'), findsOneWidget);
+    expect(browser.location, _at(b));
+  });
+
+  testWidgets('a verse of a song not in the workshop leads to the workshop without a song', (tester) async {
+    final (browser, _) = await _pumpApp(tester);
+    await browser.open('${pathSongOf('nie-ma-takiej-piosenki')}/edycja/1');
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Zwrotka'), findsNothing);
+    expect(find.text('shown none'), findsOneWidget);
+    expect(browser.location, pathSongWorkshop);
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
   });
 }

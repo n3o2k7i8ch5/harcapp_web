@@ -25,6 +25,21 @@ const String workshopSongKeyParam = 'workshopSongKey';
 /// Adres piosenki warsztatu o kluczu [workshopSongKey].
 String pathSongOf(String workshopSongKey) => '$pathSongWorkshop/$workshopSongKey';
 
+/// Parametr adresu z częścią piosenki w oknie edycji: numer zwrotki (od 1)
+/// albo [refrenPartSegment].
+const String songPartParam = 'part';
+
+/// Adres okna edycji części piosenki, względem adresu piosenki.
+const String songPartEditorPath = 'edycja/:$songPartParam';
+
+/// Refren w adresie okna edycji.
+const String refrenPartSegment = 'refren';
+
+/// Adres okna edycji zwrotki nr [verseNumber] (od 1) piosenki o kluczu
+/// [workshopSongKey] — albo jej refrenu, gdy [verseNumber] to `null`.
+String pathSongPartOf(String workshopSongKey, {int? verseNumber}) =>
+    '${pathSongOf(workshopSongKey)}/edycja/${verseNumber ?? refrenPartSegment}';
+
 /// Pokazuje [song] jako nowy krok w historii przeglądarki. Gdy adres już na
 /// nią wskazuje, pokazuje ją od nowa — np. po zmianie jej treści spoza
 /// edytora.

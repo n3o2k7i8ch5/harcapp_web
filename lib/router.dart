@@ -24,6 +24,7 @@ import 'package:harcapp_web/rozwazania_ewangeliczne/apel_ewan_viewer_page.dart';
 import 'package:harcapp_web/song_book/_main.dart';
 import 'package:harcapp_web/songs/_main.dart';
 import 'package:harcapp_web/songs/song_address.dart';
+import 'package:harcapp_web/songs/song_part_editor.dart';
 import 'package:harcapp_web/songs/song_contribution_rules_page.dart';
 import 'package:harcapp_web/sprawnosci_page/_main.dart';
 import 'package:harcapp_web/sprawnosci_page/family_page.dart';
@@ -70,9 +71,6 @@ String pathArticlesSourceItemShort = HarcappLinks.articleItemTemplateShort;
 String pathSong = pathSongWorkshop;
 /// A song of the workshop, by its workshop key (see [pathSongOf]).
 String pathSongItem = '$pathSong/:$workshopSongKeyParam';
-const String _songPartEditorSegment = 'edycja';
-/// The editor of a verse or of the refrain of the song, a dialog over it.
-String pathSongPartEditorOf(String workshopSongKey) => '${pathSongOf(workshopSongKey)}/$_songPartEditorSegment';
 String pathSongContributionRules = HarcappLinks.songContributionRulesTemplate;
 String pathPrivacyPolicy = HarcappLinks.privacyPolicyTemplate;
 String pathRozwazaniaEwangeliczne = HarcappLinks.apelEwanFolderListTemplate;
@@ -507,7 +505,11 @@ GoRouter router = GoRouter(
                   child: SongsPage(workshopSongKey: state.pathParameters[workshopSongKeyParam]),
                 ),
                 routes: [
-                  routedDialogRoute(path: _songPartEditorSegment, parentNavigatorKey: _rootNavigatorKey),
+                  routedDialogRoute(
+                    path: songPartEditorPath,
+                    parentNavigatorKey: _rootNavigatorKey,
+                    dialogAt: songPartEditorDialogAt,
+                  ),
                 ]
             ),
             GoRoute(

@@ -1,11 +1,122 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
+import 'package:go_router/go_router.dart';
 import 'package:harcapp_core/comm_classes/color_pack.dart';
 import 'package:harcapp_core/comm_widgets/app_bar.dart';
 import 'package:harcapp_core/comm_widgets/app_button.dart';
+import 'package:harcapp_core/song_book/song_editor/providers.dart';
+import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/error_widget.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/song_part_editor_template/song_part_editor_template.dart';
+import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
+import 'package:harcapp_web/consts.dart';
+import 'package:harcapp_web/songs/providers.dart';
+import 'package:harcapp_web/songs/song_address.dart';
+
+/// Which verse (from 1) the part at [index] of [song] is: the refrains in
+/// between are not counted.
+int verseNumberAt(SongRaw song, int index) => song.songParts
+    .take(index + 1)
+    .where((part) => !_isRefren(song, part))
+    .length;
+
+/// The verse number [number] (from 1) of [song], or null when there is no
+/// such verse.
+SongPart? verseOf(SongRaw song, int number){
+  if(number < 1) return null;
+  return song.songParts.where((part) => !_isRefren(song, part)).skip(number - 1).firstOrNull;
+}
+
+bool _isRefren(SongRaw song, SongPart part) => part.element == song.refrenPart.element;
+
+/// The editor of the part of a song named by the address
+/// ([pathSongPartOf]), or null when the address names no part of a song of
+/// the workshop.
+RoutedDialog? songPartEditorDialogAt(BuildContext context, GoRouterState state){
+  String? key = state.pathParameters[workshopSongKeyParam];
+  SongRaw? song = key == null ? null : AllSongsProvider.of(context).songOf(key);
+  if(song == null) return null;
+
+  String partParam = state.pathParameters[songPartParam] ?? '';
+  // The refrain is not dismissed by a tap outside: it is longer to write.
+  if(partParam == refrenPartSegment)
+    return RoutedDialog((_) => SongPartEditorDialog(song: song, part: song.refrenPart), barrierDismissible: false);
+
+  int? number = int.tryParse(partParam);
+  // Only the address as the app writes it.
+  if(number == null || '$number' != partParam) return null;
+  SongPart? verse = verseOf(song, number);
+  if(verse == null) return null;
+  return RoutedDialog((_) => SongPartEditorDialog(song: song, part: verse, verseNumber: number));
+}
+
+/// The editor of [part] of [song] as a dialog: the check keeps the changes,
+/// back (the dialog's, the browser's) or a tap outside drops them.
+class SongPartEditorDialog extends StatefulWidget{
+
+  final SongRaw song;
+  final SongPart part;
+
+  /// Which verse [part] is (from 1); null for the refrain.
+  final int? verseNumber;
+
+  const SongPartEditorDialog({required this.song, required this.part, this.verseNumber, super.key});
+
+  bool get isRefren => verseNumber == null;
+
+  @override
+  State<SongPartEditorDialog> createState() => _SongPartEditorDialogState();
+
+}
+
+class _SongPartEditorDialogState extends State<SongPartEditorDialog>{
+
+  late String text = widget.part.getText();
+  late String chords = widget.part.chords;
+  late bool shifted = widget.part.shift;
+  late bool isError = widget.part.isError;
+
+  void confirm(){
+    SongPart part = widget.part;
+    part.setText(text);
+    part.chords = chords;
+    part.shift = shifted;
+    part.isError = isError;
+
+    // The workshop saves it, the editor under the dialog shows it.
+    AllSongsProvider.of(context).edited(widget.song);
+    CurrentItemProvider.of(context).notify();
+    if(widget.isRefren) RefrenPartProvider.of(context).notify();
+
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SizedBox(
+      width: songDialogWidth,
+      child: SongPartEditor(
+        initText: text,
+        initChords: chords,
+        initShifted: shifted,
+        isRefren: widget.isRefren,
+        verseNumber: widget.verseNumber,
+        onTextChanged: (newText, errCount) {
+          text = newText;
+          isError = errCount != 0;
+        },
+        onChordsChanged: (newChords, errCount) {
+          chords = newChords;
+          isError = errCount != 0;
+        },
+        onShiftedChanged: (newShifted) => shifted = newShifted,
+        onConfirm: confirm,
+      ),
+    ),
+  );
+
+}
 
 class SongPartEditor extends StatefulWidget{
 
@@ -20,7 +131,10 @@ class SongPartEditor extends StatefulWidget{
   final Function(String, int)? onChordsChanged;
   final Function(bool)? onShiftedChanged;
 
-  const SongPartEditor({this.initText = '', this.initChords = '', this.initShifted = false, this.isRefren = false, this.verseNumber, this.onTextChanged, this.onChordsChanged, this.onShiftedChanged});
+  /// The check: keep the changes.
+  final VoidCallback onConfirm;
+
+  const SongPartEditor({this.initText = '', this.initChords = '', this.initShifted = false, this.isRefren = false, this.verseNumber, this.onTextChanged, this.onChordsChanged, this.onShiftedChanged, required this.onConfirm});
 
   @override
   State<StatefulWidget> createState() => SongPartEditorState();
@@ -69,7 +183,7 @@ class SongPartEditorState extends State<SongPartEditor>{
         actions: [
           AppButton(
             icon: Icon(MdiIcons.check),
-            onTap: () => Navigator.pop(context, true),
+            onTap: widget.onConfirm,
           ),
         ],
       ),
