@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:harcapp_core/harcthought/articles/model/article_source.dart';
+import 'package:harcapp_core/logger.dart';
+import 'package:harcapp_web/common/reload_page.dart';
 import 'package:idb_shim/idb_browser.dart';
 
 class IDB{
@@ -21,16 +25,82 @@ class IDB{
 
   static late Database database;
 
-  static Future<void> init() async {
-    database = await open(idbFactoryBrowser);
+  /// Po jakim czasie blokady pokazać, że baza jest zajęta. Krótka blokada
+  /// to zwykle inna karta, która właśnie dopisuje swoje i oddaje bazę
+  /// ([handOver]) — wtedy nie ma czego pokazywać.
+  static const Duration blockedNoticeDelay = Duration(milliseconds: 1500);
+
+  /// Ile najwyżej czekamy na zapisy, zanim oddamy bazę nowszej wersji.
+  static const Duration handOverSavesTimeout = Duration(seconds: 3);
+
+  /// Otwiera bazę strony. Gdy inna karta trzyma ją w starszej wersji, otwarcie
+  /// czeka, aż ją puści; jeśli trwa to dłużej niż [blockedNoticeDelay], woła
+  /// [onBlocked] (żeby nie było pustej strony).
+  ///
+  /// Gdy potem nowsza wersja strony w innej karcie zechce bazę zaktualizować,
+  /// ta karta ją oddaje i wczytuje się od nowa ([handOver]).
+  static Future<void> init({void Function()? onBlocked}) async {
+    Timer? blockedNotice;
+    try {
+      database = await open(
+        idbFactoryBrowser,
+        onBlocked: (_){
+          logger.w('Baza w przeglądarce zajęta przez inną kartę — czekam, aż ją zwolni.');
+          if(onBlocked != null) blockedNotice ??= Timer(blockedNoticeDelay, onBlocked);
+        },
+      );
+    } finally {
+      blockedNotice?.cancel();
+    }
+    final Database db = database;
+    db.onVersionChange.listen((_) => handOver(db, reload: reloadPage));
+  }
+
+  /// Zapisy, które [handOver] kończy, zanim odda bazę. Każdy zwraca, kiedy
+  /// skończył.
+  static final Set<Future<void> Function()> _beforeHandOver = {};
+
+  /// Dopisuje [save] do zapisów kończonych przed oddaniem bazy. Zwraca
+  /// funkcję, która go wypisuje.
+  static void Function() saveBeforeHandOver(Future<void> Function() save){
+    _beforeHandOver.add(save);
+    return () => _beforeHandOver.remove(save);
+  }
+
+  static bool _handingOver = false;
+
+  /// Oddaje [db] nowszej wersji strony otwartej w innej karcie: kończy
+  /// czekające zapisy (najwyżej [handOverSavesTimeout]), zamyka bazę i [reload]
+  /// — strona wczytuje się od nowa, już w nowej wersji. Bez tego nowa karta
+  /// czekałaby na bazę, dopóki ta jest otwarta.
+  @visibleForTesting
+  static Future<void> handOver(Database db, {required void Function() reload}) async {
+    if(_handingOver) return;
+    _handingOver = true;
+    logger.i('Nowsza wersja strony w innej karcie — oddaję bazę i wczytuję stronę od nowa.');
+    try {
+      await Future.wait([for (Future<void> Function() save in _beforeHandOver.toList()) save()])
+          .timeout(handOverSavesTimeout);
+    } catch(e, s){
+      logger.w('Nie wszystko zdążyło się zapisać przed oddaniem bazy: $e', stackTrace: s);
+    }
+    db.close();
+    reload();
+  }
+
+  @visibleForTesting
+  static void resetHandOver(){
+    _handingOver = false;
+    _beforeHandOver.clear();
   }
 
   /// Opens [dbName] from [idbFactory], creating or upgrading its stores.
   /// Tests pass an in-memory factory (`newIdbFactoryMemory()`).
-  static Future<Database> open(IdbFactory idbFactory) =>
+  static Future<Database> open(IdbFactory idbFactory, {OnBlockedFunction? onBlocked}) =>
     idbFactory.open(
         dbName,
         version: 4,
+        onBlocked: onBlocked,
         onUpgradeNeeded: (VersionChangeEvent event) {
           Database db = event.database;
           int oldVersion = event.oldVersion;

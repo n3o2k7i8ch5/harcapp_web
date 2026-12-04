@@ -144,9 +144,16 @@ class WorkshopSongSaver{
   final Set<Future<void>> _running = {};
 
   late final void Function() _stopListening;
+  late final void Function() _stopSavingBeforeHandOver;
 
   WorkshopSongSaver(this.store, {this.delay = defaultDelay}){
     _stopListening = onPageHidden(flush);
+    // Nowsza wersja strony w innej karcie bierze bazę — najpierw dopisujemy
+    // swoje.
+    _stopSavingBeforeHandOver = IDB.saveBeforeHandOver((){
+      flush();
+      return idle;
+    });
   }
 
   /// Zapis [song] po [delay] od ostatniego wołania dla tego klucza.
@@ -183,6 +190,7 @@ class WorkshopSongSaver{
   void dispose(){
     flush();
     _stopListening();
+    _stopSavingBeforeHandOver();
   }
 
   void _forget(Iterable<String> keys){

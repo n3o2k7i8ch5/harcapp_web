@@ -16,6 +16,7 @@ import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_editor_app.dart';
 import 'package:harcapp_web/_common_classes/firebase.dart';
+import 'package:harcapp_web/common/database_blocked_page.dart';
 import 'package:harcapp_web/common/sha_pref.dart';
 import 'package:harcapp_web/logger.dart';
 import 'package:harcapp_web/router.dart';
@@ -52,7 +53,9 @@ void main() async {
   // the browser — the model (Qwen3-1.7B, ungated) is downloaded lazily on first
   // use. No init or token needed here.
   await initFirebase();
-  await IDB.init();
+  // Gdy bazę trzyma inna karta ze starszą wersją strony — zamiast pustej
+  // strony mówimy, co zrobić. Start idzie dalej, gdy baza się zwolni.
+  await IDB.init(onBlocked: () => runApp(const DatabaseBlockedPage()));
   await initArticles();
   await initKonspekts();
   await loadAllApelEwans();

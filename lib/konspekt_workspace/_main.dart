@@ -85,6 +85,7 @@ class KonspektWorkspacePageState extends State<KonspektWorkspacePage>{
   bool _hasUnsavedChanges = false;
   late final ScrollController _scrollController;
   Timer? _debounceSaveTimer;
+  late final void Function() _stopSavingBeforeHandOver;
   static const _debounceDuration = Duration(seconds: 2);
 
   // Drives the single global "check correctness" action across all fields.
@@ -138,6 +139,14 @@ class KonspektWorkspacePageState extends State<KonspektWorkspacePage>{
     _scrollController.addListener(_handleScrollChanged);
 
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkForDraft());
+
+    // Nowsza wersja strony w innej karcie bierze bazę — szkic czekający
+    // na zapis dopisujemy od razu.
+    _stopSavingBeforeHandOver = IDB.saveBeforeHandOver(() async {
+      if (_debounceSaveTimer?.isActive != true) return;
+      _debounceSaveTimer!.cancel();
+      await _saveDraft();
+    });
 
     super.initState();
   }
@@ -272,6 +281,7 @@ class KonspektWorkspacePageState extends State<KonspektWorkspacePage>{
 
   @override
   void dispose() {
+    _stopSavingBeforeHandOver();
     _debounceSaveTimer?.cancel();
     if (_hasUnsavedChanges) {
       _saveDraft();
