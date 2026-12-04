@@ -1,3 +1,4 @@
+import 'package:oktoast/oktoast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_quill/flutter_quill.dart';
@@ -62,12 +63,15 @@ void main() async {
   final SongBaseSettings songBookSettings = SongBaseSettings();
   SongbookPlaybackController.instance.settings = songBookSettings;
   runApp(
-    ArticleRenderers(
-      coverBuilder: webCoverBuilder,
-      imageBuilder: webImageBuilder,
-      child: HarcAppSongBook(
-        MyApp(workshopSongStore: workshopSongStore, storedWorkshop: storedWorkshop),
-        songBookSettings,
+    // Dymki z harcapp_core (np. podpowiedzi przy chwytach) — jak w apce.
+    OKToast(
+      child: ArticleRenderers(
+        coverBuilder: webCoverBuilder,
+        imageBuilder: webImageBuilder,
+        child: HarcAppSongBook(
+          MyApp(workshopSongStore: workshopSongStore, storedWorkshop: storedWorkshop),
+          songBookSettings,
+        ),
       ),
     ),
   );

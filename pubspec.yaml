@@ -57,6 +57,7 @@ dependencies:
   url_strategy: ^0.3.0
   web: ^1.1.2
   isolate_manager: ^6.3.2
+  oktoast: ^3.4.0
 
 #  harcapp_core:
 #    git:
