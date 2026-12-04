@@ -19,7 +19,7 @@ import 'package:harcapp_web/_common_classes/firebase.dart';
 import 'package:harcapp_web/common/sha_pref.dart';
 import 'package:harcapp_web/logger.dart';
 import 'package:harcapp_web/router.dart';
-import 'package:harcapp_web/songs/part_editor_panels.dart';
+import 'package:harcapp_core/song_book/song_editor/widgets/song_part_editor_template/part_editor_panels.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
 import 'package:harcapp_web/songs/workshop_song_store.dart';

@@ -18,7 +18,7 @@ import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/similar_song_banner.dart';
 import 'package:harcapp_web/songs/song_address.dart';
 import 'package:harcapp_web/songs/song_editor_no_song_widget.dart';
-import 'package:harcapp_web/songs/song_part_editor.dart';
+import 'package:harcapp_core/song_book/song_editor/widgets/song_part_editor_template/song_part_editor.dart';
 import 'package:provider/provider.dart';
 
 import '../consts.dart';
