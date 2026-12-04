@@ -40,14 +40,7 @@ class _WorkshopState extends State<_Workshop> {
     _Workshop.created++;
   }
 
-  void _deleteShown() {
-    final all = AllSongsProvider.of(context);
-    final song = CurrentItemProvider.of(context).song;
-    int index = all.songs.indexOf(song);
-    all.remove(song);
-    if (index == all.length) index--;
-    openSongInstead(context, index < 0 ? null : all.songs[index]);
-  }
+  void _delete(SongRaw song) => changeWorkshopSongs(context, (workshop) => workshop.remove(song));
 
   @override
   Widget build(BuildContext context) => SongFromAddress(
@@ -55,10 +48,12 @@ class _WorkshopState extends State<_Workshop> {
     child: Scaffold(
       body: Consumer3<AllSongsProvider, SongPreviewProvider, CurrentItemProvider>(
         builder: (context, all, preview, current, _) => Column(children: [
-          for (final song in all.songs)
+          for (final song in all.songs) ...[
             TextButton(onPressed: () => openSong(context, song), child: Text('pick ${song.title}')),
+            TextButton(onPressed: () => _delete(song), child: Text('del ${song.title}')),
+          ],
           Text(preview.showSong ? 'shown ${current.song.title}' : 'shown none'),
-          TextButton(onPressed: _deleteShown, child: const Text('delete')),
+          TextButton(onPressed: () => _delete(current.song), child: const Text('delete')),
         ]),
       ),
     ),
@@ -78,16 +73,16 @@ GoRouter _router() {
           GoRoute(path: '/', builder: (context, state) => const Scaffold(body: Text('home'))),
           // Jak w aplikacji: z piosenką i bez — ta sama strona.
           GoRoute(
-            path: pathSongWorkshop,
-            pageBuilder: (context, state) => const NoTransitionPage(key: ValueKey('workshop'), child: _Workshop(null)),
+            path: pathSong,
+            pageBuilder: (context, state) => const NoTransitionPage(key: songWorkshopPageKey, child: _Workshop(null)),
           ),
           GoRoute(
-            path: '$pathSongWorkshop/:$workshopSongKeyParam',
+            path: pathSongItem,
             pageBuilder: (context, state) => NoTransitionPage(
-              key: const ValueKey('workshop'),
+              key: songWorkshopPageKey,
               child: _Workshop(state.pathParameters[workshopSongKeyParam]),
             ),
-            routes: [routedDialogRoute(path: songPartEditorPath, parentNavigatorKey: rootKey, dialogAt: songPartEditorDialogAt)],
+            routes: [routedDialogRoute(path: pathSongPartEditor, parentNavigatorKey: rootKey, dialogAt: songPartEditorDialogAt)],
           ),
         ],
       ),
@@ -138,7 +133,7 @@ Future<(FakeBrowser, GoRouter)> _pumpApp(WidgetTester tester) async {
   return (browser, router);
 }
 
-String _at(SongRaw song) => pathSongOf(all.keyOf(song)!);
+String _at(SongRaw song) => songLocation(all.keyOf(song)!);
 
 void main() {
   tearDown(() => debugBrowserHistoryBack = null);
@@ -155,7 +150,7 @@ void main() {
 
   testWidgets('picking a song is a step in the history; back and forward walk through the songs', (tester) async {
     final (browser, router) = await _pumpApp(tester);
-    router.go(pathSongWorkshop);
+    router.go(pathSong);
     await tester.pumpAndSettle();
     expect(find.text('shown none'), findsOneWidget);
 
@@ -164,7 +159,7 @@ void main() {
     await tester.tap(find.text('pick B'));
     await tester.pumpAndSettle();
     expect(find.text('shown B'), findsOneWidget);
-    expect(browser.trail, ['/', pathSongWorkshop, _at(a), _at(b)]);
+    expect(browser.trail, ['/', pathSong, _at(a), _at(b)]);
 
     browser.back();
     await tester.pumpAndSettle();
@@ -224,17 +219,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('shown none'), findsOneWidget);
-    expect(browser.trail, ['/', pathSongWorkshop]);
+    expect(browser.trail, ['/', pathSong]);
   });
 
   testWidgets('an address of a song not in the workshop: no song, the address goes, a word why', (tester) async {
     final (browser, _) = await _pumpApp(tester);
 
-    await browser.open(pathSongOf('nie-ma-takiej-piosenki'));
+    await browser.open(songLocation('nie-ma-takiej-piosenki'));
     await tester.pumpAndSettle();
 
     expect(find.text('shown none'), findsOneWidget);
-    expect(browser.trail, ['/', pathSongWorkshop]);
+    expect(browser.trail, ['/', pathSong]);
     expect(find.text(SongFromAddress.unknownSongMessage), findsOneWidget);
     // Komunikat znika sam.
     await tester.pump(const Duration(seconds: 10));
@@ -246,7 +241,7 @@ void main() {
     await browser.open(_at(b));
     await tester.pumpAndSettle();
 
-    openRoutedDialog(tester.element(find.byType(_Workshop)), pathSongPartOf(all.keyOf(b)!, verseNumber: 2));
+    openRoutedDialog(tester.element(find.byType(_Workshop)), songPartEditorLocation(all.keyOf(b)!, verseNumber: 2));
     await tester.pumpAndSettle();
     expect(find.text('Zwrotka 2'), findsOneWidget);
     expect(browser.location, '${_at(b)}/edycja/2');
@@ -263,7 +258,7 @@ void main() {
     final (browser, _) = await _pumpApp(tester);
 
     // The refrain in between is not counted: verse 2 is the third part.
-    await browser.open(pathSongPartOf(all.keyOf(b)!, verseNumber: 2));
+    await browser.open(songPartEditorLocation(all.keyOf(b)!, verseNumber: 2));
     await tester.pumpAndSettle();
     expect(find.text('Zwrotka 2'), findsOneWidget);
     expect(find.text('shown B', skipOffstage: false), findsOneWidget);
@@ -281,7 +276,7 @@ void main() {
 
   testWidgets('back in the verse editor drops the changes', (tester) async {
     final (browser, _) = await _pumpApp(tester);
-    await browser.open(pathSongPartOf(all.keyOf(b)!, verseNumber: 1));
+    await browser.open(songPartEditorLocation(all.keyOf(b)!, verseNumber: 1));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.text('pierwsza'), 'inna');
@@ -294,7 +289,7 @@ void main() {
 
   testWidgets('the refrain editor has its own address', (tester) async {
     final (browser, _) = await _pumpApp(tester);
-    await browser.open(pathSongPartOf(all.keyOf(b)!));
+    await browser.open(songPartEditorLocation(all.keyOf(b)!));
     await tester.pumpAndSettle();
 
     expect(find.text('Refren'), findsOneWidget);
@@ -314,12 +309,12 @@ void main() {
 
   testWidgets('a verse of a song not in the workshop leads to the workshop without a song', (tester) async {
     final (browser, _) = await _pumpApp(tester);
-    await browser.open('${pathSongOf('nie-ma-takiej-piosenki')}/edycja/1');
+    await browser.open('${songLocation('nie-ma-takiej-piosenki')}/edycja/1');
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Zwrotka'), findsNothing);
     expect(find.text('shown none'), findsOneWidget);
-    expect(browser.location, pathSongWorkshop);
+    expect(browser.location, pathSong);
     await tester.pump(const Duration(seconds: 10));
     await tester.pumpAndSettle();
   });
@@ -330,7 +325,7 @@ void main() {
     addTearDown(tester.view.reset);
     final (browser, _) = await _pumpApp(tester);
     b.songParts[0].chords = 'a C';
-    await browser.open(pathSongPartOf(all.keyOf(b)!, verseNumber: 1));
+    await browser.open(songPartEditorLocation(all.keyOf(b)!, verseNumber: 1));
     await tester.pumpAndSettle();
     expect(find.byType(PartChordPlayer), findsNothing);
 
@@ -341,5 +336,34 @@ void main() {
     await tester.tap(find.byIcon(MdiIcons.guitarPick));
     await tester.pumpAndSettle();
     expect(find.byType(PartChordPlayer), findsNothing);
+  });
+
+  testWidgets('deleting the song last shown, after back to the workshop without a song: no song opens', (tester) async {
+    final (browser, router) = await _pumpApp(tester);
+    router.go(pathSong);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('pick A'));
+    await tester.pumpAndSettle();
+    browser.back();
+    await tester.pumpAndSettle();
+    expect(find.text('shown none'), findsOneWidget);
+
+    await tester.tap(find.text('del A'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('shown none'), findsOneWidget);
+    expect(browser.location, pathSong);
+  });
+
+  testWidgets('clearing the workshop leaves it without a song, in place of the shown one', (tester) async {
+    final (browser, _) = await _pumpApp(tester);
+    await browser.open(_at(b));
+    await tester.pumpAndSettle();
+
+    changeWorkshopSongs(tester.element(find.byType(_Workshop)), (workshop) => workshop.clear());
+    await tester.pumpAndSettle();
+
+    expect(find.text('shown none'), findsOneWidget);
+    expect(browser.trail, ['/', pathSong]);
   });
 }

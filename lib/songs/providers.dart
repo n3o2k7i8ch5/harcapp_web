@@ -103,13 +103,13 @@ class AllSongsProvider extends ChangeNotifier{
 
   /// Warsztat taki, jaki został w przeglądarce ([WorkshopSongStore.loadAll]),
   /// dalej w niej zapisywany.
-  AllSongsProvider.restored(List<StoredSong> stored, {
+  AllSongsProvider.restored(Map<String, WorkshopSongEntry> stored, {
     required WorkshopSongStore store,
-    Duration saveDelay = const Duration(milliseconds: 500),
+    Duration saveDelay = WorkshopSongSaver.defaultDelay,
   }): this._(
-    [for (StoredSong s in stored) s.song]..sort(_byTitle),
-    confMap: Map.identity()..addEntries(stored.map((s) => MapEntry(s.song, s.isConf))),
-    keys: Map.identity()..addEntries(stored.map((s) => MapEntry(s.song, s.key))),
+    [for (WorkshopSongEntry e in stored.values) e.song]..sort(_byTitle),
+    confMap: Map.identity()..addEntries(stored.values.map((e) => MapEntry(e.song, e.isConf))),
+    keys: Map.identity()..addEntries(stored.entries.map((e) => MapEntry(e.value.song, e.key))),
     saver: WorkshopSongSaver(store, delay: saveDelay),
   );
 
@@ -144,25 +144,21 @@ class AllSongsProvider extends ChangeNotifier{
     notifyListeners();
   }
 
-  void clear(){
-    for(SongRaw song in _songs) _keys[song] = null;
-    _songs.clear();
-    _confMap.clear();
-    _saver?.clear();
-    _changed();
-  }
+  /// Usuwa wszystkie piosenki — tylko te z tego warsztatu: piosenki dodane
+  /// w innej otwartej karcie zostają w przeglądarce.
+  void clear() => removeAll(List.of(_songs));
 
   void addOff(SongRaw song){
     _songs.add(song);
     _confMap[song] = false;
-    _entered([song]);
+    _assignKeysAndSave([song]);
     _changed();
   }
 
   void addConf(SongRaw song){
     _songs.add(song);
     _confMap[song] = true;
-    _entered([song]);
+    _assignKeysAndSave([song]);
     _changed();
   }
 
@@ -188,7 +184,7 @@ class AllSongsProvider extends ChangeNotifier{
   void addAll(List<SongRaw> songs, Map<SongRaw, bool> confMap){
     _songs.addAll(songs);
     _confMap.addAll(confMap);
-    _entered(songs);
+    _assignKeysAndSave(songs);
     _changed();
   }
 
@@ -250,7 +246,7 @@ class AllSongsProvider extends ChangeNotifier{
   String? keyOf(SongRaw song) => _keys[song];
 
   /// Piosenka warsztatu pod kluczem [key] albo `null`, gdy takiej nie ma.
-  SongRaw? songOf(String key){
+  SongRaw? songByKey(String key){
     for(SongRaw song in _songs)
       if(_keys[song] == key) return song;
     return null;
@@ -258,7 +254,7 @@ class AllSongsProvider extends ChangeNotifier{
 
   /// [songs] właśnie weszły do warsztatu: dostają klucze i rekordy. Ten sam
   /// obiekt dodany drugi raz zostaje przy swoim kluczu — jeden rekord.
-  void _entered(List<SongRaw> songs){
+  void _assignKeysAndSave(List<SongRaw> songs){
     for(SongRaw song in songs) _keys[song] ??= newWorkshopSongKey();
     _saver?.save(_entriesOf(songs));
   }
@@ -283,11 +279,10 @@ class AllSongsProvider extends ChangeNotifier{
   }
 
   /// Plik piosenek z całego warsztatu. Zdublowane id to
-  /// [HrcpsngDuplicateIdError] — pliku z duplikatami nie zapisujemy, chyba że
-  /// [allowDuplicateIds].
-  String convertAllToCode({bool allowDuplicateIds = false}){
+  /// [HrcpsngDuplicateIdError] — pliku z duplikatami nie zapisujemy.
+  String convertAllToCode(){
 
-    _songs.sort((a, b) => compareText(a.title, b.title));
+    _songs.sort(_byTitle);
 
     // Z uwagami piosenkomatu: to ten plik wraca do narzędzia jako
     // `reviewed-*.hrcpsng` i po nich poznaje, co zostało ogarnięte.
@@ -297,21 +292,37 @@ class AllSongsProvider extends ChangeNotifier{
     return encodeHrcpsngEntries(
       official: [for(SongRaw song in _songs) if(!isConf(song)!) entryOf(song)],
       conf: [for(SongRaw song in _songs) if(isConf(song)!) entryOf(song)],
-      allowDuplicateIds: allowDuplicateIds,
     );
   }
 
 }
 
+/// Powtórzone nazwy plików (id) piosenek warsztatu. Liczone od nowa przy
+/// każdej zmianie warsztatu ([AllSongsProvider]), więc nikt nie musi o nie
+/// prosić.
 class SongFileNameDupErrProvider extends ChangeNotifier{
 
   static SongFileNameDupErrProvider of(BuildContext context) => Provider.of<SongFileNameDupErrProvider>(context, listen: false);
   static notify_(BuildContext context) => of(context).notify();
 
-  late Map<String, List<SongRaw>> _map;
+  final AllSongsProvider _workshop;
 
-  SongFileNameDupErrProvider(){
-    _map = {};
+  final Map<String, List<SongRaw>> _map = {};
+
+  SongFileNameDupErrProvider(this._workshop){
+    _check();
+    _workshop.addListener(_onWorkshopChanged);
+  }
+
+  void _onWorkshopChanged(){
+    _check();
+    notifyListeners();
+  }
+
+  @override
+  void dispose(){
+    _workshop.removeListener(_onWorkshopChanged);
+    super.dispose();
   }
 
   get lclIds => _map.keys.toList();
@@ -330,15 +341,10 @@ class SongFileNameDupErrProvider extends ChangeNotifier{
 
   bool hasDup(SongRaw song) => _map[song.id] != null && _map[song.id]!.length > 1;
 
-  void checkAllDups(BuildContext context){
+  void _check(){
     _map.clear();
-
-    for(SongRaw song in AllSongsProvider.of(context).songs) {
-      if(_map[song.id] == null) _map[song.id] = [];
-      _map[song.id]!.add(song);
-    }
-
-    notifyListeners();
+    for(SongRaw song in _workshop.songs)
+      _map.putIfAbsent(song.id, () => []).add(song);
   }
 
   void notify() => notifyListeners();
@@ -686,14 +692,22 @@ class SearchListProvider extends ChangeNotifier{
 
   late String searchPhrase;
 
-  List<SongRaw> _allSongs;
+  /// Wyniki liczone od nowa przy każdej zmianie warsztatu.
+  final AllSongsProvider _workshop;
 
-  List<SongRaw> get allSongs => _allSongs;
+  List<SongRaw> get allSongs => _workshop.songs;
 
-  SearchListProvider(this._allSongs){
+  SearchListProvider(this._workshop){
     searchPhrase = '';
     anySearchPhrase = false;
     currSongList = [];
+    _workshop.addListener(research);
+  }
+
+  @override
+  void dispose(){
+    _workshop.removeListener(research);
+    super.dispose();
   }
 
   void changeSearchPhrase(String text){

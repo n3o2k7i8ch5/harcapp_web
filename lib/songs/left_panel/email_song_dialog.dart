@@ -302,7 +302,6 @@ class EmailSongDialogState extends State<EmailSongDialog> {
     TagsProvider.of(context).set(parsedSong.tags);
     AllSongsProvider.of(context).addOff(parsedSong);
     widget.onSaved?.call();
-    SongFileNameDupErrProvider.of(context).checkAllDups(context);
     openSong(context, parsedSong);
     Navigator.pop(context);
   }

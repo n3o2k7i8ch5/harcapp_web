@@ -113,13 +113,11 @@ class CodeEditorDialogState extends State<CodeEditorDialog> {
     if(existing == null){
       AllSongsProvider.of(context).addOff(parsedSong);
       widget.onSaved?.call();
-      SongFileNameDupErrProvider.of(context).checkAllDups(context);
       openSong(context, parsedSong);
     } else {
       existing.set(parsedSong);
       AllSongsProvider.of(context).set(existing, existing.isConfid);
       widget.onSaved?.call();
-      SongFileNameDupErrProvider.of(context).checkAllDups(context);
       openSong(context, existing);
     }
 

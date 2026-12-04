@@ -61,11 +61,6 @@ class SaveSendWidget extends StatelessWidget{
                     ),
                     onTap: prov.count!=0?null:() async {
 
-                      SongFileNameDupErrProvider songFileNameDupErrProv = SongFileNameDupErrProvider.of(context);
-                      songFileNameDupErrProv.checkAllDups(context);
-
-                      if(songFileNameDupErrProv.count != 0) return;
-
                       AllSongsProvider allSongsProv = AllSongsProvider.of(context);
 
                       String code = allSongsProv.convertAllToCode();

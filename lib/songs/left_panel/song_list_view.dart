@@ -406,9 +406,6 @@ Future<void> addImportedSongs(
         if(!context.mounted) return;
 
         openSong(context, songs.first);
-
-        SearchListProvider.of(context).research();
-        SongFileNameDupErrProvider.of(context).checkAllDups(context);
       }
   );
 
@@ -440,31 +437,14 @@ Future<void> undoSongImport(BuildContext context, List<SongRaw> songs, [Map<Song
 
   if(!context.mounted) return;
 
-  AllSongsProvider allSongsProv = AllSongsProvider.of(context);
-
-  int remIndex = allSongsProv.songs.indexOf(songs.first);
-  bool currentSongRemoved = songs.contains(CurrentItemProvider.of(context).song);
-
   // Cofnięcie przerabia dokładnie tyle samo, co import - też pod oknem.
   await runWithProgress(
       context,
       text: 'Cofanie importu...',
-      work: (){
-        allSongsProv.removeAll(songs);
-        if(replaced.isNotEmpty) allSongsProv.addAll(replaced.keys.toList(), replaced);
-
-        if(!context.mounted) return;
-
-        if(currentSongRemoved){
-          if(remIndex >= allSongsProv.length) remIndex = allSongsProv.length - 1;
-
-          openSongInstead(context, remIndex < 0 ? null : allSongsProv.songs[remIndex]);
-        }
-
-        SearchListProvider.of(context).research();
-        SongFileNameDupErrProvider.of(context).checkAllDups(context);
-        SongEditorPanelProvider.of(context).notify();
-      }
+      work: () => changeWorkshopSongs(context, (workshop){
+        workshop.removeAll(songs);
+        if(replaced.isNotEmpty) workshop.addAll(replaced.keys.toList(), replaced);
+      }),
   );
 
 }
@@ -482,8 +462,6 @@ void handleExampleSongTap(BuildContext context){
 
   AllSongsProvider.of(context).addOff(song);
   openSong(context, song);
-
-  SongFileNameDupErrProvider.of(context).checkAllDups(context);
 
 }
 
@@ -504,10 +482,6 @@ SongRaw handleNewSongEmptyTap(BuildContext context){
   SongRaw song = SongRaw.empty();
   song.id = 'o!_';
   AllSongsProvider.of(context).addOff(song);
-
-  SongFileNameDupErrProvider songFileNameDupErrProv = SongFileNameDupErrProvider.of(context);
-  songFileNameDupErrProv.checkAllDups(context);
-
   openSong(context, song);
 
   return song;

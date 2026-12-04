@@ -33,11 +33,11 @@ SongPart? verseOf(SongRaw song, int number){
 bool _isRefren(SongRaw song, SongPart part) => part.element == song.refrenPart.element;
 
 /// The editor of the part of a song named by the address
-/// ([pathSongPartOf]), or null when the address names no part of a song of
+/// ([songPartEditorLocation]), or null when the address names no part of a song of
 /// the workshop.
 RoutedDialog? songPartEditorDialogAt(BuildContext context, GoRouterState state){
   String? key = state.pathParameters[workshopSongKeyParam];
-  SongRaw? song = key == null ? null : AllSongsProvider.of(context).songOf(key);
+  SongRaw? song = key == null ? null : AllSongsProvider.of(context).songByKey(key);
   if(song == null) return null;
 
   String partParam = state.pathParameters[songPartParam] ?? '';

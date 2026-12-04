@@ -14,7 +14,6 @@ import 'package:harcapp_core/song_book/song_editor/widgets/scroll_to_bottom.dart
 import 'package:harcapp_core/song_book/song_editor/widgets/song_origins_widget.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/song_parts_list_widget.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/tags_widget.dart';
-import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/similar_song_banner.dart';
 import 'package:harcapp_web/songs/song_address.dart';
@@ -57,19 +56,8 @@ class SongEditorPanelState extends State<SongEditorPanel>{
     final bindProv = BindTitleFileNameProvider.of(context);
     if (bindProv.bindTitle) {
       CurrentItemProvider.of(context).setLclIdFromTitleAndPerformer(withPerformer: bindProv.bindPerformer);
-      SongFileNameDupErrProvider.of(context).checkAllDups(context);
     }
   }
-
-  /// Opens the editor of a part of the shown song: its own step in the
-  /// history, with an address of its own.
-  void _editPart(BuildContext context, {int? verseNumber}) => openRoutedDialog(
-    context,
-    pathSongPartOf(
-      AllSongsProvider.of(context).keyOf(CurrentItemProvider.of(context).song)!,
-      verseNumber: verseNumber,
-    ),
-  );
 
   @override
   Widget build(BuildContext context) => Consumer2<SongEditorPanelProvider, SongPreviewProvider>(
@@ -109,7 +97,7 @@ class SongEditorPanelState extends State<SongEditorPanel>{
 
   Widget _buildPartsList(BuildContext context, CurrentItemProvider currItemProv) => SongPartsListWidget(
         maxDialogWidth: appDialogMaxWidth,
-        onPartTap: (index) => _editPart(context, verseNumber: verseNumberAt(currItemProv.song, index)),
+        onPartTap: (index) => openSongPartEditor(context, currItemProv.song, verseNumber: verseNumberAt(currItemProv.song, index)),
         controller: scrollController,
         header: Column(
           children: [
@@ -146,7 +134,6 @@ class SongEditorPanelState extends State<SongEditorPanel>{
                         prov.bindTitle = value;
                         if(prov.bindTitle)
                           CurrentItemProvider.of(context).setLclIdFromTitleAndPerformer(withPerformer: prov.bindPerformer);
-                        SongFileNameDupErrProvider.of(context).checkAllDups(context);
                       },
                     ),
                   ),
@@ -163,7 +150,6 @@ class SongEditorPanelState extends State<SongEditorPanel>{
                           bindTitleFileNameProv.bindPerformer = value;
                           if(bindTitleFileNameProv.bindTitle)
                             CurrentItemProvider.of(context).setLclIdFromTitleAndPerformer(withPerformer: value);
-                          SongFileNameDupErrProvider.of(context).checkAllDups(context);
                         },
                       );
                     },
@@ -217,7 +203,7 @@ class SongEditorPanelState extends State<SongEditorPanel>{
 
             RefrenTemplate(
                 accentColor: iconEnab_(context),
-                onPartTap: () => _editPart(context)
+                onPartTap: () => openSongPartEditor(context, currItemProv.song)
             ),
 
             SizedBox(height: SEPARATOR_HEIGHT),
