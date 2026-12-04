@@ -10,9 +10,17 @@
 - [ ] Na szerokim ekranie chwyty bliżej tekstu, jak w PDF (nie przyklejone do prawej krawędzi).
 - [ ] Zwijanie refrenu.
 - [ ] Wiele kolumn, gdy jest miejsce, i rozwiązanie zbyt długich linijek, żeby nie trzeba było przewijać (może przewijanie na boki?). Układ do wyboru przez użytkownika.
+- [ ] Ogarnąć, żeby mogło być wiele chwytów na jedną piosenkę i od razu zrobić to na przykłądzie:
 
-# Do zrobienia — warsztat piosenek (`lib/songs/`)
-
-- [x] Zapisywać w przeglądarce także zmiany treści piosenek. Teraz zapis jest tylko przy zmianie składu listy (dodanie, usunięcie, import), więc edycje od tego momentu giną po odświeżeniu strony.
-- [x] Trzymać wybraną piosenkę w adresie strony.
-- [x] Gdy będą dwa powyższe: okno edycji zwrotki ma w adresie numer zwrotki i odtwarza się z niego (po odświeżeniu, „dalej” w przeglądarce, z linku). Teraz taki adres prowadzi do samego warsztatu.
+  „Pieśń Konfederatów”
+  ┌────────┬──────────┬───────────────────────┐
+  │ Wiersz │  Przed   │          Po           │
+  ├────────┼──────────┼───────────────────────┤
+  │ 1      │ a C d E  │ a d a                 │
+  ├────────┼──────────┼───────────────────────┤
+  │ 2      │ a C G E  │ a G E7                │
+  ├────────┼──────────┼───────────────────────┤
+  │ 3      │ a A A7 d │ a A A7 d (bez zmiany) │
+  ├────────┼──────────┼───────────────────────┤
+  │ 4      │ a d E a  │ a E a                 │
+  └────────┴──────────┴───────────────────────┘
