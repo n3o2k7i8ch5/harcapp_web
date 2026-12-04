@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:harcapp_core/chords/model/chord_lookup.dart';
 import 'package:harcapp_core/chords/widgets/chord_player/chord_player.dart';
 import 'package:harcapp_core/chords/widgets/chord_player/chord_player_controller.dart';
-import 'package:harcapp_core/chords/widgets/chord_player/fingers_info.dart';
 import 'package:harcapp_core/song_book/providers.dart';
 
 /// Odtwarzacz akordów edytowanej części piosenki — gryf, pasek akordów,
@@ -25,9 +24,6 @@ class _PartChordPlayerState extends State<PartChordPlayer>{
 
   late List<String> _names;
   late ChordPlayerController _player;
-
-  /// Czy zamiast odtwarzacza jest objaśnienie palców.
-  bool _showingInfo = false;
 
   ChordPlayerController _newPlayer({String? selected}) => ChordPlayerController(
     _names,
@@ -65,23 +61,12 @@ class _PartChordPlayerState extends State<PartChordPlayer>{
   }
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      // Pod objaśnieniem tylko ukryty: akord i granie zostają.
-      Offstage(
-        offstage: _showingInfo,
-        child: ChordPlayer(
-          controller: _player,
-          // Okno edytora ma już swoje „wstecz”.
-          withBack: false,
-          onInfo: () => setState(() => _showingInfo = true),
-          // Jak w śpiewniku: instrument zmienia się dla całego śpiewnika.
-          onInstrumentChanged: (value) => ChordsDrawTypeProvider.of(context).chordsDrawType = value,
-        ),
-      ),
-      if(_showingInfo)
-        FingersInfoCard(onBack: () => setState(() => _showingInfo = false)),
-    ],
+  Widget build(BuildContext context) => ChordPlayer(
+    controller: _player,
+    // Okno edytora ma już swoje „wstecz”.
+    withBack: false,
+    // Jak w śpiewniku: instrument zmienia się dla całego śpiewnika.
+    onInstrumentChanged: (value) => ChordsDrawTypeProvider.of(context).chordsDrawType = value,
   );
 
 }
