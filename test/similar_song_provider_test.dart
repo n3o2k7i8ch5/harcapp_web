@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:harcapp_core/comm_classes/sha_pref.dart';
 import 'package:harcapp_core/song_book/import_hrcpsng.dart';
 import 'package:harcapp_core/song_book/piosenkomat/piosenkomat_data.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
@@ -35,8 +34,6 @@ void main(){
   late SimilarSongProvider prov;
 
   setUp((){
-    // Zmiany składu warsztatu idą po turze do pamięci — tu do mapy.
-    ShaPref.setCustomMethodsWithMap({});
     prov = SimilarSongProvider.withIndex(_app());
   });
 

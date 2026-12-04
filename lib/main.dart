@@ -14,12 +14,12 @@ import 'package:harcapp_core/harcthought/konspekts/initialize.dart';
 import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_editor_app.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_web/_common_classes/firebase.dart';
 import 'package:harcapp_web/logger.dart';
 import 'package:harcapp_web/router.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
+import 'package:harcapp_web/songs/workshop_song_store.dart';
 import 'package:harcapp_web/theme_mode_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -55,8 +55,8 @@ void main() async {
   await loadAllApelEwans();
   await ShaPref.init();
   await AudioMeta.load();
-  List<SongRaw> loadedSongs = await AllSongsProvider.loadCachedSongs();
-  MyApp.lastLoadedSongs = loadedSongs;
+  final WorkshopSongStore workshopSongStore = WorkshopSongStore(IDB.database);
+  final List<StoredSong> storedWorkshop = await workshopSongStore.loadAllOrEmpty();
   // Make context.push() change url.
   GoRouter.optionURLReflectsImperativeAPIs = true;
   final SongBaseSettings songBookSettings = SongBaseSettings();
@@ -65,16 +65,23 @@ void main() async {
     ArticleRenderers(
       coverBuilder: webCoverBuilder,
       imageBuilder: webImageBuilder,
-      child: HarcAppSongBook(MyApp(), songBookSettings),
+      child: HarcAppSongBook(
+        MyApp(workshopSongStore: workshopSongStore, storedWorkshop: storedWorkshop),
+        songBookSettings,
+      ),
     ),
   );
 }
 
 class MyApp extends StatefulWidget {
 
-  static late List<SongRaw> lastLoadedSongs;
+  /// Where the song workshop is kept in the browser.
+  final WorkshopSongStore workshopSongStore;
 
-  MyApp({Key? key}): super(key: key);
+  /// What the song workshop left there, read at startup.
+  final List<StoredSong> storedWorkshop;
+
+  const MyApp({required this.workshopSongStore, required this.storedWorkshop, super.key});
 
   @override
   State<StatefulWidget> createState() => MyAppState();
@@ -99,7 +106,7 @@ class MyAppState extends State<MyApp>{
                     providers: [
 
                       ChangeNotifierProvider(create: (context){
-                        allSongsProv = AllSongsProvider(MyApp.lastLoadedSongs)
+                        allSongsProv = AllSongsProvider.restored(widget.storedWorkshop, store: widget.workshopSongStore)
                           ..followEditor(CurrentItemProvider.of(context));
                         return allSongsProv;
                       }),

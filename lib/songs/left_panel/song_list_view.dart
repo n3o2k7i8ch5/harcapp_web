@@ -408,10 +408,6 @@ Future<void> addImportedSongs(
 
         SearchListProvider.of(context).research();
         SongFileNameDupErrProvider.of(context).checkAllDups(context);
-
-        // Zapis warsztatu (przy 600 piosenkach ~1,3 MB) jeszcze pod oknem —
-        // inaczej zaciąłby się dopiero po jego zamknięciu.
-        allSongsProv.writeCacheNow();
       }
   );
 
@@ -468,8 +464,6 @@ Future<void> undoSongImport(BuildContext context, List<SongRaw> songs, [Map<Song
         SearchListProvider.of(context).research();
         SongFileNameDupErrProvider.of(context).checkAllDups(context);
         SongEditorPanelProvider.of(context).notify();
-
-        allSongsProv.writeCacheNow();
       }
   );
 

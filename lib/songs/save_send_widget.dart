@@ -81,7 +81,6 @@ class SaveSendWidget extends StatelessWidget{
                       downloadFileFromString(
                           content: code,
                           fileName: suggestedSaveFileName(allSongsProv.songs));
-                      AllSongsProvider.clearCachedSongs();
 
                       // Paczka z przeglądu wraca do piosenkomatu, nie mejlem —
                       // nie ma o czym instruować.

@@ -13,6 +13,7 @@ class IDB{
   static String storeNameOldestSeenLocalId(ArticleSource source) => "oldestLocalId_${source.name}";
   static String storeNameIsAllHistoryLoaded(ArticleSource source) => "isAllHistoryLoaded_${source.name}";
   static const String storeNameKonspektDraft = 'konspekt_draft';
+  static const String storeNameWorkshopSongs = 'workshop_songs';
   static const String newestSeenLocalIdKey = 'newestSeenLocalId';
   static const String oldestSeenLocalIdKey = 'oldestSeenLocalId';
   static const String isAllHistoryLoadedKey = 'isAllHistoryLoaded';
@@ -21,11 +22,15 @@ class IDB{
   static late Database database;
 
   static Future<void> init() async {
-    IdbFactory idbFactory = idbFactoryBrowser;
+    database = await open(idbFactoryBrowser);
+  }
 
-    database = await idbFactory.open(
+  /// Opens [dbName] from [idbFactory], creating or upgrading its stores.
+  /// Tests pass an in-memory factory (`newIdbFactoryMemory()`).
+  static Future<Database> open(IdbFactory idbFactory) =>
+    idbFactory.open(
         dbName,
-        version: 3,
+        version: 4,
         onUpgradeNeeded: (VersionChangeEvent event) {
           Database db = event.database;
           int oldVersion = event.oldVersion;
@@ -50,10 +55,13 @@ class IDB{
               db.createObjectStore(storeNameCoverImageUrl(source), autoIncrement: true);
             }
           }
+
+          // Song workshop: one record per song, keyed by its workspace key.
+          if (oldVersion < 4) {
+            db.createObjectStore(storeNameWorkshopSongs);
+          }
         }
     );
-
-  }
 
   static Future<Object> _put((String storeName, String key, dynamic value) args) async {
     var (storeName, key, value) = args;

@@ -1,15 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:harcapp_core/comm_classes/sha_pref.dart';
 import 'package:harcapp_core/comm_classes/text_utils.dart';
 import 'package:harcapp_core/song_book/import_hrcpsng.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
-import 'package:harcapp_web/common/sha_pref.dart';
 import 'package:harcapp_web/songs/utils/song_loader.dart';
 import 'package:harcapp_web/songs/utils/song_search.dart';
+import 'package:harcapp_web/songs/workshop_song_store.dart';
 import 'package:provider/provider.dart';
 
 
@@ -68,12 +67,17 @@ String songContentSignature(SongRaw s) => [
 ///   idzie każda edycja w edytorze;
 /// * spoza edytora (id, kod piosenki, oficjalna/niejawna) — przez [set]
 ///   albo [edited].
+///
+/// Z magazynem ([WorkshopSongStore]) warsztat przetrwa odświeżenie strony:
+/// każda piosenka ma swój rekord pod kluczem z [keyOf], a każda zmiana
+/// zapisuje tylko te piosenki, których dotyczy — edycja treści po chwili
+/// ciszy, reszta od razu.
 class AllSongsProvider extends ChangeNotifier{
 
   static AllSongsProvider of(BuildContext context) => Provider.of<AllSongsProvider>(context, listen: false);
 
   List<SongRaw> _songs;
-  Map<SongRaw, bool> _confMap = {};
+  Map<SongRaw, bool> _confMap;
 
   int _revision = 0;
   final Expando<int> _songRevisions = Expando();
@@ -88,62 +92,103 @@ class AllSongsProvider extends ChangeNotifier{
 
   List<SongRaw> get songs => _songs;
 
-  AllSongsProvider(List<SongRaw> songs): _songs = songs, _confMap = {for (SongRaw song in songs) song: song.isConfid};
+  /// Warsztat z [songs], bez zapisu w przeglądarce (np. w testach).
+  /// Przynależność z przedrostka id.
+  AllSongsProvider(List<SongRaw> songs): this._(
+    songs,
+    confMap: {for (SongRaw song in songs) song: song.isConfid},
+    keys: const {},
+    saver: null,
+  );
 
-  /// Skład się zmienił. Zapis do pamięci po turze ([_cacheSongs]).
+  /// Warsztat taki, jaki został w przeglądarce ([WorkshopSongStore.loadAll]),
+  /// dalej w niej zapisywany.
+  AllSongsProvider.restored(List<StoredSong> stored, {
+    required WorkshopSongStore store,
+    Duration saveDelay = const Duration(milliseconds: 500),
+  }): this._(
+    [for (StoredSong s in stored) s.song]..sort(_byTitle),
+    confMap: Map.identity()..addEntries(stored.map((s) => MapEntry(s.song, s.isConf))),
+    keys: Map.identity()..addEntries(stored.map((s) => MapEntry(s.song, s.key))),
+    saver: WorkshopSongSaver(store, delay: saveDelay),
+  );
+
+  /// Piosenki bez klucza w [keys] dostają nowy.
+  AllSongsProvider._(List<SongRaw> songs, {
+    required Map<SongRaw, bool> confMap,
+    required Map<SongRaw, String> keys,
+    required WorkshopSongSaver? saver,
+  }): _songs = songs, _confMap = confMap, _saver = saver {
+    for(SongRaw song in songs) _keys[song] = keys[song] ?? newWorkshopSongKey();
+  }
+
+  /// Porządek listy: po tytule — tak jak w pliku.
+  static int _byTitle(SongRaw a, SongRaw b) => compareText(a.title, b.title);
+
+  /// Skład się zmienił. Lista wraca do porządku po tytule — tak jak w pliku
+  /// i po odświeżeniu strony.
   void _changed(){
+    _songs.sort(_byTitle);
     _revision++;
-    _cacheSongs();
     notifyListeners();
   }
 
-  /// Treść [song] zmieniła się w miejscu. Bez zapisu do pamięci — tak jak
-  /// dotąd przy pisaniu w edytorze: przy każdym znaku to byłby cały śpiewnik.
+  /// Treść [song] zmieniła się w miejscu. Zapis samej tej piosenki, po
+  /// chwili ciszy — przy pisaniu nie zapisujemy z każdym znakiem.
   void edited(SongRaw song){
     _songRevisions[song] = revisionOf(song) + 1;
     _editorSeen[song] = songContentSignature(song);
     _revision++;
+    // Piosenka spoza warsztatu (np. usunięta, a wciąż w edytorze) się nie zapisuje.
+    if(_keys[song] case final key?) _saver?.saveLater(key, song, _isConfOf(song));
     notifyListeners();
   }
 
   void clear(){
+    for(SongRaw song in _songs) _keys[song] = null;
     _songs.clear();
     _confMap.clear();
+    _saver?.clear();
     _changed();
   }
 
   void addOff(SongRaw song){
     _songs.add(song);
     _confMap[song] = false;
+    _entered([song]);
     _changed();
   }
 
   void addConf(SongRaw song){
     _songs.add(song);
     _confMap[song] = true;
+    _entered([song]);
     _changed();
   }
 
-  void remove(SongRaw? song){
-    // `removeWhere`, a nie `remove`: gdyby ten sam obiekt trafił na listę
-    // więcej niż raz, `remove` zdjęłoby tylko pierwsze wystąpienie i piosenka
-    // zostałaby na liście (z fałszywym alarmem o powtórzonej nazwie).
-    _songs.removeWhere((s) => identical(s, song));
-    _confMap.remove(song);
-    _changed();
-  }
+  void remove(SongRaw? song) => removeAll([if(song != null) song]);
 
   void removeAll(List<SongRaw> songs){
+    List<String> removedKeys = [];
     for(SongRaw song in songs){
+      // `removeWhere`, a nie `remove`: gdyby ten sam obiekt trafił na listę
+      // więcej niż raz, `remove` zdjęłoby tylko pierwsze wystąpienie i piosenka
+      // zostałaby na liście (z fałszywym alarmem o powtórzonej nazwie).
       _songs.removeWhere((s) => identical(s, song));
       _confMap.remove(song);
+      String? key = _keys[song];
+      if(key == null) continue;
+      removedKeys.add(key);
+      _keys[song] = null;
     }
+    _saver?.delete(removedKeys);
     _changed();
   }
 
   void addAll(List<SongRaw> songs, Map<SongRaw, bool> confMap){
     _songs.addAll(songs);
     _confMap.addAll(confMap);
+    _entered(songs);
     _changed();
   }
 
@@ -162,6 +207,7 @@ class AllSongsProvider extends ChangeNotifier{
     _confMap[song] = isConf;
     _songRevisions[song] = revisionOf(song) + 1;
     _editorSeen[song] = songContentSignature(song);
+    _saver?.save(_entriesOf([song]));
     _changed();
   }
 
@@ -191,75 +237,47 @@ class AllSongsProvider extends ChangeNotifier{
     if(seen != null && seen != signature) edited(song);
   }
 
-  Timer? _cacheTimer;
+  /// Zapis w przeglądarce; `null` — warsztat bez zapisu (testy).
+  final WorkshopSongSaver? _saver;
 
-  /// Zapis roboczego stanu warsztatu — odłożony do końca tury. Serializacja
-  /// całego śpiewnika nie jest darmowa (1,3 MB przy 600 piosenkach), a jedna
-  /// czynność potrafi ruszyć listę kilka razy (import zdejmuje podmieniane
-  /// i dokłada nowe). Po turze stan jest już ustalony i wystarczy jeden zapis.
-  void _cacheSongs(){
-    _cacheTimer?.cancel();
-    _cacheTimer = Timer(Duration.zero, writeCacheNow);
+  /// Klucz każdej piosenki w warsztacie, po tożsamości. Jest, dopóki
+  /// piosenka jest w warsztacie — po nim poznajemy też, że w nim jest.
+  final Expando<String> _keys = Expando();
+
+  /// Stały klucz [song] w warsztacie (pod nim leży jej rekord w przeglądarce)
+  /// albo `null`, gdy piosenki w warsztacie nie ma. Nie zmienia się razem
+  /// z tytułem ani id.
+  String? keyOf(SongRaw song) => _keys[song];
+
+  /// [songs] właśnie weszły do warsztatu: dostają klucze i rekordy. Ten sam
+  /// obiekt dodany drugi raz zostaje przy swoim kluczu — jeden rekord.
+  void _entered(List<SongRaw> songs){
+    for(SongRaw song in songs) _keys[song] ??= newWorkshopSongKey();
+    _saver?.save(_entriesOf(songs));
   }
 
-  /// Zapis bez czekania na koniec tury — dla tego, kto sam wie, że właśnie
-  /// skończył (import robi to pod oknem postępu, żeby nie zacięło się już
-  /// po jego zamknięciu).
-  void writeCacheNow(){
-    _cacheTimer?.cancel();
-    _cacheTimer = null;
-    ShaPref.setString(SHA_PREF_LAST_EDITED_SONGS, convertAllToCode(allowDuplicateIds: true));
-  }
+  bool _isConfOf(SongRaw song) => _confMap[song] ?? song.isConfid;
+
+  /// Wpisy do zapisu dla tych z [songs], które są w warsztacie.
+  Map<String, WorkshopSongEntry> _entriesOf(Iterable<SongRaw> songs) => {
+    for(SongRaw song in songs)
+      if(_keys[song] case final key?) key: (song: song, isConf: _isConfOf(song)),
+  };
+
+  /// Kończy się, gdy skończą się rozpoczęte zapisy do przeglądarki.
+  @visibleForTesting
+  Future<void> get savesDone => _saver?.idle ?? Future.value();
 
   @override
   void dispose(){
-    _cacheTimer?.cancel();
+    _saver?.dispose();
     _editor?.removeListener(_onEditorChanged);
     super.dispose();
   }
 
-  static Future<List<SongRaw>> loadCachedSongs() async {
-    String? code = ShaPref.getStringOrNull(SHA_PREF_LAST_EDITED_SONGS);
-    if(code == null) return [];
-
-    // Cache jest pisany przez `convertAllToCode()`, czyli w formacie hrcpsng —
-    // i tak samo go czytamy. `decodeSongs()` to indeks tytuł -> piosenki (dla
-    // szukania podobnych) i wrzuca ten sam obiekt raz na tytuł i raz na każdy
-    // tytuł ukryty, więc piosenka z `hidTitles` lądowała na liście kilka razy
-    // (fałszywy alarm o powtórzonej nazwie, a usunięcie zdejmowało tylko jedno
-    // wystąpienie).
-    try {
-      (List<SongRaw>, List<SongRaw>) songsResult = importHrcpsng(code);
-      return songsResult.$2.cast<SongRaw>() + songsResult.$1.cast<SongRaw>();
-    } catch(e){
-      // Stary/nadgryziony cache (np. pomieszane indeksy) — wtedy ratujemy, co
-      // się da, starą drogą, ale z odsiewaniem powtórzonych wystąpień.
-      try {
-        Map<String, List<SongRaw>> decodedSongs = decodeSongs(code);
-
-        Set<SongRaw> seen = Set.identity();
-        List<SongRaw> result = [];
-        for (List<SongRaw> songs in decodedSongs.values)
-          for (SongRaw song in songs)
-            if(seen.add(song)) result.add(song);
-
-        return result;
-      } catch(e){
-        // Cache z warsztatu w innej wersji (np. ślad piosenkomatu sprzed
-        // zmiany kluczy). Nie udajemy, że go rozumiemy: zaczynamy pusto,
-        // a przegląd wraca z pliku, który i tak jest źródłem prawdy.
-        debugPrint('Nie udało się wczytać roboczego stanu warsztatu: $e');
-        return [];
-      }
-    }
-  }
-
-  static void clearCachedSongs() =>
-      ShaPref.remove(SHA_PREF_LAST_EDITED_SONGS);
-  
   /// Plik piosenek z całego warsztatu. Zdublowane id to
-  /// [HrcpsngDuplicateIdError] — pliku z duplikatami nie zapisujemy; tylko
-  /// roboczy cache ([allowDuplicateIds]) je przenosi.
+  /// [HrcpsngDuplicateIdError] — pliku z duplikatami nie zapisujemy, chyba że
+  /// [allowDuplicateIds].
   String convertAllToCode({bool allowDuplicateIds = false}){
 
     _songs.sort((a, b) => compareText(a.title, b.title));

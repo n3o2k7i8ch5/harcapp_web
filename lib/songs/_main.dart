@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:harcapp_core/comm_classes/color_pack.dart';
 import 'package:harcapp_core/comm_classes/common.dart';
-import 'package:harcapp_core/comm_widgets/dialog/alert_dialog.dart';
-import 'package:harcapp_core/comm_widgets/dialog/app_dialog.dart';
 import 'package:harcapp_web/common/base_scaffold.dart';
-import 'package:harcapp_web/main.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/song_contribution_rules_acceptance_manager.dart';
 import 'package:harcapp_web/songs/song_editor_panel.dart';
@@ -42,47 +39,12 @@ class SongsPageState extends State<SongsPage>{
     scaffoldKey.currentState?.openDrawer();
   }
 
-  Future<void> tryClearCachedSongs() async {
-    if(MyApp.lastLoadedSongs.isEmpty) return;
-
-    bool remove = false;
-
-    await showAlertDialog(
-       context: context,
-        title: 'Ostrożnie...',
-        content: 'Wygląda na to, że zostały po Tobie niezapisane piosenki.'
-            '\n\nCzy chcesz je usunąć?',
-        buttons: [
-          AppDialogButton(
-              text: 'Nie, zostaw',
-              onTap: (){
-                remove = false;
-                Navigator.pop(context);
-              }
-          ),
-          AppDialogButton(
-              text: 'Tak, usuń',
-              onTap: (){
-                remove = true;
-                Navigator.pop(context);
-              }
-          ),
-        ],
-      maxWidth: appDialogMaxWidth
-    );
-
-    if(remove){
-      AllSongsProvider.of(context).clear();
-      MyApp.lastLoadedSongs.clear();
-      SongFileNameDupErrProvider.of(context).checkAllDups(context);
-      SongPreviewProvider.of(context).showSong = false;
-    }
-  }
-
   void asyncInitState() async {
     await SongContributionRulesAcceptanceManager.ensureRulesAccepted(context);
-    await tryClearCachedSongs();
-    if(MyApp.lastLoadedSongs.isNotEmpty)
+    if(!mounted) return;
+    // Warsztat wraca z przeglądarki taki, jaki był — z ewentualnymi
+    // powtórzonymi nazwami plików do pokazania.
+    if(AllSongsProvider.of(context).length > 0)
       SongFileNameDupErrProvider.of(context).checkAllDups(context);
   }
 
