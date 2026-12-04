@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:harcapp_core/comm_widgets/app_tooltip.dart';
 import 'package:harcapp_core/comm_classes/app_navigator.dart';
 import 'package:harcapp_core/comm_classes/app_text_style.dart';
 import 'package:harcapp_core/comm_classes/color_pack.dart';
@@ -69,7 +70,7 @@ class SongTileState extends State<SongTile>{
 
                 return Padding(
                   padding: EdgeInsets.only(right: Dimen.defMarg),
-                  child: Tooltip(
+                  child: AppTooltip(
                     message: 'Podobna piosenka: ${level.text}',
                     child: Icon(SimilarSongBanner.icon, color: matchLevelColor(level)),
                   ),
@@ -80,7 +81,7 @@ class SongTileState extends State<SongTile>{
             if(song.contributorData != null)
             Padding(
               padding: EdgeInsets.only(right: Dimen.defMarg),
-              child: Tooltip(
+              child: AppTooltip(
                 message: 'Piosenka o potwierdzonym regulaminie współtwórców',
                 child: Icon(MdiIcons.scriptTextKeyOutline),
               )

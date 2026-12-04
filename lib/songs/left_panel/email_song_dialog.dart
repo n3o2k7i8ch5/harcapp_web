@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:harcapp_core/comm_widgets/app_tooltip.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -561,7 +562,7 @@ class _SenderBlockState extends State<_SenderBlock> {
     super.dispose();
   }
 
-  Widget _warningIcon(String message) => Tooltip(
+  Widget _warningIcon(String message) => AppTooltip(
     message: message,
     child: Icon(
       MdiIcons.alertCircle,

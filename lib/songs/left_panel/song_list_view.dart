@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:harcapp_core/comm_widgets/app_tooltip.dart';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -159,7 +160,7 @@ class SongListViewState extends State<SongListView>{
                   children: [
 
                     Expanded(
-                        child: Tooltip(
+                        child: AppTooltip(
                           message: 'Importuj piosenki',
                           child: SimpleButton(
                               radius: 0,
@@ -170,7 +171,7 @@ class SongListViewState extends State<SongListView>{
                     ),
 
                     Expanded(
-                      child: Tooltip(
+                      child: AppTooltip(
                           message: 'Nowa piosenka',
                           child: Consumer<EmailSongUnlockProvider>(
                             builder: (context, emailUnlockProv, _) => AppDropdown<NewSongType>(

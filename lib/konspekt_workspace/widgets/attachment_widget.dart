@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:harcapp_core/comm_widgets/app_tooltip.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:harcapp_web/konspekt_workspace/models/platform_file_utils.dart';
@@ -198,7 +199,7 @@ class _AttachmentWidgetState extends State<AttachmentWidget>{
                   ),
                 ),
                 const SizedBox(width: Dimen.defMarg),
-                Tooltip(
+                AppTooltip(
                   message: 'Automatyczne generuj id na podstawie tytułu',
                   child: Row(
                     mainAxisSize: MainAxisSize.min,

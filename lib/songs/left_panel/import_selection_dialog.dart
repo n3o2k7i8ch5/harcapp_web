@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:harcapp_core/comm_widgets/app_tooltip.dart';
 import 'package:harcapp_core/comm_classes/app_navigator.dart';
 import 'package:harcapp_core/comm_classes/app_text_style.dart';
 import 'package:harcapp_core/comm_classes/color_pack.dart';
@@ -103,7 +104,7 @@ class ImportSelectionDialogState extends State<ImportSelectionDialog>{
           controller: searchController,
           onChanged: (text) => setState(() => searchPhrase = text),
           onTextCleared: () => setState(() => searchPhrase = ''),
-          trailing: Tooltip(
+          trailing: AppTooltip(
             message: allDisplayedSelected?'Odznacz wszystkie':'Zaznacz wszystkie',
             child: AppButton(
                 icon: Icon(

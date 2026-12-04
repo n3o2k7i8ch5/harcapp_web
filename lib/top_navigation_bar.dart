@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:harcapp_core/comm_widgets/app_tooltip.dart';
 import 'package:go_router/go_router.dart';
 import 'package:harcapp_core/comm_classes/app_text_style.dart';
 import 'package:harcapp_core/comm_classes/color_pack.dart';
@@ -284,7 +285,7 @@ class PageNavItem extends StatelessWidget{
         : Padding(
       padding: EdgeInsets.symmetric(horizontal: Dimen.defMarg / 2, vertical: Dimen.defMarg / 2),
       child: IntrinsicWidth(
-        child: Tooltip(
+        child: AppTooltip(
           message: contextInfo,
           child: SizedBox(
             height: height - Dimen.defMarg,
@@ -348,7 +349,7 @@ class _ThemeModeButton extends StatelessWidget {
         break;
     }
 
-    return Tooltip(
+    return AppTooltip(
       message: tooltip,
       child: IconButton(
         icon: Icon(icon, color: iconEnab_(context)),

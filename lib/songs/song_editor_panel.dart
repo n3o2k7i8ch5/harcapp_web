@@ -7,6 +7,7 @@ import 'package:harcapp_core/song_book/song_editor/widgets/contributor_ref_list_
 import 'package:harcapp_core/song_book/song_editor/widgets/piosenkomat_header_widget.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
+import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/add_buttons_widget.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/basic_data_widget.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/refren_template.dart';
@@ -59,10 +60,18 @@ class SongEditorPanelState extends State<SongEditorPanel>{
     }
   }
 
+  /// Which verse (from 1) the part at [index] of the song is: the refrains
+  /// in between are not counted.
+  static int _verseNumber(SongRaw song, int index) => song.songParts
+      .take(index + 1)
+      .where((part) => part.element != song.refrenPart.element)
+      .length;
+
   Future<void> _editPart({
     required BuildContext context,
     required dynamic part,
     required VoidCallback onAfterChange,
+    int? verseNumber,
     bool barrierDismissible = true,
   }) async {
     String text = part.getText();
@@ -70,7 +79,9 @@ class SongEditorPanelState extends State<SongEditorPanel>{
     bool shifted = part.shift;
     bool isError = part.isError;
 
-    await showDialog(
+    // Only the check button keeps the changes; back (or a tap outside)
+    // drops them.
+    final bool? confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: barrierDismissible,
       builder: (dialogContext) => Center(
@@ -81,6 +92,7 @@ class SongEditorPanelState extends State<SongEditorPanel>{
             initChords: chords,
             initShifted: shifted,
             isRefren: part.isRefren(dialogContext),
+            verseNumber: verseNumber,
             onTextChanged: (newText, errCount) {
               text = newText;
               isError = errCount != 0;
@@ -96,6 +108,8 @@ class SongEditorPanelState extends State<SongEditorPanel>{
         ),
       ),
     );
+
+    if(confirmed != true) return;
 
     part.setText(text);
     part.chords = chords;
@@ -143,10 +157,10 @@ class SongEditorPanelState extends State<SongEditorPanel>{
   Widget _buildPartsList(BuildContext context, CurrentItemProvider currItemProv) => SongPartsListWidget(
         maxDialogWidth: appDialogMaxWidth,
         onPartTap: (index) async {
-          final part = currItemProv.song.songParts[index];
           await _editPart(
             context: context,
-            part: part,
+            part: currItemProv.song.songParts[index],
+            verseNumber: _verseNumber(currItemProv.song, index),
             onAfterChange: () => currItemProv.notify(),
           );
         },

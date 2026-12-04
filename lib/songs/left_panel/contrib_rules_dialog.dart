@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:harcapp_core/comm_widgets/app_tooltip.dart';
 import 'package:harcapp_core/comm_classes/app_navigator.dart';
 import 'package:harcapp_core/comm_classes/app_text_style.dart';
 import 'package:harcapp_core/comm_classes/color_pack.dart';
@@ -104,7 +105,7 @@ class ContribRulesDialogState extends State<ContribRulesDialog> {
                           ),
                         ),
                         if(emailController.text.isNotEmpty && !regExpEmail.hasMatch(emailController.text))
-                          Tooltip(
+                          AppTooltip(
                             child: Icon(MdiIcons.alertCircleOutline, color: Colors.red),
                             message: 'Podaj poprawny adres email.',
                           )
