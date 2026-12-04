@@ -10,6 +10,7 @@ import 'package:harcapp_core/harcthought/konspekts/data/ksztalcenie/all.dart';
 import 'package:harcapp_core/harcthought/konspekts/konspekt.dart';
 import 'package:harcapp_core/harcthought/poradnik/data.dart';
 import 'package:harcapp_core/harcthought/poradnik/poradnik.dart';
+import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
 import 'package:harcapp_web/article_workspace/_main.dart';
 import 'package:harcapp_web/konspekts/konspekts_page.dart';
 import 'package:harcapp_web/poradniks/_main.dart';
@@ -66,6 +67,9 @@ String pathArticlesSourceShort = HarcappLinks.articleSourceListTemplateShort;
 String pathArticlesSourceItem = HarcappLinks.articleItemTemplate;
 String pathArticlesSourceItemShort = HarcappLinks.articleItemTemplateShort;
 String pathSong = HarcappLinks.songContributionTemplate;
+const String _songPartEditorSegment = 'edycja';
+/// The editor of a verse or of the refrain, a dialog over [pathSong].
+String pathSongPartEditor = '$pathSong/$_songPartEditorSegment';
 String pathSongContributionRules = HarcappLinks.songContributionRulesTemplate;
 String pathPrivacyPolicy = HarcappLinks.privacyPolicyTemplate;
 String pathRozwazaniaEwangeliczne = HarcappLinks.apelEwanFolderListTemplate;
@@ -486,7 +490,10 @@ GoRouter router = GoRouter(
 
             GoRoute(
                 path: pathSong,
-                pageBuilder: (context, state) => NoTransitionPage(child: SongsPage())
+                pageBuilder: (context, state) => NoTransitionPage(child: SongsPage()),
+                routes: [
+                  routedDialogRoute(path: _songPartEditorSegment, parentNavigatorKey: _rootNavigatorKey),
+                ]
             ),
             GoRoute(
                 path: pathSongBook,

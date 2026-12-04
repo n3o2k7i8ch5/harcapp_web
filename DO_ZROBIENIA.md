@@ -10,3 +10,9 @@
 - [ ] Na szerokim ekranie chwyty bliżej tekstu, jak w PDF (nie przyklejone do prawej krawędzi).
 - [ ] Zwijanie refrenu.
 - [ ] Wiele kolumn, gdy jest miejsce, i rozwiązanie zbyt długich linijek, żeby nie trzeba było przewijać (może przewijanie na boki?). Układ do wyboru przez użytkownika.
+
+# Do zrobienia — warsztat piosenek (`lib/songs/`)
+
+- [ ] Zapisywać w przeglądarce także zmiany treści piosenek. Teraz zapis jest tylko przy zmianie składu listy (dodanie, usunięcie, import), więc edycje od tego momentu giną po odświeżeniu strony.
+- [ ] Trzymać wybraną piosenkę w adresie strony.
+- [ ] Gdy będą dwa powyższe: okno edycji zwrotki ma w adresie numer zwrotki i odtwarza się z niego (po odświeżeniu, „dalej” w przeglądarce, z linku). Teraz taki adres prowadzi do samego warsztatu.

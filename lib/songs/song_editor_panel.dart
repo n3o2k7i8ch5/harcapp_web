@@ -15,6 +15,8 @@ import 'package:harcapp_core/song_book/song_editor/widgets/scroll_to_bottom.dart
 import 'package:harcapp_core/song_book/song_editor/widgets/song_origins_widget.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/song_parts_list_widget.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/tags_widget.dart';
+import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
+import 'package:harcapp_web/router.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/similar_song_banner.dart';
 import 'package:harcapp_web/songs/song_editor_no_song_widget.dart';
@@ -79,10 +81,11 @@ class SongEditorPanelState extends State<SongEditorPanel>{
     bool shifted = part.shift;
     bool isError = part.isError;
 
-    // Only the check button keeps the changes; back (or a tap outside)
-    // drops them.
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
+    // Only the check button keeps the changes; back (the dialog's, the
+    // browser's) or a tap outside drops them.
+    final bool? confirmed = await showRoutedDialog<bool>(
+      context,
+      location: pathSongPartEditor,
       barrierDismissible: barrierDismissible,
       builder: (dialogContext) => Center(
         child: SizedBox(

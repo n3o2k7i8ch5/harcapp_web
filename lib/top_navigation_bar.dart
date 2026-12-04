@@ -94,6 +94,7 @@ class TopNavigationBarState extends State<TopNavigationBar>{
         title: 'Warsztat\npiosenki',
         contextInfo: 'Twórz i dodawaj piosenki do HarcAppki!',
         path: pathSong,
+        isSelected: _isSongWorkshop,
       ),
       _NavItemData(
         icon: MdiIcons.bookMusic,
@@ -418,7 +419,7 @@ class MainBottomNavBar extends StatelessWidget {
         top: false,
         child: Row(
           children: [
-            buildItem(MdiIcons.music, 'Piosenki', pathSong),
+            buildItem(MdiIcons.music, 'Piosenki', pathSong, isSelected: _isSongWorkshop),
             buildItem(MdiIcons.bookMusic, 'Śpiewnik', pathSongBook, isSelected: (uri) => uri.startsWith(pathSongBook)),
             buildItem(MdiIcons.textBoxMultiple, 'Artykuły', pathArticles),
             buildItem(MdiIcons.notebook, 'Konspekty', pathKonspektyHarcerskie, isSelected: (uri) => uri.startsWith('/konspekty')),
@@ -430,4 +431,10 @@ class MainBottomNavBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The song workshop, with what opens over it (like the verse editor).
+bool _isSongWorkshop(String uri) {
+  String path = Uri.parse(uri).path;
+  return path == pathSong || path.startsWith('$pathSong/');
 }
