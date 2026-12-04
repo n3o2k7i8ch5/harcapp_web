@@ -85,7 +85,7 @@ class SongEditorPanelState extends State<SongEditorPanel>{
     // browser's) or a tap outside drops them.
     final bool? confirmed = await showRoutedDialog<bool>(
       context,
-      location: pathSongPartEditor,
+      location: pathSongPartEditorOf(AllSongsProvider.of(context).keyOf(CurrentItemProvider.of(context).song)!),
       barrierDismissible: barrierDismissible,
       builder: (dialogContext) => Center(
         child: SizedBox(

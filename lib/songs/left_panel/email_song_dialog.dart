@@ -29,8 +29,8 @@ import 'package:harcapp_core/values/srodowiska/models.dart';
 import 'package:harcapp_core/comm_classes/app_text_style.dart';
 import 'package:harcapp_core/values/strings.dart';
 import 'package:harcapp_web/consts.dart';
-import 'package:harcapp_web/songs/left_panel/song_list_view.dart';
 import 'package:harcapp_web/songs/providers.dart';
+import 'package:harcapp_web/songs/song_address.dart';
 import 'package:harcapp_web/songs/similar_song_viewer.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
@@ -303,7 +303,7 @@ class EmailSongDialogState extends State<EmailSongDialog> {
     AllSongsProvider.of(context).addOff(parsedSong);
     widget.onSaved?.call();
     SongFileNameDupErrProvider.of(context).checkAllDups(context);
-    displaySong(context, parsedSong);
+    openSong(context, parsedSong);
     Navigator.pop(context);
   }
 

@@ -18,6 +18,7 @@ import 'package:harcapp_core/comm_widgets/simple_button.dart';
 import 'package:harcapp_web/songs/left_panel/song_tile.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:harcapp_web/songs/providers.dart';
+import 'package:harcapp_web/songs/song_address.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -404,7 +405,7 @@ Future<void> addImportedSongs(
 
         if(!context.mounted) return;
 
-        displaySong(context, songs.first);
+        openSong(context, songs.first);
 
         SearchListProvider.of(context).research();
         SongFileNameDupErrProvider.of(context).checkAllDups(context);
@@ -457,8 +458,7 @@ Future<void> undoSongImport(BuildContext context, List<SongRaw> songs, [Map<Song
         if(currentSongRemoved){
           if(remIndex >= allSongsProv.length) remIndex = allSongsProv.length - 1;
 
-          if(remIndex < 0) SongPreviewProvider.of(context).showSong = false;
-          else displaySong(context, allSongsProv.songs[remIndex]);
+          openSongInstead(context, remIndex < 0 ? null : allSongsProv.songs[remIndex]);
         }
 
         SearchListProvider.of(context).research();
@@ -481,7 +481,7 @@ void handleExampleSongTap(BuildContext context){
   SongRaw song = example.copy(withId: true);
 
   AllSongsProvider.of(context).addOff(song);
-  displaySong(context, song);
+  openSong(context, song);
 
   SongFileNameDupErrProvider.of(context).checkAllDups(context);
 
@@ -508,16 +508,7 @@ SongRaw handleNewSongEmptyTap(BuildContext context){
   SongFileNameDupErrProvider songFileNameDupErrProv = SongFileNameDupErrProvider.of(context);
   songFileNameDupErrProv.checkAllDups(context);
 
-  displaySong(context, song);
+  openSong(context, song);
 
   return song;
-}
-
-void displaySong(BuildContext context, SongRaw song){
-  SongPreviewProvider.of(context).showSong = true;
-  CurrentItemProvider.of(context).song = song;
-
-  BindTitleFileNameProvider.of(context).setSetBasedOnSong(song);
-  SongEditorPanelProvider.notify_(context);
-  TagsProvider.of(context).set(song.tags);
 }

@@ -11,8 +11,8 @@ import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:harcapp_web/songs/left_panel/song_from_code.dart';
-import 'package:harcapp_web/songs/left_panel/song_list_view.dart';
 import 'package:harcapp_web/songs/providers.dart';
+import 'package:harcapp_web/songs/song_address.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 
 /// Kod piosenki pokazujemy z wcięciem 4 spacji - tak samo przy pierwszym
@@ -114,13 +114,13 @@ class CodeEditorDialogState extends State<CodeEditorDialog> {
       AllSongsProvider.of(context).addOff(parsedSong);
       widget.onSaved?.call();
       SongFileNameDupErrProvider.of(context).checkAllDups(context);
-      displaySong(context, parsedSong);
+      openSong(context, parsedSong);
     } else {
       existing.set(parsedSong);
       AllSongsProvider.of(context).set(existing, existing.isConfid);
       widget.onSaved?.call();
       SongFileNameDupErrProvider.of(context).checkAllDups(context);
-      displaySong(context, existing);
+      openSong(context, existing);
     }
 
     Navigator.pop(context);

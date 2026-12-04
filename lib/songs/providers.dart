@@ -249,6 +249,13 @@ class AllSongsProvider extends ChangeNotifier{
   /// z tytułem ani id.
   String? keyOf(SongRaw song) => _keys[song];
 
+  /// Piosenka warsztatu pod kluczem [key] albo `null`, gdy takiej nie ma.
+  SongRaw? songOf(String key){
+    for(SongRaw song in _songs)
+      if(_keys[song] == key) return song;
+    return null;
+  }
+
   /// [songs] właśnie weszły do warsztatu: dostają klucze i rekordy. Ten sam
   /// obiekt dodany drugi raz zostaje przy swoim kluczu — jeden rekord.
   void _entered(List<SongRaw> songs){

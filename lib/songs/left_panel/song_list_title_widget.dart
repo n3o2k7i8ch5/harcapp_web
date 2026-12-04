@@ -6,6 +6,7 @@ import 'package:harcapp_core/comm_widgets/title_show_row_widget.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_web/songs/providers.dart';
+import 'package:harcapp_web/songs/song_address.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -96,7 +97,7 @@ class SongListTileWidget extends StatelessWidget{
                     ),
                     onLongPress: (){
                       allSongsProv.clear();
-                      SongPreviewProvider.of(context).showSong = false;
+                      openSongInstead(context, null);
                       SongFileNameDupErrProvider.of(context).checkAllDups(context);
                     },
                     icon: MdiIcons.close,

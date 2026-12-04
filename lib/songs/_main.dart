@@ -3,6 +3,7 @@ import 'package:harcapp_core/comm_classes/color_pack.dart';
 import 'package:harcapp_core/comm_classes/common.dart';
 import 'package:harcapp_web/common/base_scaffold.dart';
 import 'package:harcapp_web/songs/providers.dart';
+import 'package:harcapp_web/songs/song_address.dart';
 import 'package:harcapp_web/songs/song_contribution_rules_acceptance_manager.dart';
 import 'package:harcapp_web/songs/song_editor_panel.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
@@ -11,11 +12,16 @@ import 'package:provider/provider.dart';
 import '../consts.dart';
 import 'left_panel/left_panel.dart';
 
+/// Warsztat piosenek. Pokazuje piosenkę z adresu strony ([workshopSongKey], patrz
+/// [SongFromAddress]) — albo żadnej.
 class SongsPage extends StatefulWidget{
 
   final bool openDrawerIfCollapsed;
 
-  const SongsPage({this.openDrawerIfCollapsed = true});
+  /// Klucz pokazanej piosenki ([AllSongsProvider.keyOf]) z adresu strony.
+  final String? workshopSongKey;
+
+  const SongsPage({this.openDrawerIfCollapsed = true, this.workshopSongKey, super.key});
 
   @override
   State<StatefulWidget> createState() => SongsPageState();
@@ -31,7 +37,8 @@ class SongsPageState extends State<SongsPage>{
   late GlobalKey<ScaffoldState> scaffoldKey;
 
   Future<void> tryOpenDrawerIfCollapsed() async {
-    if(!openDrawerIfCollapsed || MediaQuery.of(context).size.width>collapseWidth)
+    // Z piosenką w adresie lista nie zasłania od razu tej piosenki.
+    if(!openDrawerIfCollapsed || widget.workshopSongKey != null || MediaQuery.of(context).size.width>collapseWidth)
       return;
 
     await Future.delayed(Duration.zero);
@@ -59,7 +66,9 @@ class SongsPageState extends State<SongsPage>{
   }
   
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => SongFromAddress(
+    workshopSongKey: widget.workshopSongKey,
+    child: LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints){
 
         bool drawerAlwaysVisible = constraints.maxWidth>collapseWidth;
@@ -118,6 +127,7 @@ class SongsPageState extends State<SongsPage>{
           )
         );
       }
+    ),
   );
 
 }

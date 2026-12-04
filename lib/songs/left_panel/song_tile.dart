@@ -13,13 +13,13 @@ import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/piosenkomat_pills.dart';
 import 'package:harcapp_web/consts.dart';
-import 'package:harcapp_web/songs/left_panel/song_list_view.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../similar_song_banner.dart';
 import 'code_editor_dialog.dart';
 import '../providers.dart';
+import '../song_address.dart';
 import 'contrib_rules_dialog.dart';
 import 'song_id_editor_dialog.dart';
 
@@ -54,7 +54,7 @@ class SongTileState extends State<SongTile>{
 
       return ListTile(
         onTap: () {
-          displaySong(context, song);
+          openSong(context, song);
           widget.onTap?.call();
         },
         title: Row(
@@ -212,8 +212,7 @@ class _MoreButton extends StatelessWidget{
               if(remIndex == allSongsProv.length)
                 remIndex--;
 
-              if(remIndex < 0) SongPreviewProvider.of(context).showSong = false;
-              else displaySong(context, allSongsProv.songs[remIndex]);
+              openSongInstead(context, remIndex < 0 ? null : allSongsProv.songs[remIndex]);
             }
 
             SearchListProvider.of(context).research();
