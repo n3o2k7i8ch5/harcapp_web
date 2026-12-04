@@ -147,10 +147,7 @@ class _SongPartEditorDialogState extends State<SongPartEditorDialog>{
               ),
               _AnimatedReveal(
                 shown: _chordPlayerShown,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimen.defMarg),
-                  child: PartChordPlayer(chords: ChordsProvider.of(context).controller),
-                ),
+                child: PartChordPlayer(chords: ChordsProvider.of(context).controller),
               ),
             ],
           ),

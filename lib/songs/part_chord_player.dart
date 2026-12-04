@@ -4,6 +4,7 @@ import 'package:harcapp_core/chords/model/chord_lookup.dart';
 import 'package:harcapp_core/chords/widgets/chord_player/chord_player.dart';
 import 'package:harcapp_core/chords/widgets/chord_player/chord_player_controller.dart';
 import 'package:harcapp_core/song_book/providers.dart';
+import 'package:harcapp_core/values/dimen.dart';
 
 /// Odtwarzacz akordów edytowanej części piosenki — gryf, pasek akordów,
 /// granie — dla tych akordów, które są właśnie w polu chwytów ([chords]),
@@ -65,6 +66,10 @@ class _PartChordPlayerState extends State<PartChordPlayer>{
     controller: _player,
     // Okno edytora ma już swoje „wstecz”.
     withBack: false,
+    // Gryf w linii z polami edytora, przyciski paska przy krawędzi okna.
+    contentPadding: const EdgeInsets.symmetric(horizontal: Dimen.defMarg),
+    // Część okna edytora, nie osobna karta: bez zaokrągleń.
+    radius: 0,
     // Jak w śpiewniku: instrument zmienia się dla całego śpiewnika.
     onInstrumentChanged: (value) => ChordsDrawTypeProvider.of(context).chordsDrawType = value,
   );
