@@ -129,19 +129,34 @@ class _SongPartEditorDialogState extends State<SongPartEditorDialog>{
           topBuilder: (context, state) => Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AppBarX(
-                backgroundColor: cardEnab_(context),
-                title: title,
-                actions: [
-                  AppButton(
-                    icon: Icon(_chordPlayerShown ? MdiIcons.guitarPick : MdiIcons.guitarPickOutline),
-                    color: _chordPlayerShown ? accent_(context) : null,
-                    tooltip: _chordPlayerShown ? 'Schowaj gryf' : 'Pokaż gryf',
-                    onTap: () => setState(() => _chordPlayerShown = !_chordPlayerShown),
+              // Jasny pasek: z niego wystaje zakładka kostki, w kolorze panelu
+              // gryfu pod spodem. Zakładka pod paskiem, nie w nim: splash
+              // przycisku rysuje się na pasku, więc na wierzchu zakładki.
+              Stack(
+                children: [
+                  Positioned.fill(child: ColoredBox(color: background_(context))),
+                  // Kostka jest drugim przyciskiem od prawej, za nią ptaszek.
+                  Positioned(
+                    top: 0,
+                    bottom: 0,
+                    right: kMinInteractiveDimension,
+                    width: kMinInteractiveDimension,
+                    child: _Tab(shown: _chordPlayerShown, color: cardEnab_(context)),
                   ),
-                  AppButton(
-                    icon: Icon(MdiIcons.check),
-                    onTap: confirm,
+                  AppBarX(
+                    backgroundColor: Colors.transparent,
+                    title: title,
+                    actions: [
+                      AppButton(
+                        icon: Icon(_chordPlayerShown ? MdiIcons.guitarPick : MdiIcons.guitarPickOutline),
+                        tooltip: _chordPlayerShown ? 'Schowaj gryf' : 'Pokaż gryf',
+                        onTap: () => setState(() => _chordPlayerShown = !_chordPlayerShown),
+                      ),
+                      AppButton(
+                        icon: Icon(MdiIcons.check),
+                        onTap: confirm,
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -189,5 +204,74 @@ class _AnimatedReveal extends StatelessWidget{
     ),
     child: shown ? child : const SizedBox(width: double.infinity),
   );
+
+}
+
+/// Zakładka w kolorze [color] za przyciskiem paska, jak wybrana karta
+/// przeglądarki: od dołu paska, gdzie przechodzi w panel pod nim, wklęsłymi
+/// łukami po bokach. Wysuwa się z panelu, gdy [shown].
+class _Tab extends StatelessWidget{
+
+  static const Duration duration = Duration(milliseconds: 250);
+
+  final bool shown;
+  final Color color;
+
+  const _Tab({required this.shown, required this.color});
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: shown ? 1 : 0),
+    duration: duration,
+    curve: shown ? Curves.easeOutCubic : Curves.easeInCubic,
+    builder: (context, rise, _) => CustomPaint(
+      painter: _TabPainter(color: color, rise: rise),
+    ),
+  );
+
+}
+
+class _TabPainter extends CustomPainter{
+
+  /// Zaokrąglenie górnych rogów zakładki.
+  static const double radius = 12;
+
+  /// Łuki, którymi zakładka przechodzi w panel.
+  static const double fillet = 8;
+
+  final Color color;
+
+  /// Jak bardzo jest wysunięta: 0 — schowana w panelu, 1 — cała.
+  final double rise;
+
+  const _TabPainter({required this.color, required this.rise});
+
+  @override
+  void paint(Canvas canvas, Size size){
+    if(rise == 0) return;
+    // Jak przycisk: od jego góry (wyśrodkowanego w pasku) do dołu paska.
+    double top = (size.height - kMinInteractiveDimension)/2;
+    double height = (size.height - top)*rise;
+    double y = size.height - height;
+    double r = radius.clamp(0, height);
+    double f = fillet.clamp(0, height);
+    double w = size.width;
+    double h = size.height;
+
+    Path path = Path()
+      ..moveTo(-f, h)
+      ..quadraticBezierTo(0, h, 0, h - f)
+      ..lineTo(0, y + r)
+      ..quadraticBezierTo(0, y, r, y)
+      ..lineTo(w - r, y)
+      ..quadraticBezierTo(w, y, w, y + r)
+      ..lineTo(w, h - f)
+      ..quadraticBezierTo(w, h, w + f, h)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_TabPainter old) => old.color != color || old.rise != rise;
 
 }
