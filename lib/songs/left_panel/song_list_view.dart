@@ -26,7 +26,7 @@ import 'code_editor_dialog.dart';
 import 'import_conflict_dialog.dart';
 import 'import_selection_dialog.dart';
 import 'progress_dialog.dart';
-import 'song_file_drop_target.dart';
+import '../song_file_drop.dart';
 import 'email_song_dialog.dart';
 import '../new_song_buttons.dart';
 
@@ -102,8 +102,7 @@ class SongListViewState extends State<SongListView>{
   }
 
   @override
-  Widget build(BuildContext context) => SongFileDropTarget(
-    onFilesDropped: (filesBytes) => importSongsFromFiles(context, filesBytes),
+  Widget build(BuildContext context) => SongFileDropZone(
     child: Consumer<AllSongsProvider>(
       builder: (context, allSongsProv, child) =>
       allSongsProv.length==0?
