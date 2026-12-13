@@ -24,7 +24,7 @@ class SongBookSong extends SongCore{
   final bool hasChords;
 
   /// Pola do szukania, liczone raz na całe życie strony.
-  late final SongSearchEntry searchEntry = SongSearchEntry(this);
+  late final SongSearchEntry searchEntry = SongSearchEntry.withText(this);
 
   SongBookSong(this.raw):
         text = raw.text,
