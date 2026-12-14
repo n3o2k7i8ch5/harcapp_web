@@ -263,7 +263,7 @@ void main(){
       final Directory dir = Directory.systemTemp.createTempSync('similar_song_provider_');
       addTearDown(() => dir.deleteSync(recursive: true));
       final asset = PublishedSongsAsset.fromBytes(bytes.buffer.asUint8List(), version: 'test');
-      final repository = DriftSongRepository(openBook: () => openPublishedSongsDb(asset, path: '${dir.path}/songs.db'));
+      final repository = DriftSongRepository(openPublishedSongsDb: () => openPublishedSongsDb(asset, path: '${dir.path}/songs.db'));
       await repository.open();
       SimilarityIndex<SongRaw> app = SimilarityIndex(await readPublishedSongs(repository, slice: const Duration(days: 1)));
       // Ten sam śpiewnik drugi raz — jak po imporcie do warsztatu: inne

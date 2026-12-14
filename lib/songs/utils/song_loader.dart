@@ -48,7 +48,7 @@ Future<List<SongRaw>>? _publishedSongs;
 Future<List<SongRaw>> _cachedPublishedSongs() => _publishedSongs ??= () async {
   try {
     final SongRepository repository = DriftSongRepository(
-      openBook: DriftSongRepository.openBundledBook,
+      openPublishedSongsDb: DriftSongRepository.openBundledPublishedSongsDb,
     );
     await repository.open();
     try {
