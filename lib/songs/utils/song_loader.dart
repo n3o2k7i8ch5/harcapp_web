@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:harcapp_core/comm_classes/text_utils.dart';
 import 'package:harcapp_core/song_book/import_hrcpsng.dart';
-import 'package:harcapp_core/song_book/repository/in_memory_song_repository.dart';
+import 'package:harcapp_core/song_book/repository/tmp_in_memory_song_repository.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 
@@ -43,11 +43,11 @@ Map<String, List<SongRaw>> decodeSongs(String allSongsCode) {
 const String appSongsAsset = 'packages/harcapp_core/assets/songs/all_songs.hrcpsng';
 
 /// Dane śpiewnika z treści pliku. Na webie `compute` nie ma osobnego
-/// wątku, więc odczyt oddaje wątek co [slice] ([SongBookData.parseInSlices])
+/// wątku, więc odczyt oddaje wątek co [slice] ([TmpSongBookData.parseInSlices])
 /// — strona żyje, dane dochodzą w tle. Słów do szukania nie liczy: strona
 /// szuka w tekstach śpiewnika sama.
-Future<SongBookData> songBookDataFrom(String allSongsCode, {Duration slice = const Duration(milliseconds: 12)}) =>
-    SongBookData.parseInSlices(allSongsCode, withSearchableTexts: false, slice: slice);
+Future<TmpSongBookData> songBookDataFrom(String allSongsCode, {Duration slice = const Duration(milliseconds: 12)}) =>
+    TmpSongBookData.parseInSlices(allSongsCode, withSearchableTexts: false, slice: slice);
 
 /// Śpiewnik apki z assetów: piosenki i id, które się w pliku powtarzają —
 /// `jsonDecode` z powtórzonego klucza zostawia po cichu ostatni wpis.
@@ -58,7 +58,7 @@ class _AppSongBook{
 }
 
 Future<_AppSongBook> _openAppSongBook(String allSongsCode, {Duration slice = const Duration(milliseconds: 12)}) async {
-  final SongRepository repository = InMemorySongRepository(
+  final SongRepository repository = TmpInMemorySongRepository(
     loadBook: () => songBookDataFrom(allSongsCode, slice: slice),
   );
   await repository.open();
