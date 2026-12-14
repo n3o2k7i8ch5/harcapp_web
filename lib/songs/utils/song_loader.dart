@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:harcapp_core/comm_classes/text_utils.dart';
 import 'package:harcapp_core/song_book/import_hrcpsng.dart';
-import 'package:harcapp_core/song_book/repository/memory_song_repository.dart';
+import 'package:harcapp_core/song_book/repository/in_memory_song_repository.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 
@@ -58,7 +58,7 @@ class _AppSongBook{
 }
 
 Future<_AppSongBook> _openAppSongBook(String allSongsCode, {Duration slice = const Duration(milliseconds: 12)}) async {
-  final SongRepository repository = MemorySongRepository(
+  final SongRepository repository = InMemorySongRepository(
     loadBook: () => songBookDataFrom(allSongsCode, slice: slice),
   );
   await repository.open();
