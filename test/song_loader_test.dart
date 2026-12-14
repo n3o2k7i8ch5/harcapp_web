@@ -10,13 +10,13 @@ String _song(String title) => jsonEncode({
   'parts': [{'text': '$title — jedyny wers', 'chords': 'a', 'shift': false}],
 });
 
-/// Repozytorium z samymi kodami pul — tyle, ile czyta [appSongsFrom]. Bez
+/// Repozytorium z samymi kodami pul — tyle, ile czyta [readAppSongs]. Bez
 /// bazy, więc test chodzi też w przeglądarce.
 class _CodesRepository implements SongRepository{
   final Map<SongPool, Map<String, String>> codes;
   _CodesRepository(this.codes);
   @override
-  Future<Map<String, String>> codesOf(SongPool pool) async => codes[pool]??{};
+  Future<Map<String, String>> allCodes(SongPool pool) async => codes[pool]??{};
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
@@ -32,7 +32,7 @@ void main(){
   // debug), który widać dopiero w przeglądarce:
   // `flutter test --platform chrome test/song_loader_test.dart`.
   test('wczytuje każdą piosenkę z obu pul, choć oddaje wątek po każdej', () async {
-    final List<SongRaw> songs = await appSongsFrom(_repository(official: 30, conf: 5), slice: Duration.zero);
+    final List<SongRaw> songs = await readAppSongs(_repository(official: 30, conf: 5), slice: Duration.zero);
 
     expect(songs.length, 35);
     expect(songs[29].id, 'o!_piosenka_29');
@@ -43,7 +43,7 @@ void main(){
     final repository = _repository(official: 3, conf: 0);
     repository.codes[SongPool.official]!['o!_piosenka_1'] = jsonEncode({'parts': []});
 
-    final List<SongRaw> songs = await appSongsFrom(repository);
+    final List<SongRaw> songs = await readAppSongs(repository);
 
     expect(songs.map((s) => s.id), ['o!_piosenka_0', 'o!_piosenka_2']);
   });

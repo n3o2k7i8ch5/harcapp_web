@@ -261,7 +261,7 @@ void main(){
       final String file = await rootBundle.loadString('packages/harcapp_core/assets/songs/all_songs.hrcpsng');
       final repository = DriftSongRepository(db: SongBookDb(NativeDatabase.memory()), book: SongBookAsset.fromString(file));
       await repository.open();
-      SimilarityIndex<SongRaw> app = SimilarityIndex(await appSongsFrom(repository, slice: const Duration(days: 1)));
+      SimilarityIndex<SongRaw> app = SimilarityIndex(await readAppSongs(repository, slice: const Duration(days: 1)));
       await repository.close();
       final (official, conf) = importHrcpsng(file);
       List<SongRaw> imported = [...official, ...conf];

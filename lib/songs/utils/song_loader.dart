@@ -12,11 +12,11 @@ const Duration loadSlice = Duration(milliseconds: 12);
 /// Piosenki śpiewnika apki z [repository]: oficjalne i niejawne, w kolejności
 /// śpiewnika, zdekodowane raz — dla czytelników i dla porównań w warsztacie.
 /// Zepsuta pojedyncza piosenka wypada, reszta zostaje.
-Future<List<SongRaw>> appSongsFrom(SongRepository repository, {Duration slice = loadSlice}) async {
+Future<List<SongRaw>> readAppSongs(SongRepository repository, {Duration slice = loadSlice}) async {
   final List<SongRaw> songs = [];
   final Stopwatch sw = Stopwatch()..start();
   for(final SongPool pool in const [SongPool.official, SongPool.conf]){
-    final Map<String, String> codes = await repository.codesOf(pool);
+    final Map<String, String> codes = await repository.allCodes(pool);
     // Płaska pętla z klamrami: DDC (web w trybie debug) kończy `for-in` bez
     // klamer z `await` w środku po pierwszym obrocie.
     for(final MapEntry(key: id, value: code) in codes.entries){
@@ -45,7 +45,7 @@ Future<List<SongRaw>>? _appSongs;
 /// Śpiewnik apki dla całej strony: z bazy przeglądarki, do której wgrywa się
 /// z assetów `harcapp_core`, gdy zmieni się jego wersja. Otwierany raz, przy
 /// pierwszym użyciu; nieudane otwarcie da się ponowić.
-Future<List<SongRaw>> _webSongs() => _appSongs ??= () async {
+Future<List<SongRaw>> _cachedAppSongs() => _appSongs ??= () async {
   try {
     final SongRepository repository = DriftSongRepository(
       db: DriftSongRepository.openDb(),
@@ -53,7 +53,7 @@ Future<List<SongRaw>> _webSongs() => _appSongs ??= () async {
     );
     await repository.open();
     try {
-      return await appSongsFrom(repository);
+      return await readAppSongs(repository);
     } finally {
       // Strona trzyma cały śpiewnik u siebie — połączenie nie jest już
       // potrzebne.
@@ -67,9 +67,9 @@ Future<List<SongRaw>> _webSongs() => _appSongs ??= () async {
 
 /// Piosenki śpiewnika apki (oficjalne i niejawne) — śpiewnik dla czytelników
 /// czyta je stąd.
-Future<List<SongRaw>> loadAppSongs() => _webSongs();
+Future<List<SongRaw>> loadAppSongs() => _cachedAppSongs();
 
 /// Cały śpiewnik jako indeks do porównań. Indeks dochodzi w tle (do tego
 /// czasu `SimilarSongProvider.loaded` jest `false`).
 Future<SimilarityIndex<SongRaw>> loadAppSimilarityIndex() async =>
-    SimilarityIndex.inSlices(await _webSongs(), slice: loadSlice);
+    SimilarityIndex.inSlices(await _cachedAppSongs(), slice: loadSlice);
