@@ -15,7 +15,7 @@ class SongBookLoader{
       _loading ??= _load().then((songs) => loaded = songs);
 
   static Future<List<SongBookSong>> _load() async => [
-    for(final raw in await loadAppSongs())
+    for(final raw in await loadPublishedSongs())
       if(raw.isOfficial) SongBookSong(raw),
   ];
 

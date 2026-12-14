@@ -12,7 +12,7 @@ const Duration loadSlice = Duration(milliseconds: 12);
 /// Piosenki śpiewnika apki z [repository]: oficjalne i niejawne, w kolejności
 /// śpiewnika, zdekodowane raz — dla czytelników i dla porównań w warsztacie.
 /// Zepsuta pojedyncza piosenka wypada, reszta zostaje.
-Future<List<SongRaw>> readAppSongs(SongRepository repository, {Duration slice = loadSlice}) async {
+Future<List<SongRaw>> readPublishedSongs(SongRepository repository, {Duration slice = loadSlice}) async {
   final List<SongRaw> songs = [];
   final Stopwatch sw = Stopwatch()..start();
   for(final SongPool pool in const [SongPool.official, SongPool.conf]){
@@ -45,15 +45,15 @@ Future<List<SongRaw>>? _appSongs;
 /// Śpiewnik apki dla całej strony: z bazy przeglądarki, do której wgrywa się
 /// z assetów `harcapp_core`, gdy zmieni się jego wersja. Otwierany raz, przy
 /// pierwszym użyciu; nieudane otwarcie da się ponowić.
-Future<List<SongRaw>> _cachedAppSongs() => _appSongs ??= () async {
+Future<List<SongRaw>> _cachedPublishedSongs() => _appSongs ??= () async {
   try {
     final SongRepository repository = DriftSongRepository(
       db: DriftSongRepository.openDb(),
-      book: SongBookAsset.bundled(),
+      book: PublishedSongsAsset.bundled(),
     );
     await repository.open();
     try {
-      return await readAppSongs(repository);
+      return await readPublishedSongs(repository);
     } finally {
       // Strona trzyma cały śpiewnik u siebie — połączenie nie jest już
       // potrzebne.
@@ -67,9 +67,9 @@ Future<List<SongRaw>> _cachedAppSongs() => _appSongs ??= () async {
 
 /// Piosenki śpiewnika apki (oficjalne i niejawne) — śpiewnik dla czytelników
 /// czyta je stąd.
-Future<List<SongRaw>> loadAppSongs() => _cachedAppSongs();
+Future<List<SongRaw>> loadPublishedSongs() => _cachedPublishedSongs();
 
 /// Cały śpiewnik jako indeks do porównań. Indeks dochodzi w tle (do tego
 /// czasu `SimilarSongProvider.loaded` jest `false`).
-Future<SimilarityIndex<SongRaw>> loadAppSimilarityIndex() async =>
-    SimilarityIndex.inSlices(await _cachedAppSongs(), slice: loadSlice);
+Future<SimilarityIndex<SongRaw>> loadPublishedSongsSimilarityIndex() async =>
+    SimilarityIndex.inSlices(await _cachedPublishedSongs(), slice: loadSlice);

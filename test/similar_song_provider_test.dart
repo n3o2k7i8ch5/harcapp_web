@@ -259,9 +259,9 @@ void main(){
     test('zaimportowany do warsztatu: każda piosenka jest już w apce, bez różnic', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       final String file = await rootBundle.loadString('packages/harcapp_core/assets/songs/all_songs.hrcpsng');
-      final repository = DriftSongRepository(db: SongBookDb(NativeDatabase.memory()), book: SongBookAsset.fromString(file));
+      final repository = DriftSongRepository(db: SongDb(NativeDatabase.memory()), book: PublishedSongsAsset.fromString(file));
       await repository.open();
-      SimilarityIndex<SongRaw> app = SimilarityIndex(await readAppSongs(repository, slice: const Duration(days: 1)));
+      SimilarityIndex<SongRaw> app = SimilarityIndex(await readPublishedSongs(repository, slice: const Duration(days: 1)));
       await repository.close();
       final (official, conf) = importHrcpsng(file);
       List<SongRaw> imported = [...official, ...conf];

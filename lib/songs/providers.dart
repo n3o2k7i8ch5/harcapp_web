@@ -478,7 +478,7 @@ class SimilarSongProvider extends ChangeNotifier{
   /// Po tożsamości piosenki; `Expando`, żeby usunięte z warsztatu nie
   /// wisiały w pamięci.
   final Expando<_SimilarCache> _cache = Expando();
-  final Expando<_SongBookComparison> _songBookComparisons = Expando();
+  final Expando<_PublishedSongsComparison> _publishedSongsComparisons = Expando();
 
   /// Ostatnio widziany stan piosenki (jej sygnatura + wersja warsztatu)
   /// — po nim poznajemy, że właśnie coś się zmieniło.
@@ -515,7 +515,7 @@ class SimilarSongProvider extends ChangeNotifier{
 
   void init() async {
     try {
-      _app = await loadAppSimilarityIndex();
+      _app = await loadPublishedSongsSimilarityIndex();
     } on Object catch(e){
       appError = 'Śpiewnik apki się nie wczytał ($e). Do tego czasu nie ma porównań.';
     }
@@ -558,14 +558,14 @@ class SimilarSongProvider extends ChangeNotifier{
 
   /// Wszystko, co zależy tylko od [song] i śpiewnika apki: odcisk, pierwowzór
   /// w apce i trafienia w apce.
-  _SongBookComparison _songBookComparisonOf(SongRaw song, String sig, SimilarityIndex<SongRaw> app){
-    _SongBookComparison? cached = _songBookComparisons[song];
+  _PublishedSongsComparison _publishedSongsComparisonOf(SongRaw song, String sig, SimilarityIndex<SongRaw> app){
+    _PublishedSongsComparison? cached = _publishedSongsComparisons[song];
     if(cached != null && cached.signature == sig) return cached;
 
     SongProfile profile = SongProfile(song);
     final target = correctionTargetLookupOf(song, app);
     SongRaw? original = target?.song;
-    _SongBookComparison result = _SongBookComparison(
+    _PublishedSongsComparison result = _PublishedSongsComparison(
       signature: sig,
       profile: profile,
       original: target == null? null: OriginalMatch(
@@ -578,7 +578,7 @@ class SimilarSongProvider extends ChangeNotifier{
       ),
       matches: app.matches(profile, source: MatchSource.app, exclude: (s) => identical(s, song) || identical(s, original)),
     );
-    _songBookComparisons[song] = result;
+    _publishedSongsComparisons[song] = result;
     return result;
   }
 
@@ -611,12 +611,12 @@ class SimilarSongProvider extends ChangeNotifier{
 
     SimilarityIndex<SongRaw> workspaceIndex = _currentWorkspaceIndex();
 
-    _SongBookComparison songBookComparison = _songBookComparisonOf(song, sig, app);
-    SongProfile profile = songBookComparison.profile;
+    _PublishedSongsComparison publishedSongsComparison = _publishedSongsComparisonOf(song, sig, app);
+    SongProfile profile = publishedSongsComparison.profile;
 
     // Pierwowzór, który [song] **deklaruje**, że poprawia — najpierw w apce,
     // potem w warsztacie (po „zachowaj obie” oryginał leży obok poprawki).
-    OriginalMatch? originalMatch = songBookComparison.original;
+    OriginalMatch? originalMatch = publishedSongsComparison.original;
     if(originalMatch == null)
       if(correctionTargetLookupOf(song, workspaceIndex) case final found?)
         originalMatch = OriginalMatch(
@@ -631,7 +631,7 @@ class SimilarSongProvider extends ChangeNotifier{
     SongRaw? original = originalMatch?.match.song;
     bool skip(SongRaw s) => identical(s, song) || identical(s, original);
     List<SongMatch<SongRaw>> matches = [
-      ...songBookComparison.matches,
+      ...publishedSongsComparison.matches,
       ...workspaceIndex.matches(profile, source: MatchSource.workspace, exclude: skip),
     ]..sort(compareSongMatches);
 
@@ -660,14 +660,14 @@ class OriginalMatch{
 /// Porównanie piosenki z warsztatu ze śpiewnikiem: jej odcisk, pierwowzór
 /// w śpiewniku (gdy to poprawka) i podobne piosenki ze śpiewnika. Liczone od
 /// nowa dopiero, gdy zmieni się ta piosenka ([signature]).
-class _SongBookComparison{
+class _PublishedSongsComparison{
 
   final String signature;
   final SongProfile profile;
   final OriginalMatch? original;
   final List<SongMatch<SongRaw>> matches;
 
-  const _SongBookComparison({required this.signature, required this.profile, required this.original, required this.matches});
+  const _PublishedSongsComparison({required this.signature, required this.profile, required this.original, required this.matches});
 
 }
 
