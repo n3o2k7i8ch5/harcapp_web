@@ -478,7 +478,7 @@ class SimilarSongProvider extends ChangeNotifier{
   /// Po tożsamości piosenki; `Expando`, żeby usunięte z warsztatu nie
   /// wisiały w pamięci.
   final Expando<_SimilarCache> _cache = Expando();
-  final Expando<_AppPart> _appCache = Expando();
+  final Expando<_SongBookComparison> _songBookComparisons = Expando();
 
   /// Ostatnio widziany stan piosenki (jej sygnatura + wersja warsztatu)
   /// — po nim poznajemy, że właśnie coś się zmieniło.
@@ -558,14 +558,14 @@ class SimilarSongProvider extends ChangeNotifier{
 
   /// Wszystko, co zależy tylko od [song] i śpiewnika apki: odcisk, pierwowzór
   /// w apce i trafienia w apce.
-  _AppPart _appPartOf(SongRaw song, String sig, SimilarityIndex<SongRaw> app){
-    _AppPart? cached = _appCache[song];
+  _SongBookComparison _songBookComparisonOf(SongRaw song, String sig, SimilarityIndex<SongRaw> app){
+    _SongBookComparison? cached = _songBookComparisons[song];
     if(cached != null && cached.signature == sig) return cached;
 
     SongProfile profile = SongProfile(song);
     final target = correctionTargetLookupOf(song, app);
     SongRaw? original = target?.song;
-    _AppPart result = _AppPart(
+    _SongBookComparison result = _SongBookComparison(
       signature: sig,
       profile: profile,
       original: target == null? null: OriginalMatch(
@@ -578,7 +578,7 @@ class SimilarSongProvider extends ChangeNotifier{
       ),
       matches: app.matches(profile, source: MatchSource.app, exclude: (s) => identical(s, song) || identical(s, original)),
     );
-    _appCache[song] = result;
+    _songBookComparisons[song] = result;
     return result;
   }
 
@@ -611,12 +611,12 @@ class SimilarSongProvider extends ChangeNotifier{
 
     SimilarityIndex<SongRaw> workspaceIndex = _currentWorkspaceIndex();
 
-    _AppPart appPart = _appPartOf(song, sig, app);
-    SongProfile profile = appPart.profile;
+    _SongBookComparison songBookComparison = _songBookComparisonOf(song, sig, app);
+    SongProfile profile = songBookComparison.profile;
 
     // Pierwowzór, który [song] **deklaruje**, że poprawia — najpierw w apce,
     // potem w warsztacie (po „zachowaj obie” oryginał leży obok poprawki).
-    OriginalMatch? originalMatch = appPart.original;
+    OriginalMatch? originalMatch = songBookComparison.original;
     if(originalMatch == null)
       if(correctionTargetLookupOf(song, workspaceIndex) case final found?)
         originalMatch = OriginalMatch(
@@ -631,7 +631,7 @@ class SimilarSongProvider extends ChangeNotifier{
     SongRaw? original = originalMatch?.match.song;
     bool skip(SongRaw s) => identical(s, song) || identical(s, original);
     List<SongMatch<SongRaw>> matches = [
-      ...appPart.matches,
+      ...songBookComparison.matches,
       ...workspaceIndex.matches(profile, source: MatchSource.workspace, exclude: skip),
     ]..sort(compareSongMatches);
 
@@ -657,14 +657,17 @@ class OriginalMatch{
 
 }
 
-class _AppPart{
+/// Porównanie piosenki z warsztatu ze śpiewnikiem: jej odcisk, pierwowzór
+/// w śpiewniku (gdy to poprawka) i podobne piosenki ze śpiewnika. Liczone od
+/// nowa dopiero, gdy zmieni się ta piosenka ([signature]).
+class _SongBookComparison{
 
   final String signature;
   final SongProfile profile;
   final OriginalMatch? original;
   final List<SongMatch<SongRaw>> matches;
 
-  const _AppPart({required this.signature, required this.profile, required this.original, required this.matches});
+  const _SongBookComparison({required this.signature, required this.profile, required this.original, required this.matches});
 
 }
 
