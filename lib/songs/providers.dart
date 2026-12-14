@@ -439,7 +439,7 @@ class SimilarSongProvider extends ChangeNotifier{
 
   static SimilarSongProvider of(BuildContext context) => Provider.of<SimilarSongProvider>(context, listen: false);
 
-  SongIndex<SongRaw>? _app;
+  SimilarityIndex<SongRaw>? _app;
 
   /// Warsztat, z którym porównujemy. O jego zmianach mówi nam on sam
   /// ([AllSongsProvider.revision]) — nie czytamy jego tekstów, żeby je wykryć.
@@ -457,7 +457,7 @@ class SimilarSongProvider extends ChangeNotifier{
   /// Do testów: gotowy indeks zamiast ładowania z assetów; domyślnie bez
   /// czekania na ciszę, żeby każda zmiana od razu dawała nowy wynik.
   @visibleForTesting
-  SimilarSongProvider.withIndex(SongIndex<SongRaw> app, {AllSongsProvider? workspace, this.settle = Duration.zero}):
+  SimilarSongProvider.withIndex(SimilarityIndex<SongRaw> app, {AllSongsProvider? workspace, this.settle = Duration.zero}):
         _app = app,
         workspace = workspace ?? AllSongsProvider([]){
     this.workspace.addListener(notifyListeners);
@@ -467,7 +467,7 @@ class SimilarSongProvider extends ChangeNotifier{
   /// przez chwilę nie ostrzegać, niż ostrzegać „nic nie znaleziono”.
   bool get loaded => _app != null;
 
-  SongIndex<SongRaw>? _workspaceIndex;
+  SimilarityIndex<SongRaw>? _workspaceIndex;
   int? _workspaceIndexRevision;
 
   /// Odciski piosenek z warsztatu, każdy z numerem wersji piosenki, z której
@@ -515,7 +515,7 @@ class SimilarSongProvider extends ChangeNotifier{
 
   void init() async {
     try {
-      _app = await loadAppSongIndex();
+      _app = await loadAppSimilarityIndex();
     } on Object catch(e){
       appError = 'Śpiewnik apki się nie wczytał ($e). Do tego czasu nie ma porównań.';
     }
@@ -531,9 +531,9 @@ class SimilarSongProvider extends ChangeNotifier{
   ///
   /// Na kopii listy: warsztat zmienia swoją w miejscu, a numery w indeksie
   /// muszą wskazywać te piosenki, z których indeks powstał.
-  SongIndex<SongRaw> _currentWorkspaceIndex(){
+  SimilarityIndex<SongRaw> _currentWorkspaceIndex(){
     if(_workspaceIndex == null || _workspaceIndexRevision != workspace.revision){
-      _workspaceIndex = SongIndex(List.of(workspace.songs), profileOf: _profileOf);
+      _workspaceIndex = SimilarityIndex(List.of(workspace.songs), profileOf: _profileOf);
       _workspaceIndexRevision = workspace.revision;
     }
     return _workspaceIndex!;
@@ -542,7 +542,7 @@ class SimilarSongProvider extends ChangeNotifier{
   /// Odcisk [song] w indeksie warsztatu w jego obecnej wersji.
   @visibleForTesting
   SongProfile workspaceProfileOf(SongRaw song){
-    SongIndex<SongRaw> index = _currentWorkspaceIndex();
+    SimilarityIndex<SongRaw> index = _currentWorkspaceIndex();
     return index.profiles[index.songs.indexWhere((s) => identical(s, song))];
   }
 
@@ -558,7 +558,7 @@ class SimilarSongProvider extends ChangeNotifier{
 
   /// Wszystko, co zależy tylko od [song] i śpiewnika apki: odcisk, pierwowzór
   /// w apce i trafienia w apce.
-  _AppPart _appPartOf(SongRaw song, String sig, SongIndex<SongRaw> app){
+  _AppPart _appPartOf(SongRaw song, String sig, SimilarityIndex<SongRaw> app){
     _AppPart? cached = _appCache[song];
     if(cached != null && cached.signature == sig) return cached;
 
@@ -595,7 +595,7 @@ class SimilarSongProvider extends ChangeNotifier{
   MatchLevel? strongestLevelFor(SongRaw song) => matchesFor(song).firstOrNull?.level;
 
   _SimilarCache _compute(SongRaw song){
-    SongIndex<SongRaw>? app = _app;
+    SimilarityIndex<SongRaw>? app = _app;
     if(app == null) return const _SimilarCache.empty();
 
     // Sygnatura tylko pytanej piosenki — ona bywa spoza warsztatu (piosenka
@@ -609,7 +609,7 @@ class SimilarSongProvider extends ChangeNotifier{
     if(cached != null && _stillChanging(song, '$sig\x03$workspaceRevision'))
       return cached;
 
-    SongIndex<SongRaw> workspaceIndex = _currentWorkspaceIndex();
+    SimilarityIndex<SongRaw> workspaceIndex = _currentWorkspaceIndex();
 
     _AppPart appPart = _appPartOf(song, sig, app);
     SongProfile profile = appPart.profile;

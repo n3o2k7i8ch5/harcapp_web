@@ -71,5 +71,5 @@ Future<List<SongRaw>> loadAppSongs() => _webSongs();
 
 /// Cały śpiewnik jako indeks do porównań. Indeks dochodzi w tle (do tego
 /// czasu `SimilarSongProvider.loaded` jest `false`).
-Future<SongIndex<SongRaw>> loadAppSongIndex() async =>
-    SongIndex.inSlices(await _webSongs(), slice: loadSlice);
+Future<SimilarityIndex<SongRaw>> loadAppSimilarityIndex() async =>
+    SimilarityIndex.inSlices(await _webSongs(), slice: loadSlice);

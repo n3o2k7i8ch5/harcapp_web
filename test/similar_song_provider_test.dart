@@ -25,7 +25,7 @@ SongRaw song(String id, String title, String lyrics){
   return s;
 }
 
-SongIndex<SongRaw> _app() => SongIndex<SongRaw>([
+SimilarityIndex<SongRaw> _app() => SimilarityIndex<SongRaw>([
   song('o!_ognisko', 'Płonie ognisko', _ognisko),
   song('o!_morze', 'Morze', _morze),
   song('o!_gory', 'Góry', _gory),
@@ -205,7 +205,7 @@ void main(){
 
     testWidgets('w trakcie pisania poprzedni wynik, po chwili ciszy nowy', (tester) async {
       SimilarSongProvider slow = SimilarSongProvider.withIndex(
-        SongIndex<SongRaw>([song('o!_morze', 'Morze', _morze), song('o!_gory', 'Góry', _gory)]),
+        SimilarityIndex<SongRaw>([song('o!_morze', 'Morze', _morze), song('o!_gory', 'Góry', _gory)]),
         settle: const Duration(milliseconds: 300),
       );
       int notified = 0;
@@ -261,7 +261,7 @@ void main(){
       final String file = await rootBundle.loadString('packages/harcapp_core/assets/songs/all_songs.hrcpsng');
       final repository = DriftSongRepository(db: SongBookDb(NativeDatabase.memory()), book: SongBookAsset.fromString(file));
       await repository.open();
-      SongIndex<SongRaw> app = SongIndex(await appSongsFrom(repository, slice: const Duration(days: 1)));
+      SimilarityIndex<SongRaw> app = SimilarityIndex(await appSongsFrom(repository, slice: const Duration(days: 1)));
       await repository.close();
       final (official, conf) = importHrcpsng(file);
       List<SongRaw> imported = [...official, ...conf];

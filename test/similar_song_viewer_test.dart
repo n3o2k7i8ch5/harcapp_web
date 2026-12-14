@@ -35,7 +35,7 @@ void main(){
   final ognisko = song('o!_ognisko', 'Płonie ognisko', _ognisko);
 
   List<SongMatch<SongRaw>> matchesFor(SongRaw probe, List<SongRaw> songs) =>
-      SongIndex<SongRaw>(songs).matches(SongProfile(probe));
+      SimilarityIndex<SongRaw>(songs).matches(SongProfile(probe));
 
   testWidgets('lista trafień: skąd i poziom przy każdym; klik przełącza środek', (tester) async {
     tester.view.physicalSize = const Size(1800, 1200);
