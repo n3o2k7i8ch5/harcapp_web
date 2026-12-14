@@ -2,8 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:harcapp_core/song_book/repository/drift_song_repository.dart';
-import 'package:harcapp_core/song_book/repository/published_songs_db_native.dart';
+import 'package:harcapp_core/song_book/published_songs/published_songs_asset.dart';
+import 'package:harcapp_core/song_book/published_songs/published_songs_store.dart';
+import 'package:harcapp_core/song_book/repository/local_song_repository.dart';
 import 'package:harcapp_core/song_book/piosenkomat/piosenkomat_data.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
@@ -263,7 +264,9 @@ void main(){
       final Directory dir = Directory.systemTemp.createTempSync('similar_song_provider_');
       addTearDown(() => dir.deleteSync(recursive: true));
       final asset = PublishedSongsAsset.fromBytes(bytes.buffer.asUint8List(), version: 'test');
-      final repository = DriftSongRepository(openPublishedSongsDb: () => openPublishedSongsDb(asset, path: '${dir.path}/songs.db'));
+      final repository = LocalSongRepository(
+        published: DriftPublishedSongsStore.fromAsset(asset, path: '${dir.path}/songs.db'),
+      );
       await repository.open();
       SimilarityIndex<SongRaw> app = SimilarityIndex(await readPublishedSongs(repository, slice: const Duration(days: 1)));
       // Ten sam śpiewnik drugi raz — jak po imporcie do warsztatu: inne

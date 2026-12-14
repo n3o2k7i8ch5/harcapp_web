@@ -1,7 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:harcapp_core/song_book/repository/drift_song_repository.dart';
+import 'package:harcapp_core/song_book/published_songs/published_songs_store.dart';
+import 'package:harcapp_core/song_book/repository/local_song_repository.dart';
+import 'package:harcapp_core/song_book/repository/song_repository.dart';
+import 'package:harcapp_core/song_book/song_pool.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 
@@ -47,8 +50,8 @@ Future<List<SongRaw>>? _publishedSongs;
 /// nieudane wczytanie da się ponowić.
 Future<List<SongRaw>> _cachedPublishedSongs() => _publishedSongs ??= () async {
   try {
-    final SongRepository repository = DriftSongRepository(
-      openPublishedSongsDb: DriftSongRepository.openBundledPublishedSongsDb,
+    final SongRepository repository = LocalSongRepository(
+      published: DriftPublishedSongsStore.bundled(),
     );
     await repository.open();
     try {

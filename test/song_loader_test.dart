@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/repository/song_repository.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_pool.dart';
 import 'package:harcapp_web/songs/utils/song_loader.dart';
 
 String _song(String title) => jsonEncode({
