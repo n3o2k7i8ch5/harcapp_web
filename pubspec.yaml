@@ -79,7 +79,6 @@ dependencies:
 
 
 dev_dependencies:
-  drift: ^2.36.0  # baza w pamięci w testach
   flutter_test:
     sdk: flutter
   http: ^1.3.0

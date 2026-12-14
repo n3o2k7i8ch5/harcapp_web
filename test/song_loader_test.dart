@@ -1,29 +1,21 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:harcapp_core/song_book/repository/song_repository.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_web/songs/utils/song_loader.dart';
 
-String _song(String title) => jsonEncode({
+Map _song(String title) => {
   'title': title,
   'parts': [{'text': '$title — jedyny wers', 'chords': 'a', 'shift': false}],
-});
+};
 
-/// Repozytorium z samymi kodami pul — tyle, ile czyta [readPublishedSongs]. Bez
-/// bazy, więc test chodzi też w przeglądarce.
-class _CodesRepository implements SongRepository{
-  final Map<SongPool, Map<String, String>> codes;
-  _CodesRepository(this.codes);
-  @override
-  Future<Map<String, String>> allCodes(SongPool pool) async => codes[pool]??{};
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
+Map<String, Map> _section(String prefix, String title, int count) => {
+  for(int i = 0; i < count; i++) '$prefix$i': {'song': _song('$title $i'), 'index': i},
+};
 
-_CodesRepository _repository({required int official, required int conf}) => _CodesRepository({
-  SongPool.official: {for(int i = 0; i < official; i++) 'o!_piosenka_$i': _song('Piosenka $i')},
-  SongPool.conf: {for(int i = 0; i < conf; i++) 'oc!_niejawna_$i': _song('Niejawna $i')},
+String _file({required int official, required int conf}) => jsonEncode({
+  'official': _section('o!_piosenka_', 'Piosenka', official),
+  'conf': _section('oc!_niejawna_', 'Niejawna', conf),
 });
 
 void main(){
@@ -32,7 +24,7 @@ void main(){
   // debug), który widać dopiero w przeglądarce:
   // `flutter test --platform chrome test/song_loader_test.dart`.
   test('wczytuje każdą piosenkę z obu pul, choć oddaje wątek po każdej', () async {
-    final List<SongRaw> songs = await readPublishedSongs(_repository(official: 30, conf: 5), slice: Duration.zero);
+    final List<SongRaw> songs = await readPublishedSongs(_file(official: 30, conf: 5), slice: Duration.zero);
 
     expect(songs.length, 35);
     expect(songs[29].id, 'o!_piosenka_29');
@@ -40,10 +32,10 @@ void main(){
   });
 
   test('zepsuta piosenka wypada, reszta zostaje', () async {
-    final repository = _repository(official: 3, conf: 0);
-    repository.codes[SongPool.official]!['o!_piosenka_1'] = jsonEncode({'parts': []});
+    final Map file = jsonDecode(_file(official: 3, conf: 0));
+    file['official']['o!_piosenka_1']['song'] = {'parts': []};
 
-    final List<SongRaw> songs = await readPublishedSongs(repository);
+    final List<SongRaw> songs = await readPublishedSongs(jsonEncode(file));
 
     expect(songs.map((s) => s.id), ['o!_piosenka_0', 'o!_piosenka_2']);
   });
