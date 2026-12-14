@@ -509,17 +509,15 @@ class SimilarSongProvider extends ChangeNotifier{
     super.dispose();
   }
 
-  /// Czemu śpiewnik apki się nie wczytał — np. zdublowane id w `all_songs`.
+  /// Czemu śpiewnik apki się nie wczytał — np. przeglądarka bez bazy.
   /// Wtedy nic nie porównujemy, a lista piosenek pokazuje ten błąd.
   String? appError;
 
   void init() async {
     try {
       _app = await loadAppSongIndex();
-    } on HrcpsngDuplicateIdError catch(e){
-      appError = 'W all_songs są zdublowane id: ${e.ids.join(', ')}. '
-          'Napraw plik — pod każdym id ma być jedna piosenka. Do tego czasu '
-          'śpiewnik apki się nie wczyta i nie ma porównań.';
+    } on Object catch(e){
+      appError = 'Śpiewnik apki się nie wczytał ($e). Do tego czasu nie ma porównań.';
     }
     notifyListeners();
   }

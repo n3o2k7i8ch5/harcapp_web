@@ -1,9 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-import 'package:harcapp_core/song_book/import_hrcpsng.dart';
-import 'package:harcapp_core/song_book/repository/tmp_in_memory_song_repository.dart';
+import 'package:harcapp_core/song_book/repository/drift_song_repository.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 
@@ -11,51 +9,29 @@ import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 /// `compute` nie ma osobnego wątku, więc długie wczytywanie idzie kawałkami.
 const Duration loadSlice = Duration(milliseconds: 12);
 
-/// Śpiewnik apki — ten sam plik, który apka ma w assetach.
-const String appSongsAsset = 'packages/harcapp_core/assets/songs/all_songs.hrcpsng';
-
-/// Dane śpiewnika z treści pliku, wczytywane kawałkami
-/// ([TmpSongBookData.parseInSlices]) — strona żyje, dane dochodzą w tle.
-/// Słów do szukania nie liczy: strona szuka w tekstach śpiewnika sama.
-Future<TmpSongBookData> songBookDataFrom(String allSongsCode, {Duration slice = loadSlice}) =>
-    TmpSongBookData.parseInSlices(allSongsCode, withSearchableTexts: false, slice: slice);
-
-/// Śpiewnik apki: piosenki oficjalne i niejawne, w kolejności śpiewnika,
-/// zdekodowane raz — dla czytelników i dla porównań w warsztacie. Do tego
-/// id, które się w pliku powtarzają (`jsonDecode` z powtórzonego klucza
-/// zostawia po cichu ostatni wpis).
-class _AppSongBook{
-  final List<SongRaw> songs;
-  final List<String> duplicateIds;
-  const _AppSongBook(this.songs, this.duplicateIds);
-}
-
-Future<_AppSongBook> _openAppSongBook(String allSongsCode, {Duration slice = loadSlice}) async {
-  final SongRepository repository = TmpInMemorySongRepository(
-    loadBook: () => songBookDataFrom(allSongsCode, slice: slice),
-  );
-  await repository.open();
-
+/// Piosenki śpiewnika apki z [repository]: oficjalne i niejawne, w kolejności
+/// śpiewnika, zdekodowane raz — dla czytelników i dla porównań w warsztacie.
+/// Zepsuta pojedyncza piosenka wypada, reszta zostaje.
+Future<List<SongRaw>> appSongsFrom(SongRepository repository, {Duration slice = loadSlice}) async {
   final List<SongRaw> songs = [];
   final Stopwatch sw = Stopwatch()..start();
-  // Płaska pętla z klamrami: DDC (web w trybie debug) kończy `for-in` bez
-  // klamer z `await` w środku po pierwszym obrocie.
-  for(final SongHeader header in [...repository.headers(SongPool.official), ...repository.headers(SongPool.conf)]){
-    final SongRaw? song = await _songRawOf(repository, header.id);
-    if(song != null) songs.add(song);
-    if(sw.elapsed >= slice){
-      await Future<void>.delayed(Duration.zero);
-      sw.reset();
+  for(final SongPool pool in const [SongPool.official, SongPool.conf]){
+    final Map<String, String> codes = await repository.codesOf(pool);
+    // Płaska pętla z klamrami: DDC (web w trybie debug) kończy `for-in` bez
+    // klamer z `await` w środku po pierwszym obrocie.
+    for(final MapEntry(key: id, value: code) in codes.entries){
+      final SongRaw? song = _songRawOf(id, code);
+      if(song != null) songs.add(song);
+      if(sw.elapsed >= slice){
+        await Future<void>.delayed(Duration.zero);
+        sw.reset();
+      }
     }
   }
-
-  return _AppSongBook(songs, hrcpsngDuplicateIds(allSongsCode));
+  return songs;
 }
 
-/// Pełna piosenka z [repository] — `null`, gdy jej nie ma albo jest zepsuta.
-Future<SongRaw?> _songRawOf(SongRepository repository, String id) async {
-  final String? code = await repository.code(id);
-  if(code == null) return null;
+SongRaw? _songRawOf(String id, String code){
   try {
     return SongRaw.fromApiRespMap(id, jsonDecode(code));
   } on Object catch(e, s){
@@ -64,36 +40,36 @@ Future<SongRaw?> _songRawOf(SongRepository repository, String id) async {
   }
 }
 
-Future<_AppSongBook>? _appSongBook;
+Future<List<SongRaw>>? _appSongs;
 
-/// Śpiewnik apki dla całej strony, z assetów. Otwierany raz, przy pierwszym
-/// użyciu; nieudane otwarcie da się ponowić.
-Future<_AppSongBook> _webSongBook() => _appSongBook ??= () async {
+/// Śpiewnik apki dla całej strony: z bazy przeglądarki, do której wgrywa się
+/// z assetów `harcapp_core`, gdy zmieni się jego wersja. Otwierany raz, przy
+/// pierwszym użyciu; nieudane otwarcie da się ponowić.
+Future<List<SongRaw>> _webSongs() => _appSongs ??= () async {
   try {
-    return await _openAppSongBook(await rootBundle.loadString(appSongsAsset));
+    final SongRepository repository = DriftSongRepository(
+      db: DriftSongRepository.openDb(),
+      book: SongBookAsset.bundled(),
+    );
+    await repository.open();
+    try {
+      return await appSongsFrom(repository);
+    } finally {
+      // Strona trzyma cały śpiewnik u siebie — połączenie nie jest już
+      // potrzebne.
+      await repository.close();
+    }
   } on Object {
-    _appSongBook = null;
+    _appSongs = null;
     rethrow;
   }
 }();
 
 /// Piosenki śpiewnika apki (oficjalne i niejawne) — śpiewnik dla czytelników
-/// czyta je stąd, nawet gdy w pliku są zdublowane id.
-Future<List<SongRaw>> loadAppSongs() async => (await _webSongBook()).songs;
+/// czyta je stąd.
+Future<List<SongRaw>> loadAppSongs() => _webSongs();
 
-/// Cały śpiewnik jako indeks do porównań.
-///
-/// Indeks dochodzi w tle (do tego czasu `SimilarSongProvider.loaded` jest
-/// `false`). Zepsuta pojedyncza piosenka nie wywala indeksu. Zdublowane id
-/// wywalają — [HrcpsngDuplicateIdError]: porównania na niepełnym śpiewniku
-/// by kłamały.
-Future<SongIndex<SongRaw>> loadAppSongIndex() async => _appSongIndexOf(await _webSongBook());
-
-/// [loadAppSongIndex] z treści pliku.
-Future<SongIndex<SongRaw>> appSongIndexFrom(String allSongsCode, {Duration slice = loadSlice}) async =>
-    _appSongIndexOf(await _openAppSongBook(allSongsCode, slice: slice), slice: slice);
-
-Future<SongIndex<SongRaw>> _appSongIndexOf(_AppSongBook book, {Duration slice = loadSlice}) {
-  if(book.duplicateIds.isNotEmpty) throw HrcpsngDuplicateIdError(book.duplicateIds);
-  return SongIndex.inSlices(book.songs, slice: slice);
-}
+/// Cały śpiewnik jako indeks do porównań. Indeks dochodzi w tle (do tego
+/// czasu `SimilarSongProvider.loaded` jest `false`).
+Future<SongIndex<SongRaw>> loadAppSongIndex() async =>
+    SongIndex.inSlices(await _webSongs(), slice: loadSlice);

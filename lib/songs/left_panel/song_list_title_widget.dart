@@ -79,7 +79,7 @@ class SongListTileWidget extends StatelessWidget{
                     : SimpleButton.from(
                         textColor: Colors.red,
                         icon: MdiIcons.alertOctagonOutline,
-                        text: 'all_songs',
+                        text: 'Śpiewnik apki',
                         onTap: () => AppScaffold.showMessage(context, text: prov.appError!),
                       ),
               ),

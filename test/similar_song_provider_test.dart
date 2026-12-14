@@ -1,6 +1,8 @@
+import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/import_hrcpsng.dart';
+import 'package:harcapp_core/song_book/repository/drift_song_repository.dart';
 import 'package:harcapp_core/song_book/piosenkomat/piosenkomat_data.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
@@ -256,8 +258,12 @@ void main(){
     // na czerwono „ta sama piosenka, bez różnic” — w apce, nie w warsztacie.
     test('zaimportowany do warsztatu: każda piosenka jest już w apce, bez różnic', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
-      SongIndex<SongRaw> app = await loadAppSongIndex();
-      final (official, conf) = importHrcpsng(await rootBundle.loadString(appSongsAsset));
+      final String file = await rootBundle.loadString('packages/harcapp_core/assets/songs/all_songs.hrcpsng');
+      final repository = DriftSongRepository(db: SongBookDb(NativeDatabase.memory()), book: SongBookAsset.fromString(file));
+      await repository.open();
+      SongIndex<SongRaw> app = SongIndex(await appSongsFrom(repository, slice: const Duration(days: 1)));
+      await repository.close();
+      final (official, conf) = importHrcpsng(file);
       List<SongRaw> imported = [...official, ...conf];
       SimilarSongProvider all = SimilarSongProvider.withIndex(app, workspace: AllSongsProvider(imported));
 

@@ -34,6 +34,7 @@ tool/*/build/
 
 # Web related
 web/*Worker.js
+!web/drift_worker.js
 web/*Worker.js.deps
 web/*Worker.js.map
 
