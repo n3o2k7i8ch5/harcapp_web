@@ -13,7 +13,7 @@ String _shaPrefChordShift(String songId) => 'SHA_PREF_SONG_BOOK_CHORD_SHIFT_$son
 ///
 /// Tekst i chwyty bazowe liczone raz — [SongRaw] składa je z części przy
 /// każdym odczycie, a szablon piosenki czyta je wielokrotnie.
-class SongBookSong extends SongCore{
+class PublishedSong extends SongCore{
 
   final SongRaw raw;
 
@@ -26,7 +26,7 @@ class SongBookSong extends SongCore{
   /// Pola do szukania, liczone raz na całe życie strony.
   late final SongSearchEntry searchEntry = SongSearchEntry.withText(this);
 
-  SongBookSong(this.raw):
+  PublishedSong(this.raw):
         text = raw.text,
         baseChords = raw.chords,
         hasChords = raw.hasChords;

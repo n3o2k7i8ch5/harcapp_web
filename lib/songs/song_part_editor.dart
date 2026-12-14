@@ -14,7 +14,7 @@ import 'package:harcapp_web/songs/song_address.dart';
 /// the workshop.
 RoutedDialog? songPartEditorDialogAt(BuildContext context, GoRouterState state){
   String? key = state.pathParameters[workshopSongKeyParam];
-  SongRaw? song = key == null ? null : AllSongsProvider.of(context).songByKey(key);
+  SongRaw? song = key == null ? null : WorkshopSongsProvider.of(context).songByKey(key);
   if(song == null) return null;
 
   String partParam = state.pathParameters[songPartParam] ?? '';
@@ -70,7 +70,7 @@ class _SongPartEditorDialogState extends State<SongPartEditorDialog>{
     part.isError = isError;
 
     // The workshop saves it, the editor under the dialog shows it.
-    AllSongsProvider.of(context).edited(widget.song);
+    WorkshopSongsProvider.of(context).edited(widget.song);
     CurrentItemProvider.of(context).notify();
     if(widget.isRefren) RefrenPartProvider.of(context).notify();
 

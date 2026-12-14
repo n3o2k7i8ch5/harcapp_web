@@ -50,7 +50,7 @@ class _WorkshopState extends State<_Workshop> {
   Widget build(BuildContext context) => SongFromAddress(
     workshopSongKey: widget.workshopSongKey,
     child: Scaffold(
-      body: Consumer3<AllSongsProvider, SongPreviewProvider, CurrentItemProvider>(
+      body: Consumer3<WorkshopSongsProvider, SongPreviewProvider, CurrentItemProvider>(
         builder: (context, all, preview, current, _) => Column(children: [
           for (final song in all.songs) ...[
             TextButton(onPressed: () => openSong(context, song), child: Text('pick ${song.title}')),
@@ -95,7 +95,7 @@ GoRouter _router() {
 }
 
 late SongRaw a, b, c;
-late AllSongsProvider all;
+late WorkshopSongsProvider all;
 
 Future<(FakeBrowser, GoRouter)> _pumpApp(WidgetTester tester) async {
   _Workshop.created = 0;
@@ -109,7 +109,7 @@ Future<(FakeBrowser, GoRouter)> _pumpApp(WidgetTester tester) async {
     SongPart.from(SongElement('druga', '', false)),
   ]);
   c = _song('o!_c', 'C');
-  all = AllSongsProvider([a, b, c]);
+  all = WorkshopSongsProvider([a, b, c]);
 
   final browser = FakeBrowser(tester);
   debugBrowserHistoryBack = browser.back;

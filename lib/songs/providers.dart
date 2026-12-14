@@ -72,12 +72,12 @@ String songContentSignature(SongRaw s) => [
 /// każda piosenka ma swój rekord pod kluczem z [keyOf], a każda zmiana
 /// zapisuje tylko te piosenki, których dotyczy — edycja treści po chwili
 /// ciszy, reszta od razu.
-class AllSongsProvider extends ChangeNotifier{
+class WorkshopSongsProvider extends ChangeNotifier{
 
-  static AllSongsProvider of(BuildContext context) => Provider.of<AllSongsProvider>(context, listen: false);
+  static WorkshopSongsProvider of(BuildContext context) => Provider.of<WorkshopSongsProvider>(context, listen: false);
 
   List<SongRaw> _songs;
-  Map<SongRaw, bool> _confMap;
+  Map<SongRaw, bool> _hiddenMap;
 
   int _revision = 0;
   final Expando<int> _songRevisions = Expando();
@@ -94,31 +94,31 @@ class AllSongsProvider extends ChangeNotifier{
 
   /// Warsztat z [songs], bez zapisu w przeglądarce (np. w testach).
   /// Przynależność z przedrostka id.
-  AllSongsProvider(List<SongRaw> songs): this._(
+  WorkshopSongsProvider(List<SongRaw> songs): this._(
     songs,
-    confMap: {for (SongRaw song in songs) song: song.isConfid},
+    hiddenMap: {for (SongRaw song in songs) song: song.isHidden},
     keys: const {},
     saver: null,
   );
 
   /// Warsztat taki, jaki został w przeglądarce ([WorkshopSongStore.loadAll]),
   /// dalej w niej zapisywany.
-  AllSongsProvider.restored(Map<String, WorkshopSongEntry> stored, {
+  WorkshopSongsProvider.restored(Map<String, WorkshopSongEntry> stored, {
     required WorkshopSongStore store,
     Duration saveDelay = WorkshopSongSaver.defaultDelay,
   }): this._(
     [for (WorkshopSongEntry e in stored.values) e.song]..sort(_byTitle),
-    confMap: Map.identity()..addEntries(stored.values.map((e) => MapEntry(e.song, e.isConf))),
+    hiddenMap: Map.identity()..addEntries(stored.values.map((e) => MapEntry(e.song, e.isHidden))),
     keys: Map.identity()..addEntries(stored.entries.map((e) => MapEntry(e.value.song, e.key))),
     saver: WorkshopSongSaver(store, delay: saveDelay),
   );
 
   /// Piosenki bez klucza w [keys] dostają nowy.
-  AllSongsProvider._(List<SongRaw> songs, {
-    required Map<SongRaw, bool> confMap,
+  WorkshopSongsProvider._(List<SongRaw> songs, {
+    required Map<SongRaw, bool> hiddenMap,
     required Map<SongRaw, String> keys,
     required WorkshopSongSaver? saver,
-  }): _songs = songs, _confMap = confMap, _saver = saver {
+  }): _songs = songs, _hiddenMap = hiddenMap, _saver = saver {
     for(SongRaw song in songs) _keys[song] = keys[song] ?? newWorkshopSongKey();
   }
 
@@ -140,7 +140,7 @@ class AllSongsProvider extends ChangeNotifier{
     _editorSeen[song] = songContentSignature(song);
     _revision++;
     // Piosenka spoza warsztatu (np. usunięta, a wciąż w edytorze) się nie zapisuje.
-    if(_keys[song] case final key?) _saver?.saveLater(key, song, _isConfOf(song));
+    if(_keys[song] case final key?) _saver?.saveLater(key, song, _isHiddenOf(song));
     notifyListeners();
   }
 
@@ -150,14 +150,14 @@ class AllSongsProvider extends ChangeNotifier{
 
   void addOff(SongRaw song){
     _songs.add(song);
-    _confMap[song] = false;
+    _hiddenMap[song] = false;
     _assignKeysAndSave([song]);
     _changed();
   }
 
   void addConf(SongRaw song){
     _songs.add(song);
-    _confMap[song] = true;
+    _hiddenMap[song] = true;
     _assignKeysAndSave([song]);
     _changed();
   }
@@ -171,7 +171,7 @@ class AllSongsProvider extends ChangeNotifier{
       // więcej niż raz, `remove` zdjęłoby tylko pierwsze wystąpienie i piosenka
       // zostałaby na liście (z fałszywym alarmem o powtórzonej nazwie).
       _songs.removeWhere((s) => identical(s, song));
-      _confMap.remove(song);
+      _hiddenMap.remove(song);
       String? key = _keys[song];
       if(key == null) continue;
       removedKeys.add(key);
@@ -181,9 +181,9 @@ class AllSongsProvider extends ChangeNotifier{
     _changed();
   }
 
-  void addAll(List<SongRaw> songs, Map<SongRaw, bool> confMap){
+  void addAll(List<SongRaw> songs, Map<SongRaw, bool> hiddenMap){
     _songs.addAll(songs);
-    _confMap.addAll(confMap);
+    _hiddenMap.addAll(hiddenMap);
     _assignKeysAndSave(songs);
     _changed();
   }
@@ -194,13 +194,13 @@ class AllSongsProvider extends ChangeNotifier{
   int get goingInCount =>
       _songs.where((s) => s.piosenkomatData?.rejected != true).length;
 
-  bool? isConf(SongRaw song) => _confMap[song];
+  bool? isHidden(SongRaw song) => _hiddenMap[song];
 
   /// [song] zmieniła się w miejscu (kod piosenki, przełącznik oficjalna/
-  /// niejawna) i należy do [isConf]. Z zapisem do pamięci — to pojedyncza,
+  /// niejawna) i należy do [isHidden]. Z zapisem do pamięci — to pojedyncza,
   /// zamknięta czynność, a nie pisanie.
-  void set(SongRaw song, bool isConf){
-    _confMap[song] = isConf;
+  void set(SongRaw song, bool isHidden){
+    _hiddenMap[song] = isHidden;
     _songRevisions[song] = revisionOf(song) + 1;
     _editorSeen[song] = songContentSignature(song);
     _saver?.save(_entriesOf([song]));
@@ -259,12 +259,12 @@ class AllSongsProvider extends ChangeNotifier{
     _saver?.save(_entriesOf(songs));
   }
 
-  bool _isConfOf(SongRaw song) => _confMap[song] ?? song.isConfid;
+  bool _isHiddenOf(SongRaw song) => _hiddenMap[song] ?? song.isHidden;
 
   /// Wpisy do zapisu dla tych z [songs], które są w warsztacie.
   Map<String, WorkshopSongEntry> _entriesOf(Iterable<SongRaw> songs) => {
     for(SongRaw song in songs)
-      if(_keys[song] case final key?) key: (song: song, isConf: _isConfOf(song)),
+      if(_keys[song] case final key?) key: (song: song, isHidden: _isHiddenOf(song)),
   };
 
   /// Kończy się, gdy skończą się rozpoczęte zapisy do przeglądarki.
@@ -290,22 +290,22 @@ class AllSongsProvider extends ChangeNotifier{
         (song.id, song.toApiJsonMap(withId: false, withPiosenkomatData: true));
 
     return encodeHrcpsngEntries(
-      official: [for(SongRaw song in _songs) if(!isConf(song)!) entryOf(song)],
-      conf: [for(SongRaw song in _songs) if(isConf(song)!) entryOf(song)],
+      official: [for(SongRaw song in _songs) if(!isHidden(song)!) entryOf(song)],
+      hidden: [for(SongRaw song in _songs) if(isHidden(song)!) entryOf(song)],
     );
   }
 
 }
 
 /// Powtórzone nazwy plików (id) piosenek warsztatu. Liczone od nowa przy
-/// każdej zmianie warsztatu ([AllSongsProvider]), więc nikt nie musi o nie
+/// każdej zmianie warsztatu ([WorkshopSongsProvider]), więc nikt nie musi o nie
 /// prosić.
 class SongFileNameDupErrProvider extends ChangeNotifier{
 
   static SongFileNameDupErrProvider of(BuildContext context) => Provider.of<SongFileNameDupErrProvider>(context, listen: false);
   static notify_(BuildContext context) => of(context).notify();
 
-  final AllSongsProvider _workshop;
+  final WorkshopSongsProvider _workshop;
 
   final Map<String, List<SongRaw>> _map = {};
 
@@ -442,33 +442,33 @@ class SimilarSongProvider extends ChangeNotifier{
   SimilarityIndex<SongRaw>? _app;
 
   /// Warsztat, z którym porównujemy. O jego zmianach mówi nam on sam
-  /// ([AllSongsProvider.revision]) — nie czytamy jego tekstów, żeby je wykryć.
-  final AllSongsProvider workspace;
+  /// ([WorkshopSongsProvider.revision]) — nie czytamy jego tekstów, żeby je wykryć.
+  final WorkshopSongsProvider workshop;
 
   /// Ile ciszy po ostatniej zmianie, zanim policzymy od nowa.
   final Duration settle;
 
   /// Zmiana warsztatu to możliwa zmiana wyników — dajemy znać dalej, więc
   /// słuchającym wystarcza ten provider, bez osobnego słuchania warsztatu.
-  SimilarSongProvider({required this.workspace, this.settle = const Duration(milliseconds: 300)}){
-    workspace.addListener(notifyListeners);
+  SimilarSongProvider({required this.workshop, this.settle = const Duration(milliseconds: 300)}){
+    workshop.addListener(notifyListeners);
   }
 
   /// Do testów: gotowy indeks zamiast ładowania z assetów; domyślnie bez
   /// czekania na ciszę, żeby każda zmiana od razu dawała nowy wynik.
   @visibleForTesting
-  SimilarSongProvider.withIndex(SimilarityIndex<SongRaw> app, {AllSongsProvider? workspace, this.settle = Duration.zero}):
+  SimilarSongProvider.withIndex(SimilarityIndex<SongRaw> app, {WorkshopSongsProvider? workshop, this.settle = Duration.zero}):
         _app = app,
-        workspace = workspace ?? AllSongsProvider([]){
-    this.workspace.addListener(notifyListeners);
+        workshop = workshop ?? WorkshopSongsProvider([]){
+    this.workshop.addListener(notifyListeners);
   }
 
   /// Czy śpiewnik apki już jest. Przed tym nic nie porównujemy — lepiej
   /// przez chwilę nie ostrzegać, niż ostrzegać „nic nie znaleziono”.
   bool get loaded => _app != null;
 
-  SimilarityIndex<SongRaw>? _workspaceIndex;
-  int? _workspaceIndexRevision;
+  SimilarityIndex<SongRaw>? _workshopIndex;
+  int? _workshopIndexRevision;
 
   /// Odciski piosenek z warsztatu, każdy z numerem wersji piosenki, z której
   /// powstał. To one są prawie całym kosztem indeksu — trzymamy je między
@@ -505,7 +505,7 @@ class SimilarSongProvider extends ChangeNotifier{
   @override
   void dispose(){
     _settleTimer?.cancel();
-    workspace.removeListener(notifyListeners);
+    workshop.removeListener(notifyListeners);
     super.dispose();
   }
 
@@ -526,28 +526,28 @@ class SimilarSongProvider extends ChangeNotifier{
   SongRaw? byId(String id) => _app?.byId(id);
 
   /// Indeks warsztatu w jego obecnej wersji. Odbudowa tylko po zmianie
-  /// [AllSongsProvider.revision], a i wtedy liczą się odciski wyłącznie
+  /// [WorkshopSongsProvider.revision], a i wtedy liczą się odciski wyłącznie
   /// tych piosenek, które się zmieniły — reszta przychodzi z [_profiles].
   ///
   /// Na kopii listy: warsztat zmienia swoją w miejscu, a numery w indeksie
   /// muszą wskazywać te piosenki, z których indeks powstał.
-  SimilarityIndex<SongRaw> _currentWorkspaceIndex(){
-    if(_workspaceIndex == null || _workspaceIndexRevision != workspace.revision){
-      _workspaceIndex = SimilarityIndex(List.of(workspace.songs), profileOf: _profileOf);
-      _workspaceIndexRevision = workspace.revision;
+  SimilarityIndex<SongRaw> _currentWorkshopIndex(){
+    if(_workshopIndex == null || _workshopIndexRevision != workshop.revision){
+      _workshopIndex = SimilarityIndex(List.of(workshop.songs), profileOf: _profileOf);
+      _workshopIndexRevision = workshop.revision;
     }
-    return _workspaceIndex!;
+    return _workshopIndex!;
   }
 
   /// Odcisk [song] w indeksie warsztatu w jego obecnej wersji.
   @visibleForTesting
-  SongProfile workspaceProfileOf(SongRaw song){
-    SimilarityIndex<SongRaw> index = _currentWorkspaceIndex();
+  SongProfile workshopProfileOf(SongRaw song){
+    SimilarityIndex<SongRaw> index = _currentWorkshopIndex();
     return index.profiles[index.songs.indexWhere((s) => identical(s, song))];
   }
 
   SongProfile _profileOf(SongRaw song){
-    int revision = workspace.revisionOf(song);
+    int revision = workshop.revisionOf(song);
     if(_profiles[song] case (final cachedRevision, final profile) when cachedRevision == revision)
       return profile;
 
@@ -571,12 +571,12 @@ class SimilarSongProvider extends ChangeNotifier{
       original: target == null? null: OriginalMatch(
         SongMatch(
           song: target.song,
-          source: MatchSource.app,
+          source: MatchSource.published,
           similarities: compare(profile, SongProfile(target.song)),
         ),
         guessed: target.guessed,
       ),
-      matches: app.matches(profile, source: MatchSource.app, exclude: (s) => identical(s, song) || identical(s, original)),
+      matches: app.matches(profile, source: MatchSource.published, exclude: (s) => identical(s, song) || identical(s, original)),
     );
     _publishedSongsComparisons[song] = result;
     return result;
@@ -600,16 +600,16 @@ class SimilarSongProvider extends ChangeNotifier{
 
     // Sygnatura tylko pytanej piosenki — ona bywa spoza warsztatu (piosenka
     // z maila), więc jej wersji warsztat nie zna. Jedna piosenka to tanio.
-    int workspaceRevision = workspace.revision;
+    int workshopRevision = workshop.revision;
     String sig = songContentSignature(song);
     _SimilarCache? cached = _cache[song];
-    if(cached != null && cached.signature == sig && cached.workspaceRevision == workspaceRevision)
+    if(cached != null && cached.signature == sig && cached.workshopRevision == workshopRevision)
       return cached;
     // Właśnie piszesz: poprzedni wynik, przeliczenie po chwili ciszy.
-    if(cached != null && _stillChanging(song, '$sig\x03$workspaceRevision'))
+    if(cached != null && _stillChanging(song, '$sig\x03$workshopRevision'))
       return cached;
 
-    SimilarityIndex<SongRaw> workspaceIndex = _currentWorkspaceIndex();
+    SimilarityIndex<SongRaw> workshopIndex = _currentWorkshopIndex();
 
     _PublishedSongsComparison publishedSongsComparison = _publishedSongsComparisonOf(song, sig, app);
     SongProfile profile = publishedSongsComparison.profile;
@@ -618,11 +618,11 @@ class SimilarSongProvider extends ChangeNotifier{
     // potem w warsztacie (po „zachowaj obie” oryginał leży obok poprawki).
     OriginalMatch? originalMatch = publishedSongsComparison.original;
     if(originalMatch == null)
-      if(correctionTargetLookupOf(song, workspaceIndex) case final found?)
+      if(correctionTargetLookupOf(song, workshopIndex) case final found?)
         originalMatch = OriginalMatch(
           SongMatch(
             song: found.song,
-            source: MatchSource.workspace,
+            source: MatchSource.workshop,
             similarities: compare(profile, SongProfile(found.song)),
           ),
           guessed: found.guessed,
@@ -632,10 +632,10 @@ class SimilarSongProvider extends ChangeNotifier{
     bool skip(SongRaw s) => identical(s, song) || identical(s, original);
     List<SongMatch<SongRaw>> matches = [
       ...publishedSongsComparison.matches,
-      ...workspaceIndex.matches(profile, source: MatchSource.workspace, exclude: skip),
+      ...workshopIndex.matches(profile, source: MatchSource.workshop, exclude: skip),
     ]..sort(compareSongMatches);
 
-    _SimilarCache result = _SimilarCache(sig, workspaceRevision, originalMatch, matches);
+    _SimilarCache result = _SimilarCache(sig, workshopRevision, originalMatch, matches);
     _cache[song] = result;
     return result;
   }
@@ -674,11 +674,11 @@ class _PublishedSongsComparison{
 class _SimilarCache{
 
   final String? signature;
-  final int? workspaceRevision;
+  final int? workshopRevision;
   final OriginalMatch? original;
   final List<SongMatch<SongRaw>> matches;
 
-  const _SimilarCache(this.signature, this.workspaceRevision, this.original, this.matches);
+  const _SimilarCache(this.signature, this.workshopRevision, this.original, this.matches);
   const _SimilarCache.empty(): this(null, null, null, const []);
 
 }
@@ -694,7 +694,7 @@ class SearchListProvider extends ChangeNotifier{
   late String searchPhrase;
 
   /// Wyniki liczone od nowa przy każdej zmianie warsztatu.
-  final AllSongsProvider _workshop;
+  final WorkshopSongsProvider _workshop;
 
   List<SongRaw> get allSongs => _workshop.songs;
 

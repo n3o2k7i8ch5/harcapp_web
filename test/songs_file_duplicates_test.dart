@@ -7,16 +7,16 @@ SongRaw _song(String id, String title) => SongRaw.empty(id: id)..title = title;
 
 void main() {
   test('plik z warsztatu: zdublowanego id nie zapisze', () {
-    final prov = AllSongsProvider([_song('o!_barka', 'Barka'), _song('o!_barka', 'Barka druga')]);
+    final prov = WorkshopSongsProvider([_song('o!_barka', 'Barka'), _song('o!_barka', 'Barka druga')]);
 
     expect(() => prov.convertAllToCode(),
         throwsA(isA<HrcpsngDuplicateIdError>().having((e) => e.ids, 'ids', ['o!_barka'])));
   });
 
   test('bez duplikatów: oficjalne i niejawne jak dotąd', () {
-    final prov = AllSongsProvider([_song('o!_barka', 'Barka'), _song('oc!_tajna', 'Tajna')]);
-    final (official, conf) = importHrcpsng(prov.convertAllToCode());
+    final prov = WorkshopSongsProvider([_song('o!_barka', 'Barka'), _song('oc!_tajna', 'Tajna')]);
+    final (official, hidden) = importHrcpsng(prov.convertAllToCode());
     expect(official.map((s) => s.id), ['o!_barka']);
-    expect(conf.map((s) => s.id), ['oc!_tajna']);
+    expect(hidden.map((s) => s.id), ['oc!_tajna']);
   });
 }

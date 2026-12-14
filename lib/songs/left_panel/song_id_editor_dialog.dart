@@ -27,15 +27,15 @@ class SongIdEditorDialogState extends State<SongIdEditorDialog>{
 
   SongRaw get song => widget.song;
 
-  bool get isConfid => allSongsProvider.isConf(song)!;
+  bool get isHidden => allSongsProvider.isHidden(song)!;
 
-  late AllSongsProvider allSongsProvider;
+  late WorkshopSongsProvider allSongsProvider;
   late TextEditingController textController;
 
   @override
   void initState() {
-    allSongsProvider = AllSongsProvider.of(context);
-    textController = TextEditingController(text: song.id.substring(song.isConfid?4:3));
+    allSongsProvider = WorkshopSongsProvider.of(context);
+    textController = TextEditingController(text: song.id.substring(song.isHidden?4:3));
     super.initState();
   }
 
@@ -53,7 +53,7 @@ class SongIdEditorDialogState extends State<SongIdEditorDialog>{
               child: ListTile(
                 title: Row(
                   children: [
-                    Text(isConfid?'oc!_':'o!_', style: AppTextStyle(fontWeight: weightBold, fontSize: Dimen.textSizeBig),),
+                    Text(isHidden?'oc!_':'o!_', style: AppTextStyle(fontWeight: weightBold, fontSize: Dimen.textSizeBig),),
                     Expanded(
                         child: Consumer<SongFileNameDupErrProvider>(
                           builder: (context, prov, child) => AppTextFieldHint(
@@ -64,8 +64,8 @@ class SongIdEditorDialogState extends State<SongIdEditorDialog>{
                               hintStyle: TextStyle(color: hintEnab_(context)),
                               onAnyChanged: (texts){
 
-                                song.id = (isConfid?'oc!_':'o!_') + texts[0];
-                                AllSongsProvider.of(context).edited(song);
+                                song.id = (isHidden?'oc!_':'o!_') + texts[0];
+                                WorkshopSongsProvider.of(context).edited(song);
                               }
                           ),
                         )

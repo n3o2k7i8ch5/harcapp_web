@@ -103,7 +103,7 @@ class SongListViewState extends State<SongListView>{
 
   @override
   Widget build(BuildContext context) => SongFileDropZone(
-    child: Consumer<AllSongsProvider>(
+    child: Consumer<WorkshopSongsProvider>(
       builder: (context, allSongsProv, child) =>
       allSongsProv.length==0?
       NoSongsWidget():
@@ -111,7 +111,7 @@ class SongListViewState extends State<SongListView>{
         children: [
 
           Expanded(
-            child: Consumer3<AllSongsProvider, CurrentItemProvider, SearchListProvider>(
+            child: Consumer3<WorkshopSongsProvider, CurrentItemProvider, SearchListProvider>(
                 builder: (context, allSongsProv, currItemProv, searchListProv, child) =>
                     CustomScrollView(
                       controller: controller,
@@ -265,7 +265,7 @@ void handleImportSongsTap(BuildContext context) async {
 Future<void> importSongsFromFiles(BuildContext context, List<Uint8List> filesBytes) async {
 
   List<SongRaw> parsedSongs = [];
-  Map<SongRaw, bool> confMap = {};
+  Map<SongRaw, bool> hiddenMap = {};
 
   await runWithProgress(
       context,
@@ -274,7 +274,7 @@ Future<void> importSongsFromFiles(BuildContext context, List<Uint8List> filesByt
         for(Uint8List bytes in filesBytes){
           var (List<SongRaw> songs, Map<SongRaw, bool> map) = parseSongsFromBytes(context, bytes);
           parsedSongs.addAll(songs);
-          confMap.addAll(map);
+          hiddenMap.addAll(map);
         }
       }
   );
@@ -288,7 +288,7 @@ Future<void> importSongsFromFiles(BuildContext context, List<Uint8List> filesByt
       onImport: (selectedSongs) => handleSelectedSongsImport(
           context,
           selectedSongs,
-          {for(SongRaw song in selectedSongs) song: confMap[song]!}
+          {for(SongRaw song in selectedSongs) song: hiddenMap[song]!}
       )
   );
 
@@ -296,13 +296,13 @@ Future<void> importSongsFromFiles(BuildContext context, List<Uint8List> filesByt
 
 /// Wpuszcza wybrane piosenki do warsztatu, a o każdą, która zastaje w nim
 /// piosenkę o tym samym id, najpierw pyta: zastąpić, pominąć czy zostawić obie.
-void handleSelectedSongsImport(BuildContext context, List<SongRaw> songs, Map<SongRaw, bool> confMap){
+void handleSelectedSongsImport(BuildContext context, List<SongRaw> songs, Map<SongRaw, bool> hiddenMap){
 
   List<ImportConflict> conflicts =
-      findImportConflicts(songs, AllSongsProvider.of(context).songs);
+      findImportConflicts(songs, WorkshopSongsProvider.of(context).songs);
 
   if(conflicts.isEmpty){
-    addImportedSongs(context, songs, confMap);
+    addImportedSongs(context, songs, hiddenMap);
     return;
   }
 
@@ -330,7 +330,7 @@ void handleSelectedSongsImport(BuildContext context, List<SongRaw> songs, Map<So
         addImportedSongs(
             context,
             toAdd,
-            {for(SongRaw song in toAdd) song: confMap[song]!},
+            {for(SongRaw song in toAdd) song: hiddenMap[song]!},
             replaced: replaced
         );
 
@@ -360,7 +360,7 @@ void handleSelectedSongsImport(BuildContext context, List<SongRaw> songs, Map<So
     return ([], {});
   }
   List<SongRaw> offSongs = songsResult.$1;
-  List<SongRaw> confSongs = songsResult.$2;
+  List<SongRaw> hiddenSongs = songsResult.$2;
 
   // Wczytać wolno — zapisać nie, dopóki duplikatów nie usuniesz.
   final duplicates = hrcpsngDuplicateIds(code);
@@ -368,10 +368,10 @@ void handleSelectedSongsImport(BuildContext context, List<SongRaw> songs, Map<So
     AppScaffold.showMessage(context, text: 'W pliku są zdublowane id: ${duplicates.join(', ')}. '
         'Zapis będzie zablokowany, dopóki ich nie usuniesz albo nie zmienisz im id.');
 
-  List<SongRaw> songs = confSongs.cast<SongRaw>() + offSongs.cast<SongRaw>();
-  Map<SongRaw, bool> confMap = {for(SongRaw song in songs) song: confSongs.contains(song)};
+  List<SongRaw> songs = hiddenSongs.cast<SongRaw>() + offSongs.cast<SongRaw>();
+  Map<SongRaw, bool> hiddenMap = {for(SongRaw song in songs) song: hiddenSongs.contains(song)};
 
-  return (songs, confMap);
+  return (songs, hiddenMap);
 
 }
 
@@ -380,17 +380,17 @@ void handleSelectedSongsImport(BuildContext context, List<SongRaw> songs, Map<So
 Future<void> addImportedSongs(
     BuildContext context,
     List<SongRaw> songs,
-    Map<SongRaw, bool> confMap,
+    Map<SongRaw, bool> hiddenMap,
     { List<SongRaw> replaced = const [] }) async {
 
   if(songs.isEmpty) return;
 
-  AllSongsProvider allSongsProv = AllSongsProvider.of(context);
+  WorkshopSongsProvider allSongsProv = WorkshopSongsProvider.of(context);
 
   // Przynależność (oficjalna/niejawna) zdejmujemy przed usunięciem - po nim
   // provider już jej nie zna, a cofnięcie musi ją oddać.
-  Map<SongRaw, bool> replacedConfMap = {
-    for(SongRaw song in replaced) song: allSongsProv.isConf(song)??song.isConfid
+  Map<SongRaw, bool> replacedHiddenMap = {
+    for(SongRaw song in replaced) song: allSongsProv.isHidden(song)??song.isHidden
   };
 
   await runWithProgress(
@@ -400,7 +400,7 @@ Future<void> addImportedSongs(
       'Importowanie ${songs.length} piosenek...',
       work: (){
         if(replaced.isNotEmpty) allSongsProv.removeAll(replaced);
-        allSongsProv.addAll(songs, confMap);
+        allSongsProv.addAll(songs, hiddenMap);
 
         if(!context.mounted) return;
 
@@ -424,7 +424,7 @@ Future<void> addImportedSongs(
       context,
       text: text,
       buttonText: 'Cofnij',
-      onButtonPressed: () => undoSongImport(context, songs, replacedConfMap),
+      onButtonPressed: () => undoSongImport(context, songs, replacedHiddenMap),
       duration: const Duration(seconds: 10)
   );
 
@@ -459,7 +459,7 @@ void handleExampleSongTap(BuildContext context){
 
   SongRaw song = example.copy(withId: true);
 
-  AllSongsProvider.of(context).addOff(song);
+  WorkshopSongsProvider.of(context).addOff(song);
   openSong(context, song);
 
 }
@@ -480,7 +480,7 @@ SongRaw handleNewSongEmptyTap(BuildContext context){
 
   SongRaw song = SongRaw.empty();
   song.id = 'o!_';
-  AllSongsProvider.of(context).addOff(song);
+  WorkshopSongsProvider.of(context).addOff(song);
   openSong(context, song);
 
   return song;

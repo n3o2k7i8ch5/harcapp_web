@@ -300,7 +300,7 @@ class EmailSongDialogState extends State<EmailSongDialog> {
         withPerformer: BindTitleFileNameProvider.of(context).bindPerformer);
 
     TagsProvider.of(context).set(parsedSong.tags);
-    AllSongsProvider.of(context).addOff(parsedSong);
+    WorkshopSongsProvider.of(context).addOff(parsedSong);
     widget.onSaved?.call();
     openSong(context, parsedSong);
     Navigator.pop(context);

@@ -14,15 +14,15 @@ import 'package:harcapp_core/tag/tags_widget.dart';
 import 'package:harcapp_core/values/dimen.dart';
 
 import 'song_book_search_controller.dart';
-import 'song_book_song.dart';
+import 'published_song.dart';
 
 /// Spis treści śpiewnika — te same widoki co w apce: pole szukania
 /// z opcjami (tagi) i kafelki piosenek.
 class TableOfContentSongBookWidget extends StatefulWidget{
 
   final SongBookSearchController searchController;
-  final SongBookSong? selectedSong;
-  final void Function(SongBookSong song) onSongTap;
+  final PublishedSong? selectedSong;
+  final void Function(PublishedSong song) onSongTap;
 
   const TableOfContentSongBookWidget({
     required this.searchController,
@@ -81,7 +81,7 @@ class _TableOfContentSongBookWidgetState extends State<TableOfContentSongBookWid
 
   @override
   Widget build(BuildContext context) {
-    final List<SongBookSong> songs = searchController.results;
+    final List<PublishedSong> songs = searchController.results;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -103,7 +103,7 @@ class _TableOfContentSongBookWidgetState extends State<TableOfContentSongBookWid
             itemExtent: _itemExtent,
             itemCount: songs.length,
             itemBuilder: (context, index) {
-              final SongBookSong song = songs[index];
+              final PublishedSong song = songs[index];
               final bool selected = song == widget.selectedSong;
               return Padding(
                 padding: const EdgeInsets.only(bottom: _itemSep),
@@ -113,7 +113,7 @@ class _TableOfContentSongBookWidgetState extends State<TableOfContentSongBookWid
                     border: Border.all(color: iconEnab_(context), width: 2),
                     borderRadius: BorderRadius.circular(AppCard.bigRadius),
                   ) : null,
-                  child: SongTile<SongBookSong>(
+                  child: SongTile<PublishedSong>(
                     song,
                     onTap: widget.onSongTap,
                   ),

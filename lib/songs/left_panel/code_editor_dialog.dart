@@ -111,12 +111,12 @@ class CodeEditorDialogState extends State<CodeEditorDialog> {
 
     SongRaw? existing = song;
     if(existing == null){
-      AllSongsProvider.of(context).addOff(parsedSong);
+      WorkshopSongsProvider.of(context).addOff(parsedSong);
       widget.onSaved?.call();
       openSong(context, parsedSong);
     } else {
       existing.set(parsedSong);
-      AllSongsProvider.of(context).set(existing, existing.isConfid);
+      WorkshopSongsProvider.of(context).set(existing, existing.isHidden);
       widget.onSaved?.call();
       openSong(context, existing);
     }

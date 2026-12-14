@@ -114,20 +114,20 @@ class MyAppState extends State<MyApp>{
                     providers: [
 
                       ChangeNotifierProvider(create: (context) =>
-                        AllSongsProvider.restored(widget.storedWorkshop, store: widget.workshopSongStore)
+                        WorkshopSongsProvider.restored(widget.storedWorkshop, store: widget.workshopSongStore)
                           ..followEditor(CurrentItemProvider.of(context))),
 
-                      ChangeNotifierProvider(create: (context) => SearchListProvider(AllSongsProvider.of(context))),
+                      ChangeNotifierProvider(create: (context) => SearchListProvider(WorkshopSongsProvider.of(context))),
 
                       ChangeNotifierProvider(create: (context){
-                        SimilarSongProvider prov = SimilarSongProvider(workspace: AllSongsProvider.of(context));
+                        SimilarSongProvider prov = SimilarSongProvider(workshop: WorkshopSongsProvider.of(context));
                         prov.init();
                         return prov;
                       }),
 
                       ChangeNotifierProvider(create: (context) => BindTitleFileNameProvider()),
 
-                      ChangeNotifierProvider(create: (context) => SongFileNameDupErrProvider(AllSongsProvider.of(context))),
+                      ChangeNotifierProvider(create: (context) => SongFileNameDupErrProvider(WorkshopSongsProvider.of(context))),
 
                       ChangeNotifierProvider(create: (context) => SongPreviewProvider()),
 

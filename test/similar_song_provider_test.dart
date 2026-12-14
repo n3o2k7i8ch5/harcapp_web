@@ -40,28 +40,28 @@ void main(){
   });
 
   /// Provider porównujący z warsztatem złożonym z [songs].
-  SimilarSongProvider withWorkspace(List<SongRaw> songs) =>
-      SimilarSongProvider.withIndex(_app(), workspace: AllSongsProvider(songs));
+  SimilarSongProvider withWorkshop(List<SongRaw> songs) =>
+      SimilarSongProvider.withIndex(_app(), workshop: WorkshopSongsProvider(songs));
 
   group('matchesFor:', (){
 
     test('apka i warsztat w jednej liście, od najsilniejszego, z podpisem skąd', (){
       SongRaw edited = song('o!_probe', 'Morze', _ognisko);
-      SongRaw inWorkspace = song('o!_ognisko_kopia', 'Ognisko (kopia)', _ognisko);
+      SongRaw inWorkshop = song('o!_ognisko_kopia', 'Ognisko (kopia)', _ognisko);
 
-      List<SongMatch<SongRaw>> got = withWorkspace([edited, inWorkspace]).matchesFor(edited);
+      List<SongMatch<SongRaw>> got = withWorkshop([edited, inWorkshop]).matchesFor(edited);
 
       // Tekst rozstrzyga, tytuł tylko opisuje: „Ognisko” z apki i jego kopia
       // z warsztatu mają ten sam tekst, więc wyprzedzają „Morze”, które ma
       // tylko ten sam tytuł.
       expect(got.map((m) => m.song.id), ['o!_ognisko', 'o!_ognisko_kopia', 'o!_morze']);
-      expect(got.map((m) => m.source), [MatchSource.app, MatchSource.workspace, MatchSource.app]);
+      expect(got.map((m) => m.source), [MatchSource.published, MatchSource.workshop, MatchSource.published]);
       expect(got.map((m) => m.level), [MatchLevel.sameSong, MatchLevel.sameSong, MatchLevel.sameTitleDifferentText]);
     });
 
     test('sama siebie w warsztacie nie jest trafieniem', (){
       SongRaw edited = song('o!_nowa', 'Nowa piosenka', 'Tekst bez żadnego wspólnego słowa');
-      expect(withWorkspace([edited]).matchesFor(edited), isEmpty);
+      expect(withWorkshop([edited]).matchesFor(edited), isEmpty);
     });
 
     test('pierwowzór poprawki idzie osobno, nie na listę', (){
@@ -72,7 +72,7 @@ void main(){
           reason: '„Góry” z apki to pierwowzór, a nie podobna piosenka');
       OriginalMatch? original = prov.originalMatchOf(correction);
       expect(original?.match.song.id, 'o!_gory');
-      expect(original?.match.source, MatchSource.app);
+      expect(original?.match.source, MatchSource.published);
       expect(original?.match.similarities.whereType<SameText>(), hasLength(1));
       expect(original?.guessed, isFalse);
     });
@@ -82,9 +82,9 @@ void main(){
       SongRaw correction = song('o!_lokalna_v2', 'Lokalna v2', _morze)
         ..piosenkomatData = const PiosenkomatData(kind: SubmissionKind.correction, correctionTarget: 'o!_lokalna');
 
-      OriginalMatch? original = withWorkspace([orig, correction]).originalMatchOf(correction);
+      OriginalMatch? original = withWorkshop([orig, correction]).originalMatchOf(correction);
       expect(original?.match.song, same(orig));
-      expect(original?.match.source, MatchSource.workspace);
+      expect(original?.match.source, MatchSource.workshop);
     });
 
     test('pierwowzór znaleziony dopiero bez @wykonawca jest oznaczony jako zgadnięty', (){
@@ -136,35 +136,35 @@ void main(){
     test('edycja piosenki w warsztacie unieważnia wynik', (){
       SongRaw edited = song('o!_probe', 'Nic z apki', 'zupełnie własny tekst bez wspólnych słów');
       SongRaw other = song('o!_inna', 'Inna', 'tekst innej piosenki, też własny');
-      AllSongsProvider workspace = AllSongsProvider([edited, other]);
-      SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workspace: workspace);
+      WorkshopSongsProvider workshop = WorkshopSongsProvider([edited, other]);
+      SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workshop: workshop);
       expect(prov.matchesFor(edited), isEmpty);
 
       other.title = 'Nic z apki';
-      workspace.edited(other);
+      workshop.edited(other);
 
-      expect(prov.matchesFor(edited).single.source, MatchSource.workspace);
+      expect(prov.matchesFor(edited).single.source, MatchSource.workshop);
     });
 
     test('dołożenie piosenki do warsztatu unieważnia wynik', (){
       SongRaw edited = song('o!_probe', 'Nic z apki', 'zupełnie własny tekst bez wspólnych słów');
-      AllSongsProvider workspace = AllSongsProvider([edited]);
-      SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workspace: workspace);
+      WorkshopSongsProvider workshop = WorkshopSongsProvider([edited]);
+      SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workshop: workshop);
       expect(prov.matchesFor(edited), isEmpty);
 
-      workspace.addOff(song('o!_inna', 'Nic z apki', 'tekst innej piosenki, też własny'));
+      workshop.addOff(song('o!_inna', 'Nic z apki', 'tekst innej piosenki, też własny'));
 
-      expect(prov.matchesFor(edited).single.source, MatchSource.workspace);
+      expect(prov.matchesFor(edited).single.source, MatchSource.workshop);
     });
 
     test('zdjęcie piosenki z warsztatu unieważnia wynik', (){
       SongRaw edited = song('o!_probe', 'Nic z apki', 'zupełnie własny tekst bez wspólnych słów');
       SongRaw other = song('o!_inna', 'Nic z apki', 'tekst innej piosenki, też własny');
-      AllSongsProvider workspace = AllSongsProvider([edited, other]);
-      SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workspace: workspace);
+      WorkshopSongsProvider workshop = WorkshopSongsProvider([edited, other]);
+      SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workshop: workshop);
       expect(prov.matchesFor(edited), hasLength(1));
 
-      workspace.remove(other);
+      workshop.remove(other);
 
       expect(prov.matchesFor(edited), isEmpty);
     });
@@ -174,27 +174,27 @@ void main(){
       // obiekty odcisków dla piosenek, których nikt nie ruszał.
       SongRaw a = song('o!_a', 'A', 'pierwszy własny tekst');
       SongRaw b = song('o!_b', 'B', 'drugi własny tekst');
-      AllSongsProvider workspace = AllSongsProvider([a, b]);
-      SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workspace: workspace);
+      WorkshopSongsProvider workshop = WorkshopSongsProvider([a, b]);
+      SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workshop: workshop);
 
       prov.matchesFor(a);
-      SongProfile before = prov.workspaceProfileOf(b);
+      SongProfile before = prov.workshopProfileOf(b);
 
       a.title = 'A zmienione';
-      workspace.edited(a);
+      workshop.edited(a);
       prov.matchesFor(a);
 
-      expect(prov.workspaceProfileOf(b), same(before));
-      expect(prov.workspaceProfileOf(a).title, 'A zmienione');
+      expect(prov.workshopProfileOf(b), same(before));
+      expect(prov.workshopProfileOf(a).title, 'A zmienione');
     });
 
     test('zmiana w warsztacie daje znać słuchającym providera podobieństw', (){
-      AllSongsProvider workspace = AllSongsProvider([]);
-      SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workspace: workspace);
+      WorkshopSongsProvider workshop = WorkshopSongsProvider([]);
+      SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workshop: workshop);
       int notified = 0;
       prov.addListener(() => notified++);
 
-      workspace.addOff(song('o!_a', 'A', 'tekst'));
+      workshop.addOff(song('o!_a', 'A', 'tekst'));
 
       expect(notified, 1);
     });
@@ -253,25 +253,25 @@ void main(){
 
   group('cały śpiewnik apki:', (){
 
-    // To, co widać po zaimportowaniu `all_songs` do warsztatu: śpiewnik apki
+    // To, co widać po zaimportowaniu `published_songs` do warsztatu: śpiewnik apki
     // z tego samego loadera, co na stronie, a każda piosenka na liście ma
     // na czerwono „ta sama piosenka, bez różnic” — w apce, nie w warsztacie.
     test('zaimportowany do warsztatu: każda piosenka jest już w apce, bez różnic', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
-      final String file = await rootBundle.loadString('packages/harcapp_core/assets/songs/all_songs.hrcpsng');
+      final String file = await rootBundle.loadString('packages/harcapp_core/assets/songs/published_songs.hrcpsng');
       final repository = DriftSongRepository(db: SongDb(NativeDatabase.memory()), book: PublishedSongsAsset.fromString(file));
       await repository.open();
       SimilarityIndex<SongRaw> app = SimilarityIndex(await readPublishedSongs(repository, slice: const Duration(days: 1)));
       await repository.close();
-      final (official, conf) = importHrcpsng(file);
-      List<SongRaw> imported = [...official, ...conf];
-      SimilarSongProvider all = SimilarSongProvider.withIndex(app, workspace: AllSongsProvider(imported));
+      final (official, hidden) = importHrcpsng(file);
+      List<SongRaw> imported = [...official, ...hidden];
+      SimilarSongProvider all = SimilarSongProvider.withIndex(app, workshop: WorkshopSongsProvider(imported));
 
       expect(app.length, imported.length);
       List<String> notInApp = [
         for(SongRaw song in imported)
           if(all.matchesFor(song).firstOrNull case final best
-              when best?.source != MatchSource.app || best?.song.id != song.id || best?.level != MatchLevel.identical)
+              when best?.source != MatchSource.published || best?.song.id != song.id || best?.level != MatchLevel.identical)
             '${song.id}: ${best?.detail}',
       ];
       expect(notInApp, isEmpty);

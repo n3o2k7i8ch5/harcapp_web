@@ -29,8 +29,8 @@ String similarSongsSummary(List<SongMatch<SongRaw>> matches){
 }
 
 IconData matchSourceIcon(MatchSource source) => switch(source){
-  MatchSource.app => MdiIcons.cellphone,
-  MatchSource.workspace => MdiIcons.laptop,
+  MatchSource.published => MdiIcons.cellphone,
+  MatchSource.workshop => MdiIcons.laptop,
   MatchSource.batch => MdiIcons.emailOutline,
 };
 

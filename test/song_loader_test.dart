@@ -21,9 +21,9 @@ class _CodesRepository implements SongRepository{
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-_CodesRepository _repository({required int official, required int conf}) => _CodesRepository({
+_CodesRepository _repository({required int official, required int hidden}) => _CodesRepository({
   SongPool.official: {for(int i = 0; i < official; i++) 'o!_piosenka_$i': _song('Piosenka $i')},
-  SongPool.conf: {for(int i = 0; i < conf; i++) 'oc!_niejawna_$i': _song('Niejawna $i')},
+  SongPool.hidden: {for(int i = 0; i < hidden; i++) 'oc!_niejawna_$i': _song('Niejawna $i')},
 });
 
 void main(){
@@ -32,7 +32,7 @@ void main(){
   // debug), który widać dopiero w przeglądarce:
   // `flutter test --platform chrome test/song_loader_test.dart`.
   test('wczytuje każdą piosenkę z obu pul, choć oddaje wątek po każdej', () async {
-    final List<SongRaw> songs = await readPublishedSongs(_repository(official: 30, conf: 5), slice: Duration.zero);
+    final List<SongRaw> songs = await readPublishedSongs(_repository(official: 30, hidden: 5), slice: Duration.zero);
 
     expect(songs.length, 35);
     expect(songs[29].id, 'o!_piosenka_29');
@@ -40,7 +40,7 @@ void main(){
   });
 
   test('zepsuta piosenka wypada, reszta zostaje', () async {
-    final repository = _repository(official: 3, conf: 0);
+    final repository = _repository(official: 3, hidden: 0);
     repository.codes[SongPool.official]!['o!_piosenka_1'] = jsonEncode({'parts': []});
 
     final List<SongRaw> songs = await readPublishedSongs(repository);

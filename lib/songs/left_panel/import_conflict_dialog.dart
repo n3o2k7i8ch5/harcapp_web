@@ -53,10 +53,10 @@ enum ImportConflictChoice{
 /// kolizja — to inna piosenka, która pamięta, z czego powstała.
 List<ImportConflict> findImportConflicts(
     List<SongRaw> imported,
-    List<SongRaw> workspace,
+    List<SongRaw> workshop,
 ){
 
-  SongIdIndex<SongRaw> ids = SongIdIndex(workspace);
+  SongIdIndex<SongRaw> ids = SongIdIndex(workshop);
 
   Set<SongRaw> importedSet = Set.identity()..addAll(imported);
   bool fromImport(SongRaw s) => importedSet.contains(s);

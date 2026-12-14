@@ -137,7 +137,7 @@ class SongPreviewWidgetState extends State<SongPreviewWidget>{
   );
 }
 
-class SongBaseSettings extends SongBookSettTempl{
+class SongBaseSettings extends SongBookSettingsTemplate{
 
   // Podgląd nic nie gra — nie ma czego przyklejać.
   @override

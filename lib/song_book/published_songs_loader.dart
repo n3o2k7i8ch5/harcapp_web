@@ -1,22 +1,22 @@
 import 'package:harcapp_web/songs/utils/song_loader.dart';
 
-import 'song_book_song.dart';
+import 'published_song.dart';
 
 /// Oficjalne piosenki śpiewnika apki, w kolejności z pliku. Wczytywane raz,
 /// przy pierwszym wejściu do śpiewnika — nie przy starcie strony.
-class SongBookLoader{
+class PublishedSongsLoader{
 
-  SongBookLoader._();
+  PublishedSongsLoader._();
 
-  static List<SongBookSong>? loaded;
-  static Future<List<SongBookSong>>? _loading;
+  static List<PublishedSong>? loaded;
+  static Future<List<PublishedSong>>? _loading;
 
-  static Future<List<SongBookSong>> load() =>
+  static Future<List<PublishedSong>> load() =>
       _loading ??= _load().then((songs) => loaded = songs);
 
-  static Future<List<SongBookSong>> _load() async => [
+  static Future<List<PublishedSong>> _load() async => [
     for(final raw in await loadPublishedSongs())
-      if(raw.isOfficial) SongBookSong(raw),
+      if(raw.isOfficial) PublishedSong(raw),
   ];
 
 }

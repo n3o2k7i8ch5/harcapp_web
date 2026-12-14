@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:harcapp_core/song_book/song_search.dart';
 
-import 'song_book_song.dart';
+import 'published_song.dart';
 
 /// Stan wyszukiwania w spisie treści: fraza i zaznaczone tagi. Trzyma go
 /// strona, nie sam spis — żeby kliknięcie autora czy tagu w otwartej
@@ -10,14 +10,14 @@ import 'song_book_song.dart';
 /// Zasady trafień i ich kolejność są wspólne z apką ([searchSongs]).
 class SongBookSearchController extends ChangeNotifier{
 
-  final List<SongBookSong> songs;
+  final List<PublishedSong> songs;
   final TextEditingController textController = TextEditingController();
 
   List<String> _checkedTags = [];
   List<String> get checkedTags => List.unmodifiable(_checkedTags);
 
-  late List<SongBookSong> _results = songs;
-  List<SongBookSong> get results => _results;
+  late List<PublishedSong> _results = songs;
+  List<PublishedSong> get results => _results;
 
   SongBookSearchController(this.songs);
 
@@ -60,7 +60,7 @@ class SongBookSearchController extends ChangeNotifier{
       _results = songs;
     else
       _results = [
-        for(final int i in searchSongs<SongBookSong>(
+        for(final int i in searchSongs<PublishedSong>(
           songs,
           phrase,
           entryOf: (song) => song.searchEntry,

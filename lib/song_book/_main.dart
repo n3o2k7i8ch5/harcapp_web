@@ -14,21 +14,21 @@ import 'package:harcapp_web/common/base_scaffold.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 
-import 'song_book_loader.dart';
+import 'published_songs_loader.dart';
 import 'song_book_search_controller.dart';
-import 'song_book_song.dart';
+import 'published_song.dart';
 import 'table_of_content_song_book_widget.dart';
 
 const String pathSongBook = '/song_book';
 const String pathSongBookItem = '/song_book/:song';
 
-String songBookPathOf(SongBookSong song) => '$pathSongBook/${Uri.encodeComponent(song.slug)}';
+String songBookPathOf(PublishedSong song) => '$pathSongBook/${Uri.encodeComponent(song.slug)}';
 
 /// Śpiewnik: spis treści z boku, otwarta piosenka po prawej. Na wąskim
 /// ekranie spis chowa się do szuflady.
 class SongBookPage extends StatefulWidget{
 
-  /// Fragment adresu wybranej piosenki ([SongBookSong.slug]).
+  /// Fragment adresu wybranej piosenki ([PublishedSong.slug]).
   final String? songSlug;
 
   const SongBookPage({this.songSlug, super.key});
@@ -44,12 +44,12 @@ class _SongBookPageState extends State<SongBookPage>{
   static const double songMaxWidth = 800;
 
   late GlobalKey<ScaffoldState> scaffoldKey;
-  late Future<List<SongBookSong>> songsFuture;
+  late Future<List<PublishedSong>> songsFuture;
   SongBookSearchController? searchController;
 
   bool get tocAlwaysVisible => MediaQuery.of(context).size.width > collapseWidth;
 
-  SongBookSong? selectedSong(List<SongBookSong> songs){
+  PublishedSong? selectedSong(List<PublishedSong> songs){
     final String? slug = widget.songSlug;
     if(slug == null) return null;
     for(final song in songs)
@@ -57,7 +57,7 @@ class _SongBookPageState extends State<SongBookPage>{
     return null;
   }
 
-  void openSong(SongBookSong song){
+  void openSong(PublishedSong song){
     scaffoldKey.currentState?.closeDrawer();
     context.go(songBookPathOf(song));
   }
@@ -74,7 +74,7 @@ class _SongBookPageState extends State<SongBookPage>{
   @override
   void initState() {
     scaffoldKey = GlobalKey();
-    songsFuture = SongBookLoader.load();
+    songsFuture = PublishedSongsLoader.load();
 
     // Wąski ekran, nic nie wybrane — od razu spis treści.
     // Szuflada istnieje dopiero po przebudowie z wczytanymi piosenkami.
@@ -97,12 +97,12 @@ class _SongBookPageState extends State<SongBookPage>{
     builder: (context, constraints) {
       final bool tocAlwaysVisible = constraints.maxWidth > collapseWidth;
 
-      return FutureBuilder<List<SongBookSong>>(
+      return FutureBuilder<List<PublishedSong>>(
         future: songsFuture,
-        initialData: SongBookLoader.loaded,
+        initialData: PublishedSongsLoader.loaded,
         builder: (context, snapshot) {
-          final List<SongBookSong>? songs = snapshot.data;
-          final SongBookSong? song = songs == null ? null : selectedSong(songs);
+          final List<PublishedSong>? songs = snapshot.data;
+          final PublishedSong? song = songs == null ? null : selectedSong(songs);
           if(songs != null) searchController ??= SongBookSearchController(songs);
 
           Widget toc() => TableOfContentSongBookWidget(
@@ -173,7 +173,7 @@ class _SongBookPageState extends State<SongBookPage>{
 
 class _SongBookSongWidget extends StatefulWidget{
 
-  final SongBookSong song;
+  final PublishedSong song;
   final void Function(void Function(SongBookSearchController controller) apply) onSearch;
 
   const _SongBookSongWidget(this.song, {required this.onSearch, super.key});
@@ -185,7 +185,7 @@ class _SongBookSongWidget extends StatefulWidget{
 
 class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
 
-  SongBookSong get song => widget.song;
+  PublishedSong get song => widget.song;
 
   late ScrollController scrollController;
 
@@ -222,7 +222,7 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
   }
 
   @override
-  Widget build(BuildContext context) => SongWidgetTemplate<SongBookSong>(
+  Widget build(BuildContext context) => SongWidgetTemplate<PublishedSong>(
     song,
     ShowChordsProvider.of(context).settings,
     scrollController: scrollController,

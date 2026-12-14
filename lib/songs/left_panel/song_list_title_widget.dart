@@ -15,7 +15,7 @@ class SongListTileWidget extends StatelessWidget{
   static const double height = Dimen.iconFootprint;
 
   /// Samo „18”, a przy przeglądzie z odrzuconymi — „11 z 18”.
-  static String _countText(AllSongsProvider prov){
+  static String _countText(WorkshopSongsProvider prov){
     final goingIn = prov.goingInCount;
     if(goingIn == prov.length) return '${prov.length}';
     return '$goingIn z ${prov.length}';
@@ -28,7 +28,7 @@ class SongListTileWidget extends StatelessWidget{
   const SongListTileWidget({this.textAlign = TextAlign.start, this.showDuplicated = true, this.withBackButton = false, Key? key}):super(key: key);
 
   @override
-  Widget build(BuildContext context) => Consumer<AllSongsProvider>(
+  Widget build(BuildContext context) => Consumer<WorkshopSongsProvider>(
       builder: (context, allSongsProv, child) =>
           Row(
             children: [

@@ -61,11 +61,11 @@ class SaveSendWidget extends StatelessWidget{
                     ),
                     onTap: prov.count!=0?null:() async {
 
-                      AllSongsProvider allSongsProv = AllSongsProvider.of(context);
+                      WorkshopSongsProvider allSongsProv = WorkshopSongsProvider.of(context);
 
                       String code = allSongsProv.convertAllToCode();
 
-                      int songCount = AllSongsProvider.of(context).length;
+                      int songCount = WorkshopSongsProvider.of(context).length;
                       if(songCount == 1)
                         AppScaffold.showMessage(context, text: 'Rozpoczęto pobieranie 1 piosenki', duration: Duration(seconds: 5));
                       else
@@ -166,10 +166,10 @@ class HowToSendEmailWidget extends StatelessWidget{
           title: 'Tytuł mejla',
           text: composeSubmissionEmailSubject(
             origin: SubmissionOrigin.web,
-            song: AllSongsProvider.of(context).length == 1
-                ? AllSongsProvider.of(context).songs.single
+            song: WorkshopSongsProvider.of(context).length == 1
+                ? WorkshopSongsProvider.of(context).songs.single
                 : null,
-            songCount: AllSongsProvider.of(context).length,
+            songCount: WorkshopSongsProvider.of(context).length,
           ),
         ),
       ),
@@ -186,7 +186,7 @@ class HowToSendEmailWidget extends StatelessWidget{
           title: 'Treść mejla',
           text: composeSubmissionEmailBody(
             attachmentFileName:
-                suggestedSaveFileName(AllSongsProvider.of(context).songs),
+                suggestedSaveFileName(WorkshopSongsProvider.of(context).songs),
             acceptedRulesVersion:
                 SongContributionRulesAcceptanceManager.acceptedRulesVersion,
             // Strona wysyła całą paczkę jednym mejlem.

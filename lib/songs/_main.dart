@@ -22,7 +22,7 @@ class SongsPage extends StatefulWidget{
 
   final bool openDrawerIfCollapsed;
 
-  /// Klucz pokazanej piosenki ([AllSongsProvider.keyOf]) z adresu strony.
+  /// Klucz pokazanej piosenki ([WorkshopSongsProvider.keyOf]) z adresu strony.
   final String? workshopSongKey;
 
   const SongsPage({this.openDrawerIfCollapsed = true, this.workshopSongKey, super.key});

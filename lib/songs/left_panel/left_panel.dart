@@ -30,7 +30,7 @@ class LeftPanel extends StatelessWidget{
         child: SongListTileWidget(withBackButton: withBackButton),
       ),
 
-      Consumer<AllSongsProvider>(
+      Consumer<WorkshopSongsProvider>(
           builder: (context, allSongProv, child) =>
           allSongProv.length==0?
           Container():

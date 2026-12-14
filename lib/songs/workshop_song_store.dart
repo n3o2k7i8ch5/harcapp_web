@@ -20,7 +20,7 @@ String newWorkshopSongKey() => base64Url
 
 /// Piosenka warsztatu w przeglądarce: ona sama i to, czy jest niejawna.
 /// Zapisywana i czytana po kluczu z [newWorkshopSongKey].
-typedef WorkshopSongEntry = ({SongRaw song, bool isConf});
+typedef WorkshopSongEntry = ({SongRaw song, bool isHidden});
 
 /// Piosenki warsztatu w przeglądarce (IndexedDB): po jednym rekordzie na
 /// piosenkę, pod jej kluczem z [newWorkshopSongKey]. Dzięki temu zmiana
@@ -40,15 +40,15 @@ class WorkshopSongStore{
 
   static const String _paramId = 'id';
   static const String _paramSong = 'song';
-  static const String _paramIsConf = 'isConf';
+  static const String _paramIsHidden = 'isConf';
 
   /// Rekord piosenki. Piosenka jako tekst JSON — tak samo jak w pliku, więc
   /// i czytamy ją tak samo jak import pliku. Przeglądarka nie musi wtedy
   /// niczego tłumaczyć na swoje obiekty i z powrotem.
-  static Map<String, Object> _recordOf(SongRaw song, bool isConf) => {
+  static Map<String, Object> _recordOf(SongRaw song, bool isHidden) => {
       _paramId: song.id,
       _paramSong: jsonEncode(song.toApiJsonMap(withId: false, withPiosenkomatData: true)),
-      _paramIsConf: isConf,
+      _paramIsHidden: isHidden,
   };
 
   /// Piosenka z rekordu — jak w imporcie pliku (`importHrcpsng`): ta sama
@@ -57,7 +57,7 @@ class WorkshopSongStore{
   static WorkshopSongEntry _entryOf(Object record){
     Map map = record as Map;
     SongRaw song = SongRaw.fromApiRespMap(map[_paramId] as String, jsonDecode(map[_paramSong] as String) as Map);
-    return (song: song, isConf: map[_paramIsConf] as bool);
+    return (song: song, isHidden: map[_paramIsHidden] as bool);
   }
 
   /// Cały zapisany warsztat. Rekord, którego nie da się odczytać, pomijamy
@@ -85,7 +85,7 @@ class WorkshopSongStore{
     // zapisu.
     Map<String, Object> records = {
       for(MapEntry<String, WorkshopSongEntry> e in songs.entries)
-        e.key: _recordOf(e.value.song, e.value.isConf)
+        e.key: _recordOf(e.value.song, e.value.isHidden)
     };
     return _write((store) => [for(MapEntry<String, Object> e in records.entries) store.put(e.value, e.key)]);
   }
@@ -157,8 +157,8 @@ class WorkshopSongSaver{
   }
 
   /// Zapis [song] po [delay] od ostatniego wołania dla tego klucza.
-  void saveLater(String key, SongRaw song, bool isConf){
-    _pending[key] = (song: song, isConf: isConf);
+  void saveLater(String key, SongRaw song, bool isHidden){
+    _pending[key] = (song: song, isHidden: isHidden);
     _timers.remove(key)?.cancel();
     _timers[key] = Timer(delay, () => save({key: _pending[key]!}));
   }

@@ -143,8 +143,8 @@ class SongTileState extends State<SongTile>{
 enum _MoreButtonItem implements IconTextEnum {
   editId,
   editCode,
-  makeConfidential,
-  makeNotConfidential,
+  makeHidden,
+  makeNotHidden,
   confirmContribRules,
   delete;
 
@@ -153,8 +153,8 @@ enum _MoreButtonItem implements IconTextEnum {
     switch(this){
       case _MoreButtonItem.editId: return MdiIcons.formTextbox;
       case _MoreButtonItem.editCode: return MdiIcons.codeTags;
-      case _MoreButtonItem.makeConfidential: return MdiIcons.eyeOffOutline;
-      case _MoreButtonItem.makeNotConfidential: return MdiIcons.eyeOutline;
+      case _MoreButtonItem.makeHidden: return MdiIcons.eyeOffOutline;
+      case _MoreButtonItem.makeNotHidden: return MdiIcons.eyeOutline;
       case _MoreButtonItem.confirmContribRules: return MdiIcons.scriptTextKeyOutline;
       case _MoreButtonItem.delete: return MdiIcons.trashCanOutline;
     }
@@ -167,9 +167,9 @@ enum _MoreButtonItem implements IconTextEnum {
         return 'Edytuj identyfikator';
       case _MoreButtonItem.editCode:
         return 'Edytuj kod';
-      case _MoreButtonItem.makeConfidential:
+      case _MoreButtonItem.makeHidden:
         return 'Ukryj';
-      case _MoreButtonItem.makeNotConfidential:
+      case _MoreButtonItem.makeNotHidden:
         return 'Pokaż';
       case _MoreButtonItem.confirmContribRules:
         return 'Potwierdź regulamin';
@@ -186,11 +186,11 @@ class _MoreButton extends StatelessWidget{
 
   const _MoreButton({required this.song});
 
-  void switchConfidential(BuildContext context){
-    if(song.isConfid) song.id = 'o!_' + song.id.substring(4);
+  void switchHidden(BuildContext context){
+    if(song.isHidden) song.id = 'o!_' + song.id.substring(4);
     else song.id = 'oc!_' + song.id.substring(3);
 
-    AllSongsProvider.of(context).set(song, song.isConfid);
+    WorkshopSongsProvider.of(context).set(song, song.isHidden);
   }
 
   void deleteSong(BuildContext context) => showAlertDialog(
@@ -224,9 +224,9 @@ class _MoreButton extends StatelessWidget{
         case _MoreButtonItem.editCode:
           showCodeEditorDialog(context, song);
           break;
-        case _MoreButtonItem.makeConfidential:
-        case _MoreButtonItem.makeNotConfidential:
-          switchConfidential(context);
+        case _MoreButtonItem.makeHidden:
+        case _MoreButtonItem.makeNotHidden:
+          switchHidden(context);
           break;
         case _MoreButtonItem.confirmContribRules:
           showContribRulesDialog(context, song);
@@ -239,7 +239,7 @@ class _MoreButton extends StatelessWidget{
     items: [
       _MoreButtonItem.editId,
       _MoreButtonItem.editCode,
-      song.isConfid?_MoreButtonItem.makeNotConfidential:_MoreButtonItem.makeConfidential,
+      song.isHidden?_MoreButtonItem.makeNotHidden:_MoreButtonItem.makeHidden,
       _MoreButtonItem.confirmContribRules,
       _MoreButtonItem.delete,
     ],

@@ -9,7 +9,7 @@ import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
 import 'package:harcapp_web/songs/providers.dart';
 
 // Wybraną piosenkę warsztatu trzyma adres strony (`/song/<klucz>`, klucz
-// z [AllSongsProvider.keyOf]) — i tylko on. Kto chce pokazać piosenkę,
+// z [WorkshopSongsProvider.keyOf]) — i tylko on. Kto chce pokazać piosenkę,
 // zmienia adres ([openSong], [replaceShownSong]); warsztat pokazuje to, co
 // w nim jest ([SongFromAddress]). Dzięki temu wybór przetrwa odświeżenie,
 // a „wstecz” w przeglądarce wraca do poprzedniej piosenki.
@@ -67,7 +67,7 @@ void openSong(BuildContext context, SongRaw song){
 /// jej refrenu, gdy [verseNumber] to `null` — jako krok w historii.
 void openSongPartEditor(BuildContext context, SongRaw song, {int? verseNumber}) => openRoutedDialog(
   context,
-  songPartEditorLocation(AllSongsProvider.of(context).keyOf(song)!, verseNumber: verseNumber),
+  songPartEditorLocation(WorkshopSongsProvider.of(context).keyOf(song)!, verseNumber: verseNumber),
 );
 
 /// Pokazuje [song] (albo żadną) w miejscu obecnego kroku historii — gdy
@@ -82,14 +82,14 @@ void replaceShownSong(BuildContext context, SongRaw? song){
 /// Piosenka, którą pokazuje adres, albo `null`.
 SongRaw? shownSong(BuildContext context){
   String? key = GoRouter.of(context).state.pathParameters[workshopSongKeyParam];
-  return key == null ? null : AllSongsProvider.of(context).songByKey(key);
+  return key == null ? null : WorkshopSongsProvider.of(context).songByKey(key);
 }
 
 /// Zmienia skład warsztatu ([change]). Gdy zniknęła z niego pokazana
 /// piosenka, w jej miejscu w historii pokazuje tę, która zajęła jej pozycję
 /// na liście (albo ostatnią; albo żadną, gdy lista jest pusta).
-void changeWorkshopSongs(BuildContext context, void Function(AllSongsProvider workshop) change){
-  AllSongsProvider workshop = AllSongsProvider.of(context);
+void changeWorkshopSongs(BuildContext context, void Function(WorkshopSongsProvider workshop) change){
+  WorkshopSongsProvider workshop = WorkshopSongsProvider.of(context);
   SongRaw? shown = shownSong(context);
   int index = shown == null ? -1 : workshop.songs.indexOf(shown);
 
@@ -101,7 +101,7 @@ void changeWorkshopSongs(BuildContext context, void Function(AllSongsProvider wo
 }
 
 String _locationOf(BuildContext context, SongRaw song) =>
-    songLocation(AllSongsProvider.of(context).keyOf(song)!);
+    songLocation(WorkshopSongsProvider.of(context).keyOf(song)!);
 
 /// Pokazuje [song] w edytorze: robi to [SongFromAddress], gdy adres wskazuje
 /// na piosenkę, i [openSong], gdy już wskazywał.
@@ -155,7 +155,7 @@ class _SongFromAddressState extends State<SongFromAddress>{
     if(!mounted) return;
 
     String? key = widget.workshopSongKey;
-    SongRaw? song = key == null ? null : AllSongsProvider.of(context).songByKey(key);
+    SongRaw? song = key == null ? null : WorkshopSongsProvider.of(context).songByKey(key);
     if(song != null){
       _showInEditor(context, song);
       return;

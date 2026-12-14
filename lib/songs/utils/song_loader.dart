@@ -15,7 +15,7 @@ const Duration loadSlice = Duration(milliseconds: 12);
 Future<List<SongRaw>> readPublishedSongs(SongRepository repository, {Duration slice = loadSlice}) async {
   final List<SongRaw> songs = [];
   final Stopwatch sw = Stopwatch()..start();
-  for(final SongPool pool in const [SongPool.official, SongPool.conf]){
+  for(final SongPool pool in const [SongPool.official, SongPool.hidden]){
     final Map<String, String> codes = await repository.allCodes(pool);
     // Płaska pętla z klamrami: DDC (web w trybie debug) kończy `for-in` bez
     // klamer z `await` w środku po pierwszym obrocie.
