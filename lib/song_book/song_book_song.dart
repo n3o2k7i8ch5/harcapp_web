@@ -76,8 +76,6 @@ class SongBookSong extends SongCore{
   @override
   String? get youtubeVideoId => raw.youtubeVideoId;
   @override
-  bool get isOwn => false;
-  @override
   List<String> get tags => raw.tags;
   @override
   SongRate? get rate => null;
