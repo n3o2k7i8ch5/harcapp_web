@@ -1,8 +1,6 @@
-import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/import_hrcpsng.dart';
-import 'package:harcapp_core/song_book/repository/drift_song_repository.dart';
 import 'package:harcapp_core/song_book/piosenkomat/piosenkomat_data.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
@@ -259,10 +257,7 @@ void main(){
     test('zaimportowany do warsztatu: każda piosenka jest już w apce, bez różnic', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       final String file = await rootBundle.loadString('packages/harcapp_core/assets/songs/published_songs.hrcpsng');
-      final repository = DriftSongRepository(db: SongDb(NativeDatabase.memory()), book: PublishedSongsAsset.fromString(file));
-      await repository.open();
-      SimilarityIndex<SongRaw> app = SimilarityIndex(await readPublishedSongs(repository, slice: const Duration(days: 1)));
-      await repository.close();
+      SimilarityIndex<SongRaw> app = SimilarityIndex(await readPublishedSongs(file, slice: const Duration(days: 1)));
       final (official, hidden) = importHrcpsng(file);
       List<SongRaw> imported = [...official, ...hidden];
       SimilarSongProvider all = SimilarSongProvider.withIndex(app, workshop: WorkshopSongsProvider(imported));

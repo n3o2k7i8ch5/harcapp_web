@@ -346,7 +346,7 @@ packages:
     source: hosted
     version: "2.2.2"
   drift:
-    dependency: "direct dev"
+    dependency: transitive
     description:
       name: drift
       sha256: "3b39fd2295fde089c0f7d7d5798ff53b75eea8155c808d9b37a345a1c0123f8d"
