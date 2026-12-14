@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:harcapp_core/song_book/import_hrcpsng.dart';
+import 'package:harcapp_core/song_book/repository/drift_song_repository.dart';
+import 'package:harcapp_core/song_book/repository/published_song_db_native.dart';
 import 'package:harcapp_core/song_book/piosenkomat/piosenkomat_data.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
@@ -256,10 +259,17 @@ void main(){
     // na czerwono „ta sama piosenka, bez różnic” — w apce, nie w warsztacie.
     test('zaimportowany do warsztatu: każda piosenka jest już w apce, bez różnic', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
-      final String file = await rootBundle.loadString('packages/harcapp_core/assets/songs/published_songs.hrcpsng');
-      SimilarityIndex<SongRaw> app = SimilarityIndex(await readPublishedSongs(file, slice: const Duration(days: 1)));
-      final (official, hidden) = importHrcpsng(file);
-      List<SongRaw> imported = [...official, ...hidden];
+      final ByteData bytes = await rootBundle.load('packages/harcapp_core/assets/songs/published_songs.db');
+      final Directory dir = Directory.systemTemp.createTempSync('similar_song_provider_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final asset = PublishedSongsAsset.fromBytes(bytes.buffer.asUint8List(), version: 'test');
+      final repository = DriftSongRepository(openBook: () => openPublishedSongDb(asset, path: '${dir.path}/songs.db'));
+      await repository.open();
+      SimilarityIndex<SongRaw> app = SimilarityIndex(await readPublishedSongs(repository, slice: const Duration(days: 1)));
+      // Ten sam śpiewnik drugi raz — jak po imporcie do warsztatu: inne
+      // obiekty, ta sama treść.
+      List<SongRaw> imported = await readPublishedSongs(repository, slice: const Duration(days: 1));
+      await repository.close();
       SimilarSongProvider all = SimilarSongProvider.withIndex(app, workshop: WorkshopSongsProvider(imported));
 
       expect(app.length, imported.length);
