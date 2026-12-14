@@ -23,8 +23,8 @@ class SongBookLoader{
 
     final List<SongBookSong> songs = [];
     final Stopwatch sw = Stopwatch()..start();
-    for(final SongSummary summary in repository.summaries(SongPool.official)){
-      final SongRaw? raw = await songRawOf(repository, summary.id);
+    for(final SongHeader header in repository.headers(SongPool.official)){
+      final SongRaw? raw = await songRawOf(repository, header.id);
       if(raw != null) songs.add(SongBookSong(raw));
       if(sw.elapsed >= slice){
         await Future<void>.delayed(Duration.zero);

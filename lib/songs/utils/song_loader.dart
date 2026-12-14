@@ -101,17 +101,17 @@ Future<SongIndex<SongRaw>> _appSongIndexOf(_AppSongBook book, {Duration slice = 
 
 /// Indeks do porównań z piosenek [repository] (oficjalnych i niejawnych).
 Future<SongIndex<SongRaw>> appSongIndexOf(SongRepository repository, {Duration slice = const Duration(milliseconds: 12)}) async {
-  final List<SongSummary> summaries = [
-    ...repository.summaries(SongPool.official),
-    ...repository.summaries(SongPool.conf),
+  final List<SongHeader> headers = [
+    ...repository.headers(SongPool.official),
+    ...repository.headers(SongPool.conf),
   ];
 
   List<SongRaw> songs = [];
   Stopwatch sw = Stopwatch()..start();
   // Płaska pętla z klamrami: DDC (web w trybie debug) kończy `for-in` bez
   // klamer z `await` w środku po pierwszym obrocie.
-  for(final SongSummary summary in summaries){
-    final SongRaw? song = await songRawOf(repository, summary.id);
+  for(final SongHeader header in headers){
+    final SongRaw? song = await songRawOf(repository, header.id);
     if(song != null) songs.add(song);
     if(sw.elapsed >= slice){
       await Future<void>.delayed(Duration.zero);
