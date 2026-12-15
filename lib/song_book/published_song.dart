@@ -1,12 +1,9 @@
 import 'package:harcapp_core/comm_classes/sha_pref.dart';
 import 'package:harcapp_core/comm_widgets/chord_shifter.dart';
-import 'package:harcapp_core/song_book/song_content.dart';
-import 'package:harcapp_core/song_book/song_header.dart';
-import 'package:harcapp_core/song_book/song_pool.dart';
+import 'package:harcapp_core/song_book/parse_song.dart';
 import 'package:harcapp_core/song_book/song_rate.dart';
 import 'package:harcapp_core/song_book/song_reading.dart';
 import 'package:harcapp_core/song_book/song_search.dart';
-import 'package:harcapp_core/song_book/song_text.dart';
 
 String _shaPrefChordShift(String songId) => 'SHA_PREF_SONG_BOOK_CHORD_SHIFT_$songId';
 
@@ -25,23 +22,14 @@ class PublishedSong implements SongReaderState{
 
   /// Piosenka z mapy (jak w `.hrcpsng`). Rzuca, gdy to nie piosenka.
   factory PublishedSong.fromSongMap(String id, Map map){
-    final SongContent content = SongContent.fromSongMap(map);
-    return PublishedSong(
-      SongHeader.fromSongMap(id, SongPool.ofId(id), map, hasChords: content.hasChords),
-      content,
-      SongSearchFields.fromSongMap(map, text: SongText(
-        parts: content.parts,
-        text: content.text,
-        chords: content.chords,
-        hasChords: content.hasChords,
-      )),
-    );
+    final (:header, :content) = parseSong(id, SongPool.ofId(id), map);
+    return PublishedSong(header, content, SongSearchFields.of(header, content));
   }
 
   String get id => header.id;
 
-  /// Fragment adresu: id bez przedrostka `o!_`.
-  String get slug => id.startsWith('o!_') ? id.substring(3) : id;
+  /// Fragment adresu: id bez przedrostka oficjalnej piosenki.
+  String get slug => SongPool.official.withoutIdPrefix(id);
 
   /// Piosenka do pokazania; transpozycję czyta na bieżąco z tej piosenki.
   late final SongReading reading = SongReading(header, content, this);
