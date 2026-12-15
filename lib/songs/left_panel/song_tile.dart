@@ -12,6 +12,7 @@ import 'package:harcapp_core/song_book/similarity/similarity_widgets.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/piosenkomat_pills.dart';
+import 'package:harcapp_core/song_book/song_pool.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:provider/provider.dart';
@@ -187,8 +188,8 @@ class _MoreButton extends StatelessWidget{
   const _MoreButton({required this.song});
 
   void switchHidden(BuildContext context){
-    if(song.isHidden) song.id = 'o!_' + song.id.substring(4);
-    else song.id = 'oc!_' + song.id.substring(3);
+    final SongPool to = song.isHidden? SongPool.official: SongPool.hidden;
+    song.id = to.idPrefix + song.pool.withoutIdPrefix(song.id);
 
     WorkshopSongsProvider.of(context).set(song, song.isHidden);
   }

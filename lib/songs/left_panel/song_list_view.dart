@@ -14,6 +14,7 @@ import 'package:harcapp_core/comm_widgets/search_field.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_pool.dart';
 import 'package:harcapp_core/comm_widgets/simple_button.dart';
 import 'package:harcapp_web/songs/left_panel/song_tile.dart';
 import 'package:harcapp_web/consts.dart';
@@ -479,7 +480,7 @@ void handleNewSongFromEmail(BuildContext context) => openBaseDialog(
 SongRaw handleNewSongEmptyTap(BuildContext context){
 
   SongRaw song = SongRaw.empty();
-  song.id = 'o!_';
+  song.id = SongPool.official.idPrefix;
   WorkshopSongsProvider.of(context).addOff(song);
   openSong(context, song);
 
