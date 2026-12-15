@@ -113,9 +113,9 @@ class _TableOfContentSongBookWidgetState extends State<TableOfContentSongBookWid
                     border: Border.all(color: iconEnab_(context), width: 2),
                     borderRadius: BorderRadius.circular(AppCard.bigRadius),
                   ) : null,
-                  child: SongTile<PublishedSong>(
-                    song,
-                    onTap: widget.onSongTap,
+                  child: SongTile(
+                    song.header,
+                    onTap: () => widget.onSongTap(song),
                   ),
                 ),
               );

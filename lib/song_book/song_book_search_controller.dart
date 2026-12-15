@@ -64,7 +64,7 @@ class SongBookSearchController extends ChangeNotifier{
           songs,
           phrase,
           entryOf: (song) => song.searchEntry,
-          filter: _checkedTags.isEmpty ? null : (song) => songHasTags(song, _checkedTags),
+          filter: _checkedTags.isEmpty ? null : (song) => songHasTags(song.header, _checkedTags),
         )!) songs[i],
       ];
     notifyListeners();

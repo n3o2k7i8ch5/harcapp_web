@@ -1,6 +1,7 @@
 import 'package:harcapp_core/comm_classes/sha_pref.dart';
 import 'package:harcapp_core/comm_widgets/chord_shifter.dart';
 import 'package:harcapp_core/song_book/song_core.dart';
+import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_core/song_book/song_origin.dart';
 import 'package:harcapp_core/song_book/song_search.dart';
@@ -25,6 +26,10 @@ class PublishedSong extends SongCore{
 
   /// Pola do szukania, liczone raz na całe życie strony.
   late final SongSearchEntry searchEntry = SongSearchEntry.withText(this);
+
+  /// Nagłówek z [raw] — liczony raz, piosenka się nie zmienia.
+  @override
+  late final SongHeader header = raw.header;
 
   PublishedSong(this.raw):
         text = raw.text,

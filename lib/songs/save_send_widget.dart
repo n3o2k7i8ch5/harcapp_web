@@ -166,8 +166,8 @@ class HowToSendEmailWidget extends StatelessWidget{
           title: 'Tytuł mejla',
           text: composeSubmissionEmailSubject(
             origin: SubmissionOrigin.web,
-            song: WorkshopSongsProvider.of(context).length == 1
-                ? WorkshopSongsProvider.of(context).songs.single
+            title: WorkshopSongsProvider.of(context).length == 1
+                ? WorkshopSongsProvider.of(context).songs.single.title
                 : null,
             songCount: WorkshopSongsProvider.of(context).length,
           ),
