@@ -31,7 +31,7 @@ SongRaw? songFromCode(String code, {String? editedId, required bool withPerforme
 
   // Sama piosenka, bez poziomu z id.
   try{
-    return SongRaw.fromApiRespMap(editedId ?? SongCore.officialIdFromTitle(map['title']), map);
+    return SongRaw.fromApiRespMap(editedId ?? officialIdFromTitle(map['title']), map);
   } catch(_){
     return null;
   }
