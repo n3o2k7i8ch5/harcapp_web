@@ -124,8 +124,8 @@ class _SongComparePreviewState extends State<SongComparePreview>{
           Divider(height: 1, color: hint.withValues(alpha: 0.12)),
 
           Expanded(
-            child: SongWidgetTemplate<SongRaw>(
-              widget.song,
+            child: SongWidgetTemplate(
+              widget.song.reading,
               settings,
               scrollController: scrollController,
               playbackBar: PlaybackBarMode.preview,

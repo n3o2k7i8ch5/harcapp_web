@@ -9,7 +9,6 @@ import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/song_book/playback/autoplay_mode.dart';
 import 'package:harcapp_core/song_book/settings.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_core/song_book/playback/widgets/song_playback_bar.dart';
 import 'package:harcapp_core/song_book/widgets/song_widget_template.dart';
 import 'package:harcapp_web/songs/providers.dart';
@@ -119,8 +118,8 @@ class SongPreviewWidgetState extends State<SongPreviewWidget>{
                 SelectableText(
                     _songCodeEncoder.convert(currItemProv.song.toApiJsonMap(withPiosenkomatData: true))
                 ):
-                SongWidgetTemplate<SongRaw>(
-                  currItemProv.song,
+                SongWidgetTemplate(
+                  currItemProv.song.reading,
                   settings,
                   cacheSizes: false,
                   scrollController: scrollController,

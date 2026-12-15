@@ -1,7 +1,9 @@
 import 'package:harcapp_core/comm_classes/sha_pref.dart';
 import 'package:harcapp_core/comm_widgets/chord_shifter.dart';
 import 'package:harcapp_core/song_book/song_core.dart';
+import 'package:harcapp_core/song_book/song_content.dart';
 import 'package:harcapp_core/song_book/song_header.dart';
+import 'package:harcapp_core/song_book/song_reading.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_core/song_book/song_origin.dart';
 import 'package:harcapp_core/song_book/song_search.dart';
@@ -14,7 +16,7 @@ String _shaPrefChordShift(String songId) => 'SHA_PREF_SONG_BOOK_CHORD_SHIFT_$son
 ///
 /// Tekst i chwyty bazowe liczone raz — [SongRaw] składa je z części przy
 /// każdym odczycie, a szablon piosenki czyta je wielokrotnie.
-class PublishedSong extends SongCore{
+class PublishedSong extends SongCore implements SongReaderState{
 
   final SongRaw raw;
 
@@ -30,6 +32,10 @@ class PublishedSong extends SongCore{
   /// Nagłówek z [raw] — liczony raz, piosenka się nie zmienia.
   @override
   late final SongHeader header = raw.header;
+  late final SongContent content = raw.content;
+
+  /// Piosenka do pokazania; transpozycję czyta na bieżąco z tej piosenki.
+  late final SongReading reading = SongReading(header, content, this);
 
   PublishedSong(this.raw):
         text = raw.text,
@@ -39,6 +45,7 @@ class PublishedSong extends SongCore{
   /// Fragment adresu: id bez przedrostka `o!_`.
   String get slug => id.startsWith('o!_') ? id.substring(3) : id;
 
+  @override
   int get chordShift => ShaPref.getInt(_shaPrefChordShift(id), 0);
   set chordShift(int value){
     value %= 12;
