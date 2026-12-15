@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/comm_classes/sha_pref.dart';
 import 'package:harcapp_core/comm_classes/text_utils.dart';
@@ -20,6 +22,14 @@ Map _song(String title, {
   'parts': [{'text': text, 'chords': chords, 'shift': false}],
 };
 
+/// Szukanie bazy śpiewnika w pamięci — te same reguły
+/// ([SongSearchFields.match]; zgodność z bazą pilnuje test w `harcapp_core`).
+Map<String, SongSearchMatch> _search(List<PublishedSong> songs, String phrase) => {
+  for(final song in songs)
+    if(SongSearchFields.of(song.header, song.content).match(searchableString(phrase)) case final match?)
+      song.id: match,
+};
+
 void main(){
 
   setUp(() => ShaPref.setCustomMethodsWithMap({})); // Transpozycja w ShaPref.
@@ -37,7 +47,7 @@ void main(){
       'parts': [{'text': 'Płonie ognisko\ni szumią knieje', 'chords': 'a C\nG a', 'shift': false}],
     });
 
-    test('nagłówek, treść i pola do szukania z mapy', (){
+    test('nagłówek i treść z mapy', (){
       expect(song.id, 'o!_ognisko');
       expect(song.slug, 'ognisko');
       expect(song.header.pool, SongPool.official);
@@ -52,10 +62,6 @@ void main(){
       expect(song.content.authors, ['Autor']);
       expect(song.content.composers, ['Kompozytor']);
       expect(song.content.hidTitles, ['Ognisko w lesie']);
-
-      expect(song.searchFields.match(searchableString('Ognisko w')), SongSearchMatch.titleStart);
-      expect(song.searchFields.match(searchableString('kompozytor')), SongSearchMatch.meta);
-      expect(song.searchFields.match(searchableString('szumią knieje')), SongSearchMatch.text);
     });
 
     test('bez oceny; chwyty przesunięte o zapamiętaną transpozycję', (){
@@ -87,7 +93,7 @@ void main(){
         PublishedSong.fromSongMap('o!_e', _song('Inna', hidTitles: ['Ognisko nocą'], tags: ['ognisko'])),
         PublishedSong.fromSongMap('o!_f', _song('Cisza')),
       ];
-      controller = SongBookSearchController(songs);
+      controller = SongBookSearchController(songs, search: (phrase) async => _search(songs, phrase));
       addTearDown(controller.dispose);
     });
 
@@ -95,20 +101,33 @@ void main(){
       expect(results(), ['o!_a', 'o!_b', 'o!_c', 'o!_d', 'o!_e', 'o!_f']);
     });
 
-    test('najpierw początek tytułu, potem tytuł, autorzy, słowa; w grupie — kolejność śpiewnika', (){
-      controller.setPhrase('ognisk');
+    test('najpierw początek tytułu, potem tytuł, autorzy, słowa; w grupie — kolejność śpiewnika', () async {
+      await controller.setPhrase('ognisk');
       expect(results(), ['o!_c', 'o!_e', 'o!_a', 'o!_d', 'o!_b']);
     });
 
-    test('tagi zawężają wyniki frazy', (){
-      controller.setPhrase('ognisk');
-      controller.toggleTag('ognisko');
+    test('tagi zawężają wyniki frazy', () async {
+      await controller.setPhrase('ognisk');
+      await controller.toggleTag('ognisko');
       expect(results(), ['o!_e', 'o!_a', 'o!_b']);
     });
 
-    test('sam tag — w kolejności śpiewnika', (){
-      controller.showTag('ognisko');
+    test('sam tag — w kolejności śpiewnika', () async {
+      await controller.showTag('ognisko');
       expect(results(), ['o!_a', 'o!_b', 'o!_e']);
+    });
+
+    test('wynik starszego szukania, które skończyło się później, przepada', () async {
+      final Completer<Map<String, SongSearchMatch>> slow = Completer();
+      final controller = SongBookSearchController(songs,
+          search: (phrase) => phrase == 'cisza'? slow.future: Future.value(_search(songs, phrase)));
+      addTearDown(controller.dispose);
+
+      final Future<void> first = controller.setPhrase('cisza');
+      await controller.setPhrase('ballada');
+      slow.complete(_search(songs, 'cisza'));
+      await first;
+      expect([for(final song in controller.results) song.id], ['o!_d']);
     });
 
   });

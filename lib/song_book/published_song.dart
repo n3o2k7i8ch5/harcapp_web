@@ -3,27 +3,25 @@ import 'package:harcapp_core/comm_widgets/chord_shifter.dart';
 import 'package:harcapp_core/song_book/parse_song.dart';
 import 'package:harcapp_core/song_book/song_rate.dart';
 import 'package:harcapp_core/song_book/song_reading.dart';
-import 'package:harcapp_core/song_book/song_search.dart';
 
 String _shaPrefChordShift(String songId) => 'SHA_PREF_SONG_BOOK_CHORD_SHIFT_$songId';
 
 /// Piosenka śpiewnika na stronie: tylko do czytania, za to z transpozycją
 /// chwytów, zapamiętywaną w przeglądarce osobno dla każdej piosenki.
 ///
-/// Strona trzyma cały śpiewnik u siebie, więc nagłówek, treść i pola do
-/// szukania liczone są raz, przy wczytaniu.
+/// Strona trzyma cały śpiewnik u siebie, więc nagłówek i treść liczone są
+/// raz, przy wczytaniu. Szuka baza śpiewnika (`PublishedSongsLoader.search`).
 class PublishedSong implements SongReaderState{
 
   final SongHeader header;
   final SongContent content;
-  final SongSearchFields searchFields;
 
-  PublishedSong(this.header, this.content, this.searchFields);
+  PublishedSong(this.header, this.content);
 
   /// Piosenka z mapy (jak w `.hrcpsng`). Rzuca, gdy to nie piosenka.
   factory PublishedSong.fromSongMap(String id, Map map){
     final (:header, :content) = parseSong(id, SongPool.ofId(id), map);
-    return PublishedSong(header, content, SongSearchFields.of(header, content));
+    return PublishedSong(header, content);
   }
 
   String get id => header.id;

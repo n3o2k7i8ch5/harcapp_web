@@ -103,7 +103,7 @@ class _SongBookPageState extends State<SongBookPage>{
         builder: (context, snapshot) {
           final List<PublishedSong>? songs = snapshot.data;
           final PublishedSong? song = songs == null ? null : selectedSong(songs);
-          if(songs != null) searchController ??= SongBookSearchController(songs);
+          if(songs != null) searchController ??= SongBookSearchController(songs, search: PublishedSongsLoader.search);
 
           Widget toc() => TableOfContentSongBookWidget(
             searchController: searchController!,

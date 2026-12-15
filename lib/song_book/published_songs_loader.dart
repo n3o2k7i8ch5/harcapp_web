@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart';
+import 'package:harcapp_core/song_book/repository/song_repository.dart';
+import 'package:harcapp_core/song_book/song_pool.dart';
+import 'package:harcapp_core/song_book/song_search.dart';
 import 'package:harcapp_web/songs/utils/song_loader.dart';
 
 import 'published_song.dart';
@@ -12,38 +14,20 @@ class PublishedSongsLoader{
   static List<PublishedSong>? loaded;
   static Future<List<PublishedSong>>? _loading;
 
-  static Future<List<PublishedSong>> load() =>
-      _loading ??= _load().then((songs) => loaded = songs);
-
   // Z map piosenek, nie z [SongRaw] — piosenka ma wyglądać jak w apce, bez
   // poprawek, które edytor nanosi przy zapisie.
-  // Porcjami, jak [readPublishedSongs] — treść i pola do szukania ~3 tys.
-  // piosenek naraz zamroziłyby stronę.
-  static Future<List<PublishedSong>> _load() async {
-    final List<PublishedSong> songs = [];
-    final Stopwatch sw = Stopwatch()..start();
-    // Płaska pętla z klamrami: DDC (web w trybie debug) kończy `for-in` bez
-    // klamer z `await` w środku po pierwszym obrocie.
-    for(final (:map, :raw) in await loadPublishedSongs()){
-      if(raw.isOfficial){
-        final PublishedSong? song = _songOf(raw.id, map);
-        if(song != null) songs.add(song);
-      }
-      if(sw.elapsed >= loadSlice){
-        await Future<void>.delayed(Duration.zero);
-        sw.reset();
-      }
-    }
-    return songs;
-  }
+  static Future<List<PublishedSong>> load() => _loading ??= () async {
+    final List<PublishedSong> songs = await readPublishedSongs(
+      await publishedSongRepository(),
+      const [SongPool.official],
+      PublishedSong.fromSongMap,
+    );
+    return loaded = songs;
+  }();
 
-  static PublishedSong? _songOf(String id, Map map){
-    try {
-      return PublishedSong.fromSongMap(id, map);
-    } on Object catch(e, s){
-      debugPrint('Pominięto piosenkę $id: $e\n$s');
-      return null;
-    }
-  }
+  /// Oficjalne piosenki pasujące do [phrase] — szuka baza śpiewnika, jak
+  /// w apce ([SongRepository.search]).
+  static Future<Map<String, SongSearchMatch>> search(String phrase) async =>
+      (await publishedSongRepository()).search(phrase, pools: const {SongPool.official});
 
 }

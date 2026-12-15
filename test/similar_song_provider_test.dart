@@ -10,6 +10,7 @@ import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:harcapp_core/song_book/song_origin.dart';
+import 'package:harcapp_core/song_book/song_pool.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/similar_song_viewer.dart';
 import 'package:harcapp_web/songs/utils/song_loader.dart';
@@ -268,10 +269,11 @@ void main(){
         published: DriftPublishedSongsStore.fromAsset(asset, path: '${dir.path}/songs.db'),
       );
       await repository.open();
-      SimilarityIndex<SongRaw> app = SimilarityIndex([for(final song in await readPublishedSongs(repository, slice: const Duration(days: 1))) song.raw]);
+      const pools = [SongPool.official, SongPool.hidden];
+      SimilarityIndex<SongRaw> app = SimilarityIndex(await readPublishedSongs(repository, pools, SongRaw.fromApiRespMap, slice: const Duration(days: 1)));
       // Ten sam śpiewnik drugi raz — jak po imporcie do warsztatu: inne
       // obiekty, ta sama treść.
-      List<SongRaw> imported = [for(final song in await readPublishedSongs(repository, slice: const Duration(days: 1))) song.raw];
+      List<SongRaw> imported = await readPublishedSongs(repository, pools, SongRaw.fromApiRespMap, slice: const Duration(days: 1));
       await repository.close();
       SimilarSongProvider all = SimilarSongProvider.withIndex(app, workshop: WorkshopSongsProvider(imported));
 
