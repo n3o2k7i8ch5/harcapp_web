@@ -235,7 +235,7 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
     onTagTap: (tag) => widget.onSearch((c) => c.showTag(tag)),
 
     onCopyTap: () async {
-      await Clipboard.setData(ClipboardData(text: '${song.title}\n\n${song.text}'));
+      await Clipboard.setData(ClipboardData(text: '${song.header.title}\n\n${song.content.text}'));
       if(!context.mounted) return;
       BaseScaffold.showMessage(context, 'Skopiowano tekst piosenki');
     },

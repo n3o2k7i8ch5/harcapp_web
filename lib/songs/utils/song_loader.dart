@@ -12,18 +12,22 @@ import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 /// `compute` nie ma osobnego wątku, więc długie wczytywanie idzie kawałkami.
 const Duration loadSlice = Duration(milliseconds: 12);
 
+/// Piosenka śpiewnika apki: mapa z pliku (jak w `.hrcpsng`) — dla
+/// czytelników — i [SongRaw] z niej — dla porównań w warsztacie.
+typedef PublishedSongData = ({Map map, SongRaw raw});
+
 /// Piosenki śpiewnika apki z [repository]: oficjalne i niejawne, w kolejności
 /// śpiewnika, zdekodowane raz — dla czytelników i dla porównań w warsztacie.
 /// Zepsuta pojedyncza piosenka wypada, reszta zostaje.
-Future<List<SongRaw>> readPublishedSongs(SongRepository repository, {Duration slice = loadSlice}) async {
-  final List<SongRaw> songs = [];
+Future<List<PublishedSongData>> readPublishedSongs(SongRepository repository, {Duration slice = loadSlice}) async {
+  final List<PublishedSongData> songs = [];
   final Stopwatch sw = Stopwatch()..start();
   for(final SongPool pool in const [SongPool.official, SongPool.hidden]){
     final Map<String, String> codes = await repository.allCodes(pool);
     // Płaska pętla z klamrami: DDC (web w trybie debug) kończy `for-in` bez
     // klamer z `await` w środku po pierwszym obrocie.
     for(final MapEntry(key: id, value: code) in codes.entries){
-      final SongRaw? song = _songRawOf(id, code);
+      final PublishedSongData? song = _songDataOf(id, code);
       if(song != null) songs.add(song);
       if(sw.elapsed >= slice){
         await Future<void>.delayed(Duration.zero);
@@ -34,21 +38,22 @@ Future<List<SongRaw>> readPublishedSongs(SongRepository repository, {Duration sl
   return songs;
 }
 
-SongRaw? _songRawOf(String id, String code){
+PublishedSongData? _songDataOf(String id, String code){
   try {
-    return SongRaw.fromApiRespMap(id, jsonDecode(code));
+    final Map map = jsonDecode(code);
+    return (map: map, raw: SongRaw.fromApiRespMap(id, map));
   } on Object catch(e, s){
     debugPrint('Pominięto piosenkę $id: $e\n$s');
     return null;
   }
 }
 
-Future<List<SongRaw>>? _publishedSongs;
+Future<List<PublishedSongData>>? _publishedSongs;
 
 /// Śpiewnik apki dla całej strony: plik bazy z assetów `harcapp_core`
 /// otwarty w pamięci przeglądarki. Wczytywany raz, przy pierwszym użyciu;
 /// nieudane wczytanie da się ponowić.
-Future<List<SongRaw>> _cachedPublishedSongs() => _publishedSongs ??= () async {
+Future<List<PublishedSongData>> _cachedPublishedSongs() => _publishedSongs ??= () async {
   try {
     final SongRepository repository = LocalSongRepository(
       published: DriftPublishedSongsStore.bundled(),
@@ -69,9 +74,9 @@ Future<List<SongRaw>> _cachedPublishedSongs() => _publishedSongs ??= () async {
 
 /// Piosenki śpiewnika apki (oficjalne i niejawne) — śpiewnik dla czytelników
 /// czyta je stąd.
-Future<List<SongRaw>> loadPublishedSongs() => _cachedPublishedSongs();
+Future<List<PublishedSongData>> loadPublishedSongs() => _cachedPublishedSongs();
 
 /// Cały śpiewnik jako indeks do porównań. Indeks dochodzi w tle (do tego
 /// czasu `SimilarSongProvider.loaded` jest `false`).
 Future<SimilarityIndex<SongRaw>> loadPublishedSongsSimilarityIndex() async =>
-    SimilarityIndex.inSlices(await _cachedPublishedSongs(), slice: loadSlice);
+    SimilarityIndex.inSlices([for(final song in await _cachedPublishedSongs()) song.raw], slice: loadSlice);

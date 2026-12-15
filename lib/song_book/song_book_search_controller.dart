@@ -63,7 +63,7 @@ class SongBookSearchController extends ChangeNotifier{
         for(final int i in searchSongs<PublishedSong>(
           songs,
           phrase,
-          entryOf: (song) => song.searchEntry,
+          fieldsOf: (song) => song.searchFields,
           filter: _checkedTags.isEmpty ? null : (song) => songHasTags(song.header, _checkedTags),
         )!) songs[i],
       ];

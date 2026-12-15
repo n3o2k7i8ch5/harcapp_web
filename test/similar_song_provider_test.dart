@@ -268,10 +268,10 @@ void main(){
         published: DriftPublishedSongsStore.fromAsset(asset, path: '${dir.path}/songs.db'),
       );
       await repository.open();
-      SimilarityIndex<SongRaw> app = SimilarityIndex(await readPublishedSongs(repository, slice: const Duration(days: 1)));
+      SimilarityIndex<SongRaw> app = SimilarityIndex([for(final song in await readPublishedSongs(repository, slice: const Duration(days: 1))) song.raw]);
       // Ten sam śpiewnik drugi raz — jak po imporcie do warsztatu: inne
       // obiekty, ta sama treść.
-      List<SongRaw> imported = await readPublishedSongs(repository, slice: const Duration(days: 1));
+      List<SongRaw> imported = [for(final song in await readPublishedSongs(repository, slice: const Duration(days: 1))) song.raw];
       await repository.close();
       SimilarSongProvider all = SimilarSongProvider.withIndex(app, workshop: WorkshopSongsProvider(imported));
 
