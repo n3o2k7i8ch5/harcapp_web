@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:harcapp_core/song_book/song_core.dart';
+import 'package:harcapp_core/song_book/song_ids.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_web/songs/old/parse_old_code.dart';
 
