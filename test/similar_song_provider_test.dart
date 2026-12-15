@@ -263,7 +263,7 @@ void main(){
       final ByteData bytes = await rootBundle.load('packages/harcapp_core/assets/songs/published_songs.db');
       final Directory dir = Directory.systemTemp.createTempSync('similar_song_provider_');
       addTearDown(() => dir.deleteSync(recursive: true));
-      final asset = PublishedSongsAsset.fromBytes(bytes.buffer.asUint8List(), version: 'test');
+      final asset = BundledDbAsset.fromBytes(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes), version: 'test');
       final repository = LocalSongRepository(
         published: DriftPublishedSongsStore.fromAsset(asset, path: '${dir.path}/songs.db'),
       );
