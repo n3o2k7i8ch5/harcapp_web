@@ -20,9 +20,9 @@ String similarCountText(int n) => plural(n, 'podobna piosenka', 'podobne piosenk
 /// przy jednym — co i skąd, przy kilku — ile i które najbliższe.
 /// `„Barka” w apce: ta sama piosenka, drobne różnice`,
 /// `3 podobne piosenki — najbliżej „Barka” w apce: ten sam tytuł, inna treść`.
-String similarSongsSummary(List<SongMatch<SongRaw>> matches){
+String similarSongsSummary(List<SongMatch<Object>> matches){
   final best = matches.first;
-  final String title = best.song.title.isEmpty? 'bez tytułu': best.song.title;
+  final String title = best.title.isEmpty? 'bez tytułu': best.title;
   final String what = '„$title” ${best.source.inText}: ${best.level?.text ?? ''}';
   if(matches.length == 1) return what;
   return '${similarCountText(matches.length)} — najbliżej $what';
@@ -39,7 +39,7 @@ IconData matchSourceIcon(MatchSource source) => switch(source){
 Future<void> showSimilarSongViewer(
     BuildContext context,
     { required SongRaw currentSong,
-      required List<SongMatch<SongRaw>> matches,
+      required List<SongMatch<Object>> matches,
       OriginalMatch? original,
       String title = 'Podobne piosenki',
       String currentLabel = 'w edytorze',
@@ -66,7 +66,7 @@ Future<void> showSimilarSongViewer(
 class SimilarSongViewerDialog extends StatefulWidget{
 
   final SongRaw currentSong;
-  final List<SongMatch<SongRaw>> matches;
+  final List<SongMatch<Object>> matches;
   final OriginalMatch? original;
   final String title;
   final String currentLabel;
@@ -87,7 +87,7 @@ class SimilarSongViewerDialog extends StatefulWidget{
 
 class _Entry{
 
-  final SongMatch<SongRaw> match;
+  final SongMatch<Object> match;
   final bool isOriginal;
   /// Pierwowzór zgadnięty ([OriginalMatch.guessed]) — mówi o tym podpis.
   final bool guessed;
@@ -161,11 +161,11 @@ class SimilarSongViewerDialogState extends State<SimilarSongViewerDialog>{
                             Dimen.sideMarg, Dimen.sideMarg, Dimen.sideMarg/2, Dimen.sideMarg),
                         child: entry == null?
                         const SizedBox.shrink():
-                        SongComparePreview(
+                        SongComparePreview.ofMatch(
+                          entry.match,
                           // Klucz po piosence: przeskok na inne trafienie ma
                           // dać świeży scroll, a nie przewinięty po starym.
                           key: ObjectKey(entry.match.song),
-                          song: entry.match.song,
                           label: entry.isOriginal?
                           '${entry.kindText} · ${entry.match.source.inText}':
                           entry.match.source.inText,
@@ -265,7 +265,7 @@ class _MatchTile extends StatelessWidget{
   @override
   Widget build(BuildContext context){
     final color = entry.color(context);
-    final String title = entry.match.song.title.isEmpty? 'Brak tytułu.': entry.match.song.title;
+    final String title = entry.match.title.isEmpty? 'Brak tytułu.': entry.match.title;
 
     return Material(
       color: selected? accent_(context).withValues(alpha: 0.10): Colors.transparent,

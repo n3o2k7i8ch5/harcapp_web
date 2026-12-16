@@ -5,10 +5,13 @@ import 'package:harcapp_core/comm_widgets/app_card.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/similarity/similarity_widgets.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/song_book/playback/widgets/song_playback_bar.dart';
+import 'package:harcapp_core/song_book/song_reading.dart';
 import 'package:harcapp_core/song_book/widgets/song_widget_template.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
+import 'package:harcapp_web/songs/utils/song_loader.dart';
 
 /// Jedna kolumna porównania: skąd piosenka, jej id, pastylki dowodów i pełny
 /// podgląd. Ten sam widget w oknie podobnych piosenek i w oknie konfliktu
@@ -18,7 +21,11 @@ import 'package:harcapp_web/songs/song_preview_widget.dart';
 /// ten sam tytuł jeden nad drugim to szum.
 class SongComparePreview extends StatefulWidget{
 
-  final SongRaw song;
+  /// Szkic — pokazany od razu, w stanie z chwili budowania.
+  final SongRaw? song;
+  /// Piosenka śpiewnika apki. Indeks podobnych zna tylko jej nagłówek, więc
+  /// pełną piosenkę czytamy z bazy dopiero tu, gdy ktoś ją otworzy.
+  final SongHeader? published;
   /// Skąd: „w apce”, „w warsztacie”, „w edytorze”, „z importu”. Pisane
   /// wersalikami, więc podawaj małymi.
   final String label;
@@ -30,14 +37,29 @@ class SongComparePreview extends StatefulWidget{
   final double elevation;
 
   const SongComparePreview({
-    required this.song,
+    required SongRaw this.song,
     required this.label,
     required this.icon,
     this.similarities = const [],
     this.pillColor,
     this.elevation = 0,
     super.key,
-  });
+  }): published = null;
+
+  /// Kolumna trafienia z listy podobnych: szkic z warsztatu albo piosenka
+  /// śpiewnika apki.
+  SongComparePreview.ofMatch(
+    SongMatch<Object> match, {
+    required this.label,
+    required this.icon,
+    this.similarities = const [],
+    this.pillColor,
+    this.elevation = 0,
+    super.key,
+  }): song = switch(match.song){ SongRaw song => song, _ => null },
+      published = switch(match.song){ SongHeader header => header, _ => null };
+
+  String get id => song?.id ?? published?.id ?? '';
 
   @override
   State<StatefulWidget> createState() => _SongComparePreviewState();
@@ -48,13 +70,26 @@ class _SongComparePreviewState extends State<SongComparePreview>{
 
   late ScrollController scrollController;
   late SongBaseSettings settings;
+  /// Pełna piosenka śpiewnika apki — wczytywana raz na piosenkę.
+  Future<SongReading?>? published;
 
   @override
   void initState() {
     scrollController = ScrollController();
     settings = SongBaseSettings();
+    published = _load(widget.published);
     super.initState();
   }
+
+  @override
+  void didUpdateWidget(SongComparePreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if(!identical(oldWidget.published, widget.published))
+      published = _load(widget.published);
+  }
+
+  static Future<SongReading?>? _load(SongHeader? header) =>
+      header == null? null: publishedSongReading(header);
 
   @override
   void dispose() {
@@ -106,7 +141,7 @@ class _SongComparePreviewState extends State<SongComparePreview>{
                 const SizedBox(height: 2),
 
                 Text(
-                  widget.song.id.isEmpty? 'bez id': widget.song.id,
+                  widget.id.isEmpty? 'bez id': widget.id,
                   style: AppTextStyle(fontSize: Dimen.textSizeSmall, color: hint),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -124,17 +159,34 @@ class _SongComparePreviewState extends State<SongComparePreview>{
           Divider(height: 1, color: hint.withValues(alpha: 0.12)),
 
           Expanded(
-            child: SongWidgetTemplate(
-              widget.song.reading,
-              settings,
-              scrollController: scrollController,
-              playbackBar: PlaybackBarMode.preview,
-            ),
+            child: switch(widget.song){
+              final SongRaw song => songWidget(song.reading),
+              null => FutureBuilder<SongReading?>(
+                future: published,
+                builder: (context, snapshot) => switch(snapshot){
+                  AsyncSnapshot(data: final SongReading reading) => songWidget(reading),
+                  AsyncSnapshot(connectionState: ConnectionState.done) => Center(
+                    child: Text(
+                      'Nie udało się wczytać tej piosenki ze śpiewnika.',
+                      style: AppTextStyle(fontSize: Dimen.textSizeNormal, color: hint),
+                    ),
+                  ),
+                  _ => const Center(child: CircularProgressIndicator()),
+                },
+              ),
+            },
           ),
 
         ],
       ),
     );
   }
+
+  Widget songWidget(SongReading reading) => SongWidgetTemplate(
+    reading,
+    settings,
+    scrollController: scrollController,
+    playbackBar: PlaybackBarMode.preview,
+  );
 
 }

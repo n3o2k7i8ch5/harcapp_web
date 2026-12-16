@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:harcapp_core/comm_classes/text_utils.dart';
 import 'package:harcapp_core/song_book/import_hrcpsng.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
+import 'package:harcapp_core/song_book/song_editor/correction_target.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_web/songs/utils/song_loader.dart';
 import 'package:harcapp_web/songs/utils/song_search.dart';
 import 'package:harcapp_web/songs/workshop_song_store.dart';
@@ -47,7 +49,7 @@ class BindTitleFileNameProvider extends ChangeNotifier{
 
 }
 
-/// Wszystko, co czyta `SongProfile` — po tym poznajemy, że piosenka
+/// Wszystko, co czyta `SongSimilarityProfile` — po tym poznajemy, że piosenka
 /// zmieniła się naprawdę, a nie tylko ktoś coś powiadomił.
 String songContentSignature(SongRaw s) => [
   s.id, s.title, s.hidTitles.join('\x00'), s.origins.map((o) => o.text).join('\x00'),
@@ -418,8 +420,10 @@ class SongEditorPanelProvider extends ChangeNotifier{
 
 }
 
-/// Podobne piosenki dla edytora: śpiewnik apki (raz, porcjami w tle) plus
-/// warsztat (przebudowywany, gdy zmieni się cokolwiek, co profil czyta).
+/// Podobne piosenki dla edytora: śpiewnik apki (raz, porcjami w tle; same
+/// nagłówki z odciskami) plus warsztat (szkice, przebudowywany, gdy zmieni się
+/// cokolwiek, co odcisk czyta). Trafienia z obu idą na jedną listę — stąd
+/// `SongMatch<Object>`: piosenka to [SongHeader] albo [SongRaw].
 ///
 /// Wyniki są cache'owane po **tożsamości** piosenki i sygnaturze jej treści:
 /// o to samo pyta kilku konsumentów naraz (belka, padding edytora, lista),
@@ -439,7 +443,7 @@ class SimilarSongProvider extends ChangeNotifier{
 
   static SimilarSongProvider of(BuildContext context) => Provider.of<SimilarSongProvider>(context, listen: false);
 
-  SimilarityIndex<SongRaw>? _app;
+  SimilarityIndex<SongHeader>? _app;
 
   /// Warsztat, z którym porównujemy. O jego zmianach mówi nam on sam
   /// ([WorkshopSongsProvider.revision]) — nie czytamy jego tekstów, żeby je wykryć.
@@ -457,7 +461,7 @@ class SimilarSongProvider extends ChangeNotifier{
   /// Do testów: gotowy indeks zamiast ładowania z assetów; domyślnie bez
   /// czekania na ciszę, żeby każda zmiana od razu dawała nowy wynik.
   @visibleForTesting
-  SimilarSongProvider.withIndex(SimilarityIndex<SongRaw> app, {WorkshopSongsProvider? workshop, this.settle = Duration.zero}):
+  SimilarSongProvider.withIndex(SimilarityIndex<SongHeader> app, {WorkshopSongsProvider? workshop, this.settle = Duration.zero}):
         _app = app,
         workshop = workshop ?? WorkshopSongsProvider([]){
     this.workshop.addListener(notifyListeners);
@@ -473,7 +477,7 @@ class SimilarSongProvider extends ChangeNotifier{
   /// Odciski piosenek z warsztatu, każdy z numerem wersji piosenki, z której
   /// powstał. To one są prawie całym kosztem indeksu — trzymamy je między
   /// odbudowami, więc po zmianie jednej piosenki liczy się jeden odcisk.
-  final Expando<(int, SongProfile)> _profiles = Expando();
+  final Expando<(int, SongSimilarityProfile)> _profiles = Expando();
 
   /// Po tożsamości piosenki; `Expando`, żeby usunięte z warsztatu nie
   /// wisiały w pamięci.
@@ -522,18 +526,17 @@ class SimilarSongProvider extends ChangeNotifier{
     notifyListeners();
   }
 
-  /// Piosenka z apki po `lclId` (także bez członu `@wykonawca`).
-  SongRaw? byId(String id) => _app?.byId(id);
+  /// Nagłówek piosenki z apki po `lclId` (także bez członu `@wykonawca`).
+  SongHeader? byId(String id) => _app?.byId(id);
 
   /// Indeks warsztatu w jego obecnej wersji. Odbudowa tylko po zmianie
   /// [WorkshopSongsProvider.revision], a i wtedy liczą się odciski wyłącznie
   /// tych piosenek, które się zmieniły — reszta przychodzi z [_profiles].
-  ///
-  /// Na kopii listy: warsztat zmienia swoją w miejscu, a numery w indeksie
-  /// muszą wskazywać te piosenki, z których indeks powstał.
   SimilarityIndex<SongRaw> _currentWorkshopIndex(){
     if(_workshopIndex == null || _workshopIndexRevision != workshop.revision){
-      _workshopIndex = SimilarityIndex(List.of(workshop.songs), profileOf: _profileOf);
+      _workshopIndex = SimilarityIndex([
+        for(SongRaw song in workshop.songs) (song: song, profile: _profileOf(song)),
+      ]);
       _workshopIndexRevision = workshop.revision;
     }
     return _workshopIndex!;
@@ -541,42 +544,39 @@ class SimilarSongProvider extends ChangeNotifier{
 
   /// Odcisk [song] w indeksie warsztatu w jego obecnej wersji.
   @visibleForTesting
-  SongProfile workshopProfileOf(SongRaw song){
+  SongSimilarityProfile workshopProfileOf(SongRaw song){
     SimilarityIndex<SongRaw> index = _currentWorkshopIndex();
     return index.profiles[index.songs.indexWhere((s) => identical(s, song))];
   }
 
-  SongProfile _profileOf(SongRaw song){
+  SongSimilarityProfile _profileOf(SongRaw song){
     int revision = workshop.revisionOf(song);
     if(_profiles[song] case (final cachedRevision, final profile) when cachedRevision == revision)
       return profile;
 
-    SongProfile profile = SongProfile(song);
+    SongSimilarityProfile profile = SongSimilarityProfile.ofParsed(song.parsed);
     _profiles[song] = (revision, profile);
     return profile;
   }
 
   /// Wszystko, co zależy tylko od [song] i śpiewnika apki: odcisk, pierwowzór
   /// w apce i trafienia w apce.
-  _PublishedSongsComparison _publishedSongsComparisonOf(SongRaw song, String sig, SimilarityIndex<SongRaw> app){
+  _PublishedSongsComparison _publishedSongsComparisonOf(SongRaw song, String sig, SimilarityIndex<SongHeader> app){
     _PublishedSongsComparison? cached = _publishedSongsComparisons[song];
     if(cached != null && cached.signature == sig) return cached;
 
-    SongProfile profile = SongProfile(song);
+    SongSimilarityProfile profile = SongSimilarityProfile.ofParsed(song.parsed);
     final target = correctionTargetLookupOf(song, app);
-    SongRaw? original = target?.song;
+    SongHeader? original = target?.song;
+    // Odcisk pierwowzoru jest tylko w indeksie (treści nie trzymamy), więc
+    // porównanie bierzemy stamtąd — po id znalezionego nagłówka, które
+    // w śpiewniku apki jest jedno.
+    SongMatch<SongHeader>? originalMatch = original == null? null: app.matchTo(original.id, profile);
     _PublishedSongsComparison result = _PublishedSongsComparison(
       signature: sig,
       profile: profile,
-      original: target == null? null: OriginalMatch(
-        SongMatch(
-          song: target.song,
-          source: MatchSource.published,
-          similarities: compare(profile, SongProfile(target.song)),
-        ),
-        guessed: target.guessed,
-      ),
-      matches: app.matches(profile, source: MatchSource.published, exclude: (s) => identical(s, song) || identical(s, original)),
+      original: originalMatch == null? null: OriginalMatch(originalMatch, guessed: target!.guessed),
+      matches: app.matches(profile, source: MatchSource.published, exclude: (s) => identical(s, original)),
     );
     _publishedSongsComparisons[song] = result;
     return result;
@@ -589,13 +589,13 @@ class SimilarSongProvider extends ChangeNotifier{
   /// Wszystkie podobne piosenki z apki i z warsztatu, od najsilniejszej.
   /// Bez samej [song] i bez jej pierwowzoru — ten idzie osobno,
   /// przez [originalMatchOf].
-  List<SongMatch<SongRaw>> matchesFor(SongRaw song) => _compute(song).matches;
+  List<SongMatch<Object>> matchesFor(SongRaw song) => _compute(song).matches;
 
   /// Najsilniejsze trafienie — do ikonki na liście i koloru belki.
   MatchLevel? strongestLevelFor(SongRaw song) => matchesFor(song).firstOrNull?.level;
 
   _SimilarCache _compute(SongRaw song){
-    SimilarityIndex<SongRaw>? app = _app;
+    SimilarityIndex<SongHeader>? app = _app;
     if(app == null) return const _SimilarCache.empty();
 
     // Sygnatura tylko pytanej piosenki — ona bywa spoza warsztatu (piosenka
@@ -612,25 +612,23 @@ class SimilarSongProvider extends ChangeNotifier{
     SimilarityIndex<SongRaw> workshopIndex = _currentWorkshopIndex();
 
     _PublishedSongsComparison publishedSongsComparison = _publishedSongsComparisonOf(song, sig, app);
-    SongProfile profile = publishedSongsComparison.profile;
+    SongSimilarityProfile profile = publishedSongsComparison.profile;
 
     // Pierwowzór, który [song] **deklaruje**, że poprawia — najpierw w apce,
     // potem w warsztacie (po „zachowaj obie” oryginał leży obok poprawki).
+    // W warsztacie id się powtarza, więc porównujemy ze znalezioną piosenką,
+    // a nie z tym, co dałoby ponowne szukanie po jej id.
     OriginalMatch? originalMatch = publishedSongsComparison.original;
     if(originalMatch == null)
       if(correctionTargetLookupOf(song, workshopIndex) case final found?)
         originalMatch = OriginalMatch(
-          SongMatch(
-            song: found.song,
-            source: MatchSource.workshop,
-            similarities: compare(profile, SongProfile(found.song)),
-          ),
+          SongMatch.of(profile, found.song, _profileOf(found.song), source: MatchSource.workshop),
           guessed: found.guessed,
         );
 
-    SongRaw? original = originalMatch?.match.song;
+    Object? original = originalMatch?.match.song;
     bool skip(SongRaw s) => identical(s, song) || identical(s, original);
-    List<SongMatch<SongRaw>> matches = [
+    List<SongMatch<Object>> matches = [
       ...publishedSongsComparison.matches,
       ...workshopIndex.matches(profile, source: MatchSource.workshop, exclude: skip),
     ]..sort(compareSongMatches);
@@ -646,7 +644,7 @@ class SimilarSongProvider extends ChangeNotifier{
 /// piosenkę autor poprawiał, albo id pasuje dopiero bez członu `@wykonawca`.
 class OriginalMatch{
 
-  final SongMatch<SongRaw> match;
+  final SongMatch<Object> match;
   final bool guessed;
 
   const OriginalMatch(this.match, {required this.guessed});
@@ -663,9 +661,9 @@ class OriginalMatch{
 class _PublishedSongsComparison{
 
   final String signature;
-  final SongProfile profile;
+  final SongSimilarityProfile profile;
   final OriginalMatch? original;
-  final List<SongMatch<SongRaw>> matches;
+  final List<SongMatch<SongHeader>> matches;
 
   const _PublishedSongsComparison({required this.signature, required this.profile, required this.original, required this.matches});
 
@@ -676,7 +674,7 @@ class _SimilarCache{
   final String? signature;
   final int? workshopRevision;
   final OriginalMatch? original;
-  final List<SongMatch<SongRaw>> matches;
+  final List<SongMatch<Object>> matches;
 
   const _SimilarCache(this.signature, this.workshopRevision, this.original, this.matches);
   const _SimilarCache.empty(): this(null, null, null, const []);

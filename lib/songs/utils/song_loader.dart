@@ -1,12 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:harcapp_core/song_book/legacy_song_map.dart';
+import 'package:harcapp_core/song_book/parse_song.dart';
 import 'package:harcapp_core/song_book/published_songs/published_songs_store.dart';
 import 'package:harcapp_core/song_book/repository/local_song_repository.dart';
 import 'package:harcapp_core/song_book/repository/song_repository.dart';
-import 'package:harcapp_core/song_book/song_pool.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_reading.dart';
 
 /// Co tyle strona oddaje wątek przy wczytywaniu śpiewnika — na webie
 /// `compute` nie ma osobnego wątku, więc długie wczytywanie idzie kawałkami.
@@ -66,14 +67,31 @@ Future<SongRepository> publishedSongRepository() => _repository ??= () async {
   }
 }();
 
-/// Cały śpiewnik apki (oficjalne i niejawne) jako indeks do porównań.
-/// Indeks dochodzi w tle (do tego czasu `SimilarSongProvider.loaded` jest
-/// `false`).
-Future<SimilarityIndex<SongRaw>> loadPublishedSongsSimilarityIndex() async {
-  final List<SongRaw> songs = await readPublishedSongs(
+/// Cały śpiewnik apki (oficjalne i niejawne) jako indeks do porównań:
+/// nagłówki z odciskami. Treść każdej piosenki żyje tylko na czas liczenia
+/// odcisku — trzymać jej dla ~2,8 tys. piosenek nie ma po co, a do podglądu
+/// czyta ją z bazy [publishedSongReading]. Indeks dochodzi w tle (do tego
+/// czasu `SimilarSongProvider.loaded` jest `false`).
+Future<SimilarityIndex<SongHeader>> loadPublishedSongsSimilarityIndex() async {
+  final List<SimilarityEntry<SongHeader>> entries = await readPublishedSongs(
     await publishedSongRepository(),
     const [SongPool.official, SongPool.hidden],
-    SongRaw.fromApiRespMap,
+    publishedSongSimilarityEntry,
   );
-  return SimilarityIndex.inSlices(songs, slice: loadSlice);
+  return SimilarityIndex.inSlices(entries, slice: loadSlice);
+}
+
+/// Piosenka śpiewnika z mapy (jak w `.hrcpsng`) jako wpis indeksu podobnych:
+/// sam nagłówek i odcisk. Stare klucze zamienione jak przy każdym wejściu
+/// piosenki z zewnątrz.
+SimilarityEntry<SongHeader> publishedSongSimilarityEntry(String id, Map map){
+  final (:header, :content) = parseSong(id, SongPool.ofId(id), upgradeLegacySongMap(map));
+  return (song: header, profile: SongSimilarityProfile.of(header, content));
+}
+
+/// Pełna piosenka śpiewnika apki do podglądu porównania — z bazy, dopiero gdy
+/// ktoś ją otworzy. `null`, gdy w bazie jej nie ma.
+Future<SongReading?> publishedSongReading(SongHeader header) async {
+  final SongContent? content = await (await publishedSongRepository()).content(header.id);
+  return content == null? null: SongReading(header, content);
 }

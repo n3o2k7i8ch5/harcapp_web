@@ -56,7 +56,7 @@ List<ImportConflict> findImportConflicts(
     List<SongRaw> workshop,
 ){
 
-  SongIdIndex<SongRaw> ids = SongIdIndex(workshop);
+  SongIdIndex<SongRaw> ids = SongIdIndex(workshop, (s) => s.id);
 
   Set<SongRaw> importedSet = Set.identity()..addAll(imported);
   bool fromImport(SongRaw s) => importedSet.contains(s);
@@ -163,8 +163,8 @@ class ImportConflictDialogState extends State<ImportConflictDialog>{
   @override
   Widget build(BuildContext context){
     final List<Similarity> similarities = compare(
-      SongProfile(conflict.imported),
-      SongProfile(conflict.existing.first),
+      SongSimilarityProfile.ofParsed(conflict.imported.parsed),
+      SongSimilarityProfile.ofParsed(conflict.existing.first.parsed),
     );
 
     return ConstrainedBox(
