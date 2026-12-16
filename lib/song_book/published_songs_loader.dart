@@ -3,7 +3,7 @@ import 'package:harcapp_core/song_book/song_pool.dart';
 import 'package:harcapp_core/song_book/song_search.dart';
 import 'package:harcapp_web/songs/utils/song_loader.dart';
 
-import 'published_song.dart';
+import 'web_song_view.dart';
 
 /// Oficjalne piosenki śpiewnika apki, w kolejności z pliku. Wczytywane raz,
 /// przy pierwszym wejściu do śpiewnika — nie przy starcie strony.
@@ -11,16 +11,16 @@ class PublishedSongsLoader{
 
   PublishedSongsLoader._();
 
-  static List<PublishedSong>? loaded;
-  static Future<List<PublishedSong>>? _loading;
+  static List<WebSongView>? loaded;
+  static Future<List<WebSongView>>? _loading;
 
   // Z map piosenek, nie z [SongRaw] — piosenka ma wyglądać jak w apce, bez
   // poprawek, które edytor nanosi przy zapisie.
-  static Future<List<PublishedSong>> load() => _loading ??= () async {
-    final List<PublishedSong> songs = await readPublishedSongs(
+  static Future<List<WebSongView>> load() => _loading ??= () async {
+    final List<WebSongView> songs = await readPublishedSongs(
       await publishedSongRepository(),
       const [SongPool.official],
-      PublishedSong.fromSongMap,
+      WebSongView.fromSongMap,
     );
     return loaded = songs;
   }();

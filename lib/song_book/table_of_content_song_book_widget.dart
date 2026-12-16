@@ -14,15 +14,15 @@ import 'package:harcapp_core/tag/tags_widget.dart';
 import 'package:harcapp_core/values/dimen.dart';
 
 import 'song_book_search_controller.dart';
-import 'published_song.dart';
+import 'web_song_view.dart';
 
 /// Spis treści śpiewnika — te same widoki co w apce: pole szukania
 /// z opcjami (tagi) i kafelki piosenek.
 class TableOfContentSongBookWidget extends StatefulWidget{
 
   final SongBookSearchController searchController;
-  final PublishedSong? selectedSong;
-  final void Function(PublishedSong song) onSongTap;
+  final WebSongView? selectedSong;
+  final void Function(WebSongView song) onSongTap;
 
   const TableOfContentSongBookWidget({
     required this.searchController,
@@ -81,7 +81,7 @@ class _TableOfContentSongBookWidgetState extends State<TableOfContentSongBookWid
 
   @override
   Widget build(BuildContext context) {
-    final List<PublishedSong> songs = searchController.results;
+    final List<WebSongView> songs = searchController.results;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -103,7 +103,7 @@ class _TableOfContentSongBookWidgetState extends State<TableOfContentSongBookWid
             itemExtent: _itemExtent,
             itemCount: songs.length,
             itemBuilder: (context, index) {
-              final PublishedSong song = songs[index];
+              final WebSongView song = songs[index];
               final bool selected = song == widget.selectedSong;
               return Padding(
                 padding: const EdgeInsets.only(bottom: _itemSep),

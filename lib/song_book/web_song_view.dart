@@ -11,17 +11,17 @@ String _shaPrefChordShift(String songId) => 'SHA_PREF_SONG_BOOK_CHORD_SHIFT_$son
 ///
 /// Strona trzyma cały śpiewnik u siebie, więc nagłówek i treść liczone są
 /// raz, przy wczytaniu. Szuka baza śpiewnika (`PublishedSongsLoader.search`).
-class PublishedSong implements SongReaderState{
+class WebSongView implements SongReaderState{
 
   final SongHeader header;
   final SongContent content;
 
-  PublishedSong(this.header, this.content);
+  WebSongView(this.header, this.content);
 
   /// Piosenka z mapy (jak w `.hrcpsng`). Rzuca, gdy to nie piosenka.
-  factory PublishedSong.fromSongMap(String id, Map map){
+  factory WebSongView.fromSongMap(String id, Map map){
     final (:header, :content) = parseSong(id, map);
-    return PublishedSong(header, content);
+    return WebSongView(header, content);
   }
 
   String get id => header.id;

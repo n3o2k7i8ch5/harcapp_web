@@ -5,7 +5,7 @@ import 'package:harcapp_core/comm_classes/sha_pref.dart';
 import 'package:harcapp_core/comm_classes/text_utils.dart';
 import 'package:harcapp_core/song_book/song_pool.dart';
 import 'package:harcapp_core/song_book/song_search.dart';
-import 'package:harcapp_web/song_book/published_song.dart';
+import 'package:harcapp_web/song_book/web_song_view.dart';
 import 'package:harcapp_web/song_book/song_book_search_controller.dart';
 
 Map _song(String title, {
@@ -24,7 +24,7 @@ Map _song(String title, {
 
 /// Szukanie bazy śpiewnika w pamięci — te same reguły
 /// ([SongSearchFields.match]; zgodność z bazą pilnuje test w `harcapp_core`).
-Map<String, SongSearchMatch> _search(List<PublishedSong> songs, String phrase) => {
+Map<String, SongSearchMatch> _search(List<WebSongView> songs, String phrase) => {
   for(final song in songs)
     if(SongSearchFields.of(song.header, song.content).match(searchableWords(phrase)) case final match?)
       song.id: match,
@@ -34,9 +34,9 @@ void main(){
 
   setUp(() => ShaPref.setCustomMethodsWithMap({})); // Transpozycja w ShaPref.
 
-  group('PublishedSong.fromSongMap', (){
+  group('WebSongView.fromSongMap', (){
 
-    final PublishedSong song = PublishedSong.fromSongMap('o!_ognisko', {
+    final WebSongView song = WebSongView.fromSongMap('o!_ognisko', {
       'title': 'Płonie ognisko',
       'hid_titles': ['Ognisko w lesie'],
       'text_authors': ['Autor'],
@@ -73,25 +73,25 @@ void main(){
     });
 
     test('bez tytułu to nie piosenka', (){
-      expect(() => PublishedSong.fromSongMap('o!_x', {'parts': []}), throwsA(anything));
+      expect(() => WebSongView.fromSongMap('o!_x', {'parts': []}), throwsA(anything));
     });
 
   });
 
   group('SongBookSearchController', (){
 
-    late List<PublishedSong> songs;
+    late List<WebSongView> songs;
     late SongBookSearchController controller;
     List<String> results() => [for(final song in controller.results) song.id];
 
     setUp((){
       songs = [
-        PublishedSong.fromSongMap('o!_a', _song('Znowu ognisko', tags: ['ognisko'])),
-        PublishedSong.fromSongMap('o!_b', _song('Jesień', text: 'Przy ognisku siedzimy', tags: ['ognisko'])),
-        PublishedSong.fromSongMap('o!_c', _song('Ognisko', tags: ['religijne'])),
-        PublishedSong.fromSongMap('o!_d', _song('Ballada', authors: ['Jan Ognisko'])),
-        PublishedSong.fromSongMap('o!_e', _song('Inna', hidTitles: ['Ognisko nocą'], tags: ['ognisko'])),
-        PublishedSong.fromSongMap('o!_f', _song('Cisza')),
+        WebSongView.fromSongMap('o!_a', _song('Znowu ognisko', tags: ['ognisko'])),
+        WebSongView.fromSongMap('o!_b', _song('Jesień', text: 'Przy ognisku siedzimy', tags: ['ognisko'])),
+        WebSongView.fromSongMap('o!_c', _song('Ognisko', tags: ['religijne'])),
+        WebSongView.fromSongMap('o!_d', _song('Ballada', authors: ['Jan Ognisko'])),
+        WebSongView.fromSongMap('o!_e', _song('Inna', hidTitles: ['Ognisko nocą'], tags: ['ognisko'])),
+        WebSongView.fromSongMap('o!_f', _song('Cisza')),
       ];
       controller = SongBookSearchController(songs, search: (phrase) async => _search(songs, phrase));
       addTearDown(controller.dispose);
