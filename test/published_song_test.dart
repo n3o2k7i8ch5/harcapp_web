@@ -26,7 +26,7 @@ Map _song(String title, {
 /// ([SongSearchFields.match]; zgodność z bazą pilnuje test w `harcapp_core`).
 Map<String, SongSearchMatch> _search(List<PublishedSong> songs, String phrase) => {
   for(final song in songs)
-    if(SongSearchFields.of(song.header, song.content).match(searchableString(phrase)) case final match?)
+    if(SongSearchFields.of(song.header, song.content).match(searchableWords(phrase)) case final match?)
       song.id: match,
 };
 

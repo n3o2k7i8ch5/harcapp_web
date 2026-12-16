@@ -85,7 +85,7 @@ Future<SimilarityIndex<SongHeader>> loadPublishedSongsSimilarityIndex() async {
 /// sam nagłówek i odcisk. Stare klucze zamienione jak przy każdym wejściu
 /// piosenki z zewnątrz.
 SimilarityEntry<SongHeader> publishedSongSimilarityEntry(String id, Map map){
-  final (:header, :content) = parseSong(id, SongPool.ofId(id), upgradeLegacySongMap(map));
+  final (:header, :content) = parseSong(id, upgradeLegacySongMap(map));
   return (song: header, profile: SongSimilarityProfile.of(header, content));
 }
 

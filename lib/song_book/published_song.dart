@@ -20,7 +20,7 @@ class PublishedSong implements SongReaderState{
 
   /// Piosenka z mapy (jak w `.hrcpsng`). Rzuca, gdy to nie piosenka.
   factory PublishedSong.fromSongMap(String id, Map map){
-    final (:header, :content) = parseSong(id, SongPool.ofId(id), map);
+    final (:header, :content) = parseSong(id, map);
     return PublishedSong(header, content);
   }
 
