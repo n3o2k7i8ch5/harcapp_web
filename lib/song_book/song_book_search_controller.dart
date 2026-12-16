@@ -65,7 +65,7 @@ class SongBookSearchController extends ChangeNotifier{
   Future<void> _run() async {
     final int runId = ++_lastRunId;
     final List<String> checkedTags = _checkedTags;
-    final Map<String, SongSearchMatch>? hits = searchableString(phrase).isEmpty?
+    final Map<String, SongSearchMatch>? hits = searchableWords(phrase).isEmpty?
       null:
       await search(phrase);
     if(runId != _lastRunId) return;
