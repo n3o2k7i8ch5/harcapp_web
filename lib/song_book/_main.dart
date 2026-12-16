@@ -103,7 +103,7 @@ class _SongBookPageState extends State<SongBookPage>{
         builder: (context, snapshot) {
           final List<PublishedSong>? songs = snapshot.data;
           final PublishedSong? song = songs == null ? null : selectedSong(songs);
-          if(songs != null) searchController ??= SongBookSearchController(songs);
+          if(songs != null) searchController ??= SongBookSearchController(songs, search: PublishedSongsLoader.search);
 
           Widget toc() => TableOfContentSongBookWidget(
             searchController: searchController!,
@@ -198,7 +198,7 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
   // Inne chwyty bywają szersze — tekst trzeba przemierzyć na nowo.
   void _afterShift(BuildContext context, TextSizeProvider textSizeProv){
     textSizeProv.recalculate(
-      song,
+      song.reading,
       chordsVisible: ShowChordsProvider.of(context).showChords,
       textScaler: MediaQuery.textScalerOf(context),
     );
@@ -222,8 +222,8 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
   }
 
   @override
-  Widget build(BuildContext context) => SongWidgetTemplate<PublishedSong>(
-    song,
+  Widget build(BuildContext context) => SongWidgetTemplate(
+    song.reading,
     ShowChordsProvider.of(context).settings,
     scrollController: scrollController,
     topScreenPadding: 0,
@@ -235,7 +235,7 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
     onTagTap: (tag) => widget.onSearch((c) => c.showTag(tag)),
 
     onCopyTap: () async {
-      await Clipboard.setData(ClipboardData(text: '${song.title}\n\n${song.text}'));
+      await Clipboard.setData(ClipboardData(text: '${song.header.title}\n\n${song.content.text}'));
       if(!context.mounted) return;
       BaseScaffold.showMessage(context, 'Skopiowano tekst piosenki');
     },

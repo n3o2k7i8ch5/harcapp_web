@@ -34,8 +34,10 @@ void main(){
   final morze = song('o!_morze', 'Morze', _morze);
   final ognisko = song('o!_ognisko', 'Płonie ognisko', _ognisko);
 
+  SongSimilarityProfile profileOf(SongRaw s) => SongSimilarityProfile.ofParsed(s.parsed);
+
   List<SongMatch<SongRaw>> matchesFor(SongRaw probe, List<SongRaw> songs) =>
-      SimilarityIndex<SongRaw>(songs).matches(SongProfile(probe));
+      SimilarityIndex<SongRaw>([for(final s in songs) (song: s, profile: profileOf(s))]).matches(profileOf(probe));
 
   testWidgets('lista trafień: skąd i poziom przy każdym; klik przełącza środek', (tester) async {
     tester.view.physicalSize = const Size(1800, 1200);
@@ -92,10 +94,7 @@ void main(){
     addTearDown(tester.view.reset);
 
     final original = OriginalMatch(
-      SongMatch<SongRaw>(
-        song: morze,
-        similarities: compare(SongProfile(current), SongProfile(morze)),
-      ),
+      SongMatch.of(profileOf(current), morze, profileOf(morze)),
       guessed: false,
     );
     final matches = matchesFor(current, [ognisko]);
@@ -121,10 +120,7 @@ void main(){
     addTearDown(tester.view.reset);
 
     final original = OriginalMatch(
-      SongMatch<SongRaw>(
-        song: morze,
-        similarities: compare(SongProfile(current), SongProfile(morze)),
-      ),
+      SongMatch.of(profileOf(current), morze, profileOf(morze)),
       guessed: true,
     );
     final matches = matchesFor(current, [ognisko]);

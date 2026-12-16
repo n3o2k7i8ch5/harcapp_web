@@ -6,6 +6,7 @@ import 'package:harcapp_core/comm_widgets/app_card.dart';
 import 'package:harcapp_core/comm_widgets/app_text_field_hint.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_pool.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -28,6 +29,7 @@ class SongIdEditorDialogState extends State<SongIdEditorDialog>{
   SongRaw get song => widget.song;
 
   bool get isHidden => allSongsProvider.isHidden(song)!;
+  SongPool get _pool => isHidden? SongPool.hidden: SongPool.official;
 
   late WorkshopSongsProvider allSongsProvider;
   late TextEditingController textController;
@@ -35,7 +37,7 @@ class SongIdEditorDialogState extends State<SongIdEditorDialog>{
   @override
   void initState() {
     allSongsProvider = WorkshopSongsProvider.of(context);
-    textController = TextEditingController(text: song.id.substring(song.isHidden?4:3));
+    textController = TextEditingController(text: song.pool.withoutIdPrefix(song.id));
     super.initState();
   }
 
@@ -53,7 +55,7 @@ class SongIdEditorDialogState extends State<SongIdEditorDialog>{
               child: ListTile(
                 title: Row(
                   children: [
-                    Text(isHidden?'oc!_':'o!_', style: AppTextStyle(fontWeight: weightBold, fontSize: Dimen.textSizeBig),),
+                    Text(_pool.idPrefix, style: AppTextStyle(fontWeight: weightBold, fontSize: Dimen.textSizeBig),),
                     Expanded(
                         child: Consumer<SongFileNameDupErrProvider>(
                           builder: (context, prov, child) => AppTextFieldHint(
@@ -64,7 +66,7 @@ class SongIdEditorDialogState extends State<SongIdEditorDialog>{
                               hintStyle: TextStyle(color: hintEnab_(context)),
                               onAnyChanged: (texts){
 
-                                song.id = (isHidden?'oc!_':'o!_') + texts[0];
+                                song.id = _pool.idPrefix + texts[0];
                                 WorkshopSongsProvider.of(context).edited(song);
                               }
                           ),

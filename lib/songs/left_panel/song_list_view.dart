@@ -14,11 +14,13 @@ import 'package:harcapp_core/comm_widgets/search_field.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_pool.dart';
 import 'package:harcapp_core/comm_widgets/simple_button.dart';
 import 'package:harcapp_web/songs/left_panel/song_tile.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/song_address.dart';
+import 'package:harcapp_web/songs/utils/song_loader.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -448,16 +450,28 @@ Future<void> undoSongImport(BuildContext context, List<SongRaw> songs, [Map<Song
 
 }
 
-void handleExampleSongTap(BuildContext context){
+const String _exampleSongId = 'o!_addio_pomidory@kabaret_starszych_panow';
 
-  SongRaw? example = SimilarSongProvider.of(context).byId('o!_addio_pomidory@kabaret_starszych_panow');
+/// Przykładowa piosenka do warsztatu — kod prosto z bazy śpiewnika apki.
+Future<void> handleExampleSongTap(BuildContext context) async {
 
-  if(example == null) {
-    AppScaffold.showMessage(context, text: 'Ładowanie piosenek. Spróbuj za chwilę');
+  String? code;
+  try {
+    code = await (await publishedSongRepository()).code(_exampleSongId);
+  } on Object catch(e){
+    debugPrint('Przykładowa piosenka: $e');
+  }
+
+  if(!context.mounted) return;
+
+  if(code == null) {
+    AppScaffold.showMessage(context, text: 'Nie udało się wczytać przykładowej piosenki');
     return;
   }
 
-  SongRaw song = example.copy(withId: true);
+  // `copy` zdejmuje `contributor_data` — jak przy każdej piosence branej
+  // ze śpiewnika do warsztatu.
+  SongRaw song = SongRaw.fromApiRespMap(_exampleSongId, jsonDecode(code)).copy();
 
   WorkshopSongsProvider.of(context).addOff(song);
   openSong(context, song);
@@ -479,7 +493,7 @@ void handleNewSongFromEmail(BuildContext context) => openBaseDialog(
 SongRaw handleNewSongEmptyTap(BuildContext context){
 
   SongRaw song = SongRaw.empty();
-  song.id = 'o!_';
+  song.id = SongPool.official.idPrefix;
   WorkshopSongsProvider.of(context).addOff(song);
   openSong(context, song);
 

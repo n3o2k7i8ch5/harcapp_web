@@ -37,7 +37,7 @@ class SimilarSongBanner extends StatelessWidget{
 
         final SongRaw song = currItemProv.song;
         final OriginalMatch? original = simProv.originalMatchOf(song);
-        final List<SongMatch<SongRaw>> matches = simProv.matchesFor(song);
+        final List<SongMatch<Object>> matches = simProv.matchesFor(song);
 
         if(original == null && matches.isEmpty) return const SizedBox.shrink();
 
@@ -51,8 +51,8 @@ class SimilarSongBanner extends StatelessWidget{
           color = Colors.orange;
           icon = MdiIcons.compareHorizontal;
           final String what = original.guessed?
-          'Poprawka piosenki „${original.match.song.title}” (${OriginalMatch.guessedText})':
-          'Poprawka piosenki „${original.match.song.title}”';
+          'Poprawka piosenki „${original.match.title}” (${OriginalMatch.guessedText})':
+          'Poprawka piosenki „${original.match.title}”';
           text = matches.isEmpty? what: '$what · ${similarCountText(matches.length)}';
         } else {
           color = matchLevelColor(matches.first.level);

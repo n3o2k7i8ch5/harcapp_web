@@ -857,8 +857,8 @@ class _SongPreviewBlockState extends State<_SongPreviewBlock> {
   }
 
   @override
-  Widget build(BuildContext context) => SongWidgetTemplate<SongRaw>(
-    widget.song,
+  Widget build(BuildContext context) => SongWidgetTemplate(
+    widget.song.reading,
     settings,
     cacheSizes: false,
     scrollController: scrollController,
@@ -879,10 +879,10 @@ class _AlreadyExistsBanner extends StatelessWidget {
 
       // Piosenka z mejla jeszcze nie jest w warsztacie, ale porównujemy ją
       // i z apką, i z warsztatem — do niego zaraz trafi.
-      List<SongMatch<SongRaw>> matches = simProv.matchesFor(song);
+      List<SongMatch<Object>> matches = simProv.matchesFor(song);
       if(matches.isEmpty) return const SizedBox.shrink();
 
-      SongMatch<SongRaw> best = matches.first;
+      SongMatch<Object> best = matches.first;
       Color color = matchLevelColor(best.level);
 
       return Padding(

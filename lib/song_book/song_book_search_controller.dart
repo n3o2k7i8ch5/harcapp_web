@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:harcapp_core/comm_classes/text_utils.dart';
 import 'package:harcapp_core/song_book/song_search.dart';
 
 import 'published_song.dart';
@@ -7,10 +8,14 @@ import 'published_song.dart';
 /// strona, nie sam spis — żeby kliknięcie autora czy tagu w otwartej
 /// piosence mogło spis przefiltrować (jak w apce).
 ///
-/// Zasady trafień i ich kolejność są wspólne z apką ([searchSongs]).
+/// Frazę sprawdza [search] (baza śpiewnika, jak w apce), kolejność —
+/// [orderByMatch]. Wynik szukania, które w międzyczasie zastąpiło nowe,
+/// przepada.
 class SongBookSearchController extends ChangeNotifier{
 
   final List<PublishedSong> songs;
+  /// Piosenki pasujące do frazy: id → jak pasuje.
+  final Future<Map<String, SongSearchMatch>> Function(String phrase) search;
   final TextEditingController textController = TextEditingController();
 
   List<String> _checkedTags = [];
@@ -19,7 +24,9 @@ class SongBookSearchController extends ChangeNotifier{
   late List<PublishedSong> _results = songs;
   List<PublishedSong> get results => _results;
 
-  SongBookSearchController(this.songs);
+  SongBookSearchController(this.songs, {required this.search});
+
+  int _lastRunId = 0;
 
   String get phrase => textController.text;
 
@@ -27,51 +34,55 @@ class SongBookSearchController extends ChangeNotifier{
   bool get isNotEmpty => !isEmpty;
 
   /// Fraza wpisana ręcznie — pole tekstowe już ją ma.
-  void onPhraseChanged() => _run();
+  Future<void> onPhraseChanged() => _run();
 
   /// Fraza z zewnątrz (np. kliknięty autor): wpisuje ją też do pola.
-  void setPhrase(String phrase){
+  Future<void> setPhrase(String phrase){
     textController.text = phrase;
     _checkedTags = [];
-    _run();
+    return _run();
   }
 
-  void toggleTag(String tag){
+  Future<void> toggleTag(String tag){
     if(!_checkedTags.remove(tag)) _checkedTags = [..._checkedTags, tag]..sort();
     else _checkedTags = [..._checkedTags];
-    _run();
+    return _run();
   }
 
   /// Tylko ten jeden tag, bez frazy (np. kliknięty tag w piosence).
-  void showTag(String tag){
+  Future<void> showTag(String tag){
     textController.text = '';
     _checkedTags = [tag];
-    _run();
+    return _run();
   }
 
-  void clear(){
+  Future<void> clear(){
     textController.text = '';
     _checkedTags = [];
-    _run();
+    return _run();
   }
 
-  void _run(){
-    if(isEmpty)
+  Future<void> _run() async {
+    final int runId = ++_lastRunId;
+    final List<String> checkedTags = _checkedTags;
+    final Map<String, SongSearchMatch>? hits = searchableString(phrase).isEmpty?
+      null:
+      await search(phrase);
+    if(runId != _lastRunId) return;
+
+    if(hits == null && checkedTags.isEmpty)
       _results = songs;
     else
-      _results = [
-        for(final int i in searchSongs<PublishedSong>(
-          songs,
-          phrase,
-          entryOf: (song) => song.searchEntry,
-          filter: _checkedTags.isEmpty ? null : (song) => songHasTags(song, _checkedTags),
-        )!) songs[i],
-      ];
+      _results = orderByMatch(songs, (song) {
+        if(!songHasTags(song.header, checkedTags)) return null;
+        return hits == null? SongSearchMatch.titleStart: hits[song.id];
+      });
     notifyListeners();
   }
 
   @override
   void dispose() {
+    _lastRunId++; // trwające szukanie nie trafi już do nikogo
     textController.dispose();
     super.dispose();
   }

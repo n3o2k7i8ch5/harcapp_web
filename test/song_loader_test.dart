@@ -33,7 +33,8 @@ void main(){
   // debug), który widać dopiero w przeglądarce:
   // `flutter test --platform chrome test/song_loader_test.dart`.
   test('wczytuje każdą piosenkę z obu pul, choć oddaje wątek po każdej', () async {
-    final List<SongRaw> songs = await readPublishedSongs(_repository(official: 30, hidden: 5), slice: Duration.zero);
+    final List<SongRaw> songs = await readPublishedSongs(_repository(official: 30, hidden: 5),
+        const [SongPool.official, SongPool.hidden], SongRaw.fromApiRespMap, slice: Duration.zero);
 
     expect(songs.length, 35);
     expect(songs[29].id, 'o!_piosenka_29');
@@ -44,7 +45,7 @@ void main(){
     final repository = _repository(official: 3, hidden: 0);
     repository.codes[SongPool.official]!['o!_piosenka_1'] = jsonEncode({'parts': []});
 
-    final List<SongRaw> songs = await readPublishedSongs(repository);
+    final List<SongRaw> songs = await readPublishedSongs(repository, const [SongPool.official], SongRaw.fromApiRespMap);
 
     expect(songs.map((s) => s.id), ['o!_piosenka_0', 'o!_piosenka_2']);
   });
