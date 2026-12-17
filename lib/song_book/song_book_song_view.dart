@@ -18,11 +18,10 @@ import 'package:harcapp_web/common/show_message.dart';
 
 import 'song_book_search_controller.dart';
 
-/// Piosenka ze śpiewnika, otwierana z bazy ([SongBook.open]). Niedawno
-/// otwierana jest od razu, bez czekania. Po zmianie [songId] — od nowa:
-/// bez poprzedniej piosenki czy jej błędu i od góry. Transpozycję zapisuje
-/// w stanie użytkownika śpiewnika ([SongBook.userStates]) — tym, z którego
-/// piosenka ją czyta.
+/// Piosenka śpiewnika otwierana z bazy ([SongBook.open]); niedawno otwierana
+/// pojawia się od razu. Zmiana [songId] — widok od nowa (bez poprzedniej
+/// piosenki i błędu, przewinięcie od góry). Transpozycję zapisuje
+/// w [SongBook.userStates].
 class SongBookSongView extends StatefulWidget{
 
   final SongBook book;
@@ -38,7 +37,8 @@ class SongBookSongView extends StatefulWidget{
 
 class _SongBookSongViewState extends State<SongBookSongView>{
 
-  /// Niedawno otwierana — od razu, bez czekania; inaczej [opening].
+  /// Piosenka z pamięci [SongBook.opened], jeśli niedawno otwarta; inaczej
+  /// czekamy na [opening].
   DisplayedSong? opened;
   Future<DisplayedSong?>? opening;
 
@@ -119,9 +119,8 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
 
   late ScrollController scrollController;
 
-  /// Transpozycja o ton w górę albo w dół. Bez czekania, jak w apce: nowa
-  /// jest w stanie od razu (przeglądarka zapisuje ją w tle), a szablon zaraz
-  /// po tym sam rysuje chwyty od nowa.
+  /// Transpozycja o ton w górę/dół; bez czekania na zapis (jak w apce) — nowa
+  /// wartość jest od razu w stanie, a szablon sam przerysuje chwyty.
   void shift(TextSizeProvider textSizeProv, {required bool up}){
     final SongUserStateStore? userStates = widget.userStates;
     if(userStates == null) return;

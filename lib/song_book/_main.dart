@@ -28,9 +28,9 @@ class SongBookPage extends StatefulWidget{
   /// działa.
   final String? songSlug;
 
-  /// Wczytanie śpiewnika (ponawiane po błędzie) i śpiewnik już wczytany,
-  /// bez czekania; domyślnie [publishedSongBook]
-  /// i [loadedPublishedSongBook].
+  /// Funkcje wstrzykiwane do testów: wczytanie śpiewnika (ponawiane po
+  /// błędzie) i zwrot już wczytanego bez czekania. Domyślnie
+  /// [publishedSongBook] i [loadedPublishedSongBook].
   final Future<SongBook> Function() loadBook;
   final SongBook? Function() loadedBook;
 
@@ -98,8 +98,8 @@ class _SongBookPageState extends State<SongBookPage>{
   }
 
   /// Ponowne wczytanie po błędzie — nieudane otwarcie śpiewnika da się
-  /// ponowić ([publishedSongBook]). Klamry: `setState` nie przyjmie
-  /// funkcji, która oddaje `Future`.
+  /// ponowić ([publishedSongBook]). Blok w `setState`, bo callback nie może
+  /// zwracać `Future`.
   void retryLoad() => setState((){ bookFuture = widget.loadBook(); });
 
   @override
