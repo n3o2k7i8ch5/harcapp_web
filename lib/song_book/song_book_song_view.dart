@@ -35,9 +35,34 @@ class SongBookSongView extends StatefulWidget{
 
 class _SongBookSongViewState extends State<SongBookSongView>{
 
-  late final DisplayedSong? opened = widget.book.opened(widget.songId);
-  // Leniwie: niedawno otwieranej nie ma po co otwierać drugi raz.
-  late final Future<DisplayedSong?> opening = widget.book.open(widget.songId);
+  /// Niedawno otwierana — od razu, bez czekania; inaczej [opening].
+  DisplayedSong? opened;
+  Future<DisplayedSong?>? opening;
+
+  @override
+  void initState() {
+    super.initState();
+    _open();
+  }
+
+  @override
+  void didUpdateWidget(SongBookSongView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if(oldWidget.book != widget.book || oldWidget.songId != widget.songId) _open();
+  }
+
+  void _open(){
+    final String songId = widget.songId;
+    opened = widget.book.opened(songId);
+    if(opened != null){
+      opening = null;
+      return;
+    }
+    final Future<DisplayedSong?> future = widget.book.open(songId);
+    // Raz na otwarcie, nie przy każdym przebudowaniu.
+    future.then((_) {}, onError: (Object e) => debugPrint('Nie udało się wczytać piosenki $songId: $e'));
+    opening = future;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,10 +74,8 @@ class _SongBookSongViewState extends State<SongBookSongView>{
         final DisplayedSong? song = snapshot.data;
         if(song != null)
           return _SongBookSongWidget(song, onSearch: widget.onSearch);
-        if(snapshot.hasError){
-          debugPrint('Nie udało się wczytać piosenki ${widget.songId}: ${snapshot.error}');
+        if(snapshot.hasError)
           return SongBookMessage('Nie udało się wczytać piosenki', icon: MdiIcons.alertCircleOutline);
-        }
         if(snapshot.connectionState == ConnectionState.done)
           return SongBookMessage('Nie ma takiej piosenki', icon: MdiIcons.musicNoteOff);
         return const Center(child: CircularProgressIndicator());

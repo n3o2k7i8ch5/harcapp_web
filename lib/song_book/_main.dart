@@ -119,7 +119,9 @@ class _SongBookPageState extends State<SongBookPage>{
           );
 
           Widget body;
-          if(snapshot.hasError)
+          // Przy ponowieniu FutureBuilder trzyma stary błąd, póki nowe
+          // wczytywanie trwa — wtedy kółko, nie komunikat.
+          if(snapshot.connectionState == ConnectionState.done && snapshot.hasError)
             body = SongBookMessage(
               'Nie udało się wczytać śpiewnika. Spróbuj ponownie',
               icon: MdiIcons.refresh,

@@ -107,7 +107,7 @@ void main(){
     await _pumpSongView(tester, 'o!_ognisko');
     // Ikonka rozmiaru tekstu w widgecie piosenki przelewa się pod testową
     // czcionką — nie sprawa tej strony.
-    tester.takeException();
+    expect(tester.takeException(), anyOf(isNull, isA<FlutterError>()));
 
     expect(find.text('Płonie ognisko i szumią knieje'), findsOneWidget);
     expect(find.text('a C'), findsOneWidget);
@@ -130,10 +130,19 @@ void main(){
     expect(_book.opens, 1);
 
     await _pumpSongView(tester, 'o!_ognisko');
-    tester.takeException();
+    expect(tester.takeException(), anyOf(isNull, isA<FlutterError>()));
 
     expect(find.text('Płonie ognisko i szumią knieje'), findsOneWidget);
     expect(_book.opens, 1);
+  });
+
+  testWidgets('zmiana piosenki bez klucza otwiera nową', (tester) async {
+    await _pumpSongView(tester, 'o!_nie_ma');
+    expect(find.text('Nie ma takiej piosenki'), findsOneWidget);
+
+    await _pumpSongView(tester, 'o!_ognisko');
+    expect(tester.takeException(), anyOf(isNull, isA<FlutterError>()));
+    expect(find.text('Płonie ognisko i szumią knieje'), findsOneWidget);
   });
 
   testWidgets('piosenki nie ma w bazie: „Nie ma takiej piosenki”', (tester) async {
