@@ -51,12 +51,13 @@ Future<SongBook>? _songBook;
 /// przy pierwszym użyciu, i otwarty do końca — śpiewnik dla czytelników
 /// w nim szuka. Nieudane otwarcie da się ponowić.
 Future<SongBook> publishedSongBook() => _songBook ??= () async {
+  final SongBook book = SongBook(published: PublishedSongStore.bundled());
   try {
-    final SongBook book = SongBook(published: PublishedSongStore.bundled());
     await book.load();
     return book;
   } on Object {
     _songBook = null;
+    await book.close();
     rethrow;
   }
 }();
