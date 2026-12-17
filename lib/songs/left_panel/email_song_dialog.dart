@@ -19,7 +19,7 @@ import 'package:harcapp_core/song_book/parse_contrib_email_old_app.dart';
 import 'package:harcapp_core/song_book/similarity/similarity_widgets.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/widgets/song_widget_template.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/values/people/models.dart';
@@ -829,7 +829,7 @@ class _PersonBlockState extends State<_PersonBlock> with SingleTickerProviderSta
 
 class _SongPreviewBlock extends StatefulWidget {
 
-  final SongRaw song;
+  final SongDraft song;
 
   const _SongPreviewBlock({required this.song, super.key});
 
@@ -868,7 +868,7 @@ class _SongPreviewBlockState extends State<_SongPreviewBlock> {
 
 class _AlreadyExistsBanner extends StatelessWidget {
 
-  final SongRaw song;
+  final SongDraft song;
 
   const _AlreadyExistsBanner({required this.song});
 

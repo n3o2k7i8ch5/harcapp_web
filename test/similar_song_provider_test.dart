@@ -7,7 +7,7 @@ import 'package:harcapp_core/song_book/published_songs/published_songs_asset.dar
 import 'package:harcapp_core/song_book/piosenkomat/piosenkomat_data.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/song_book/song_origin.dart';
@@ -19,8 +19,8 @@ const _ognisko = 'Płonie ognisko i szumią knieje\nDrużynowy jest wśród nas\
 const _morze = 'Zupełnie inny tekst o morzu\nŻagle na wietrze i sól na wargach\nDaleko od lasu i od ogniska';
 const _gory = 'Hej góry moje góry\nWysoko pod chmury\nTam gdzie orzeł krąży\nA wiatr halny dąży';
 
-SongRaw song(String id, String title, String lyrics){
-  final s = SongRaw.empty(id: id);
+SongDraft song(String id, String title, String lyrics){
+  final s = SongDraft.empty(id: id);
   s.title = title;
   s.performers = ['Zespół'];
   s.hasRefren = false;
@@ -29,8 +29,8 @@ SongRaw song(String id, String title, String lyrics){
 }
 
 /// Śpiewnik apki jak na stronie: same nagłówki z odciskami.
-SimilarityIndex<SongHeader> published(List<SongRaw> songs) => SimilarityIndex([
-  for(final song in songs.map((s) => s.toSong()))
+SimilarityIndex<SongHeader> published(List<SongDraft> songs) => SimilarityIndex([
+  for(final song in songs.map((s) => s.asTyped()))
     (song: song.header, profile: SongSimilarityProfile.of(song)),
 ]);
 
@@ -49,14 +49,14 @@ void main(){
   });
 
   /// Provider porównujący z warsztatem złożonym z [songs].
-  SimilarSongProvider withWorkshop(List<SongRaw> songs) =>
+  SimilarSongProvider withWorkshop(List<SongDraft> songs) =>
       SimilarSongProvider.withIndex(_app(), workshop: WorkshopSongsProvider(songs));
 
   group('matchesFor:', (){
 
     test('apka i warsztat w jednej liście, od najsilniejszego, z podpisem skąd', (){
-      SongRaw edited = song('o!_probe', 'Morze', _ognisko);
-      SongRaw inWorkshop = song('o!_ognisko_kopia', 'Ognisko (kopia)', _ognisko);
+      SongDraft edited = song('o!_probe', 'Morze', _ognisko);
+      SongDraft inWorkshop = song('o!_ognisko_kopia', 'Ognisko (kopia)', _ognisko);
 
       List<SongMatch<Object>> got = withWorkshop([edited, inWorkshop]).matchesFor(edited);
 
@@ -69,12 +69,12 @@ void main(){
     });
 
     test('sama siebie w warsztacie nie jest trafieniem', (){
-      SongRaw edited = song('o!_nowa', 'Nowa piosenka', 'Tekst bez żadnego wspólnego słowa');
+      SongDraft edited = song('o!_nowa', 'Nowa piosenka', 'Tekst bez żadnego wspólnego słowa');
       expect(withWorkshop([edited]).matchesFor(edited), isEmpty);
     });
 
     test('pierwowzór poprawki idzie osobno, nie na listę', (){
-      SongRaw correction = song('o!_hej', 'Hej góry', _gory)
+      SongDraft correction = song('o!_hej', 'Hej góry', _gory)
         ..piosenkomatData = const PiosenkomatData(kind: SubmissionKind.correction, correctionTarget: 'o!_gory');
 
       expect(prov.matchesFor(correction), isEmpty,
@@ -88,8 +88,8 @@ void main(){
     });
 
     test('pierwowzór w warsztacie, gdy w apce go nie ma', (){
-      SongRaw orig = song('o!_lokalna', 'Lokalna', _morze);
-      SongRaw correction = song('o!_lokalna_v2', 'Lokalna v2', _morze)
+      SongDraft orig = song('o!_lokalna', 'Lokalna', _morze);
+      SongDraft correction = song('o!_lokalna_v2', 'Lokalna v2', _morze)
         ..piosenkomatData = const PiosenkomatData(kind: SubmissionKind.correction, correctionTarget: 'o!_lokalna');
 
       OriginalMatch? original = withWorkshop([orig, correction]).originalMatchOf(correction);
@@ -100,9 +100,9 @@ void main(){
     test('pierwowzór w warsztacie przy powtórzonym id: dowody ze znalezioną piosenką', (){
       // Dwie piosenki pod jednym id: porównanie ma iść z tą, którą wskazano
       // jako pierwowzór, a nie z tą, którą dałoby szukanie po id od nowa.
-      SongRaw first = song('o!_lokalna', 'Lokalna', _morze);
-      SongRaw second = song('o!_lokalna', 'Lokalna', _gory);
-      SongRaw correction = song('o!_lokalna_v2', 'Lokalna v2', _morze)
+      SongDraft first = song('o!_lokalna', 'Lokalna', _morze);
+      SongDraft second = song('o!_lokalna', 'Lokalna', _gory);
+      SongDraft correction = song('o!_lokalna_v2', 'Lokalna v2', _morze)
         ..piosenkomatData = const PiosenkomatData(kind: SubmissionKind.correction, correctionTarget: 'o!_lokalna');
 
       OriginalMatch? original = withWorkshop([second, first, correction]).originalMatchOf(correction);
@@ -113,7 +113,7 @@ void main(){
 
     test('pierwowzór znaleziony dopiero bez @wykonawca jest oznaczony jako zgadnięty', (){
       // Apka wskazała id sprzed zmiany wykonawcy — ta sama piosenka, ale domysł.
-      SongRaw correction = song('o!_hej', 'Hej góry', _gory)
+      SongDraft correction = song('o!_hej', 'Hej góry', _gory)
         ..piosenkomatData = const PiosenkomatData(kind: SubmissionKind.correction, correctionTarget: 'o!_gory@stary_zespol');
       OriginalMatch? original = prov.originalMatchOf(correction);
       expect(original?.match.id, 'o!_gory');
@@ -121,7 +121,7 @@ void main(){
     });
 
     test('kolizja id bez deklaracji to trafienie z SameId, nie pierwowzór', (){
-      SongRaw copy = song('o!_morze', 'Morze', _morze);
+      SongDraft copy = song('o!_morze', 'Morze', _morze);
       expect(prov.originalMatchOf(copy), isNull);
       List<SongMatch<Object>> got = prov.matchesFor(copy);
       expect(got.single.id, 'o!_morze');
@@ -134,14 +134,14 @@ void main(){
   group('cache:', (){
 
     test('ten sam obiekt bez zmian → ten sam wynik (tożsamość listy)', (){
-      SongRaw edited = song('o!_probe', 'Morze', _morze);
+      SongDraft edited = song('o!_probe', 'Morze', _morze);
       List<SongMatch<Object>> a = prov.matchesFor(edited);
       List<SongMatch<Object>> b = prov.matchesFor(edited);
       expect(identical(a, b), isTrue);
     });
 
     test('zmiana tytułu unieważnia wynik', (){
-      SongRaw edited = song('o!_probe', 'Morze', 'zupełnie własny tekst bez wspólnych słów');
+      SongDraft edited = song('o!_probe', 'Morze', 'zupełnie własny tekst bez wspólnych słów');
       expect(prov.matchesFor(edited).map((m) => m.id), ['o!_morze']);
 
       edited.title = 'Góry';
@@ -149,7 +149,7 @@ void main(){
     });
 
     test('zmiana samego pochodzenia unieważnia wynik', (){
-      SongRaw edited = song('o!_morze_kopia', 'Morze', _morze);
+      SongDraft edited = song('o!_morze_kopia', 'Morze', _morze);
       expect(prov.matchesFor(edited).first.level, MatchLevel.identical);
 
       edited.origins = const [SongOrigin(SongOriginType.film, 'Szczęki')];
@@ -158,8 +158,8 @@ void main(){
     });
 
     test('edycja piosenki w warsztacie unieważnia wynik', (){
-      SongRaw edited = song('o!_probe', 'Nic z apki', 'zupełnie własny tekst bez wspólnych słów');
-      SongRaw other = song('o!_inna', 'Inna', 'tekst innej piosenki, też własny');
+      SongDraft edited = song('o!_probe', 'Nic z apki', 'zupełnie własny tekst bez wspólnych słów');
+      SongDraft other = song('o!_inna', 'Inna', 'tekst innej piosenki, też własny');
       WorkshopSongsProvider workshop = WorkshopSongsProvider([edited, other]);
       SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workshop: workshop);
       expect(prov.matchesFor(edited), isEmpty);
@@ -171,7 +171,7 @@ void main(){
     });
 
     test('dołożenie piosenki do warsztatu unieważnia wynik', (){
-      SongRaw edited = song('o!_probe', 'Nic z apki', 'zupełnie własny tekst bez wspólnych słów');
+      SongDraft edited = song('o!_probe', 'Nic z apki', 'zupełnie własny tekst bez wspólnych słów');
       WorkshopSongsProvider workshop = WorkshopSongsProvider([edited]);
       SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workshop: workshop);
       expect(prov.matchesFor(edited), isEmpty);
@@ -182,8 +182,8 @@ void main(){
     });
 
     test('zdjęcie piosenki z warsztatu unieważnia wynik', (){
-      SongRaw edited = song('o!_probe', 'Nic z apki', 'zupełnie własny tekst bez wspólnych słów');
-      SongRaw other = song('o!_inna', 'Nic z apki', 'tekst innej piosenki, też własny');
+      SongDraft edited = song('o!_probe', 'Nic z apki', 'zupełnie własny tekst bez wspólnych słów');
+      SongDraft other = song('o!_inna', 'Nic z apki', 'tekst innej piosenki, też własny');
       WorkshopSongsProvider workshop = WorkshopSongsProvider([edited, other]);
       SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workshop: workshop);
       expect(prov.matchesFor(edited), hasLength(1));
@@ -196,8 +196,8 @@ void main(){
     test('po edycji jednej piosenki odciski pozostałych nie liczą się od nowa', (){
       // Po tym poznajemy przyrostowość: indeks po zmianie trzyma te same
       // obiekty odcisków dla piosenek, których nikt nie ruszał.
-      SongRaw a = song('o!_a', 'A', 'pierwszy własny tekst');
-      SongRaw b = song('o!_b', 'B', 'drugi własny tekst');
+      SongDraft a = song('o!_a', 'A', 'pierwszy własny tekst');
+      SongDraft b = song('o!_b', 'B', 'drugi własny tekst');
       WorkshopSongsProvider workshop = WorkshopSongsProvider([a, b]);
       SimilarSongProvider prov = SimilarSongProvider.withIndex(_app(), workshop: workshop);
 
@@ -235,7 +235,7 @@ void main(){
       int notified = 0;
       slow.addListener(() => notified++);
 
-      SongRaw edited = song('o!_probe', 'Morze', 'zupełnie własny tekst bez wspólnych słów');
+      SongDraft edited = song('o!_probe', 'Morze', 'zupełnie własny tekst bez wspólnych słów');
       expect(slow.matchesFor(edited).map((m) => m.id), ['o!_morze'], reason: 'pierwszy wynik od razu');
 
       edited.title = 'Góry';
@@ -265,7 +265,7 @@ void main(){
     });
 
     test('similarSongsSummary: jedno — co i skąd; kilka — ile i najbliższe', (){
-      SongRaw edited = song('o!_probe', 'Morze', _ognisko);
+      SongDraft edited = song('o!_probe', 'Morze', _ognisko);
       List<SongMatch<Object>> got = prov.matchesFor(edited);
       expect(similarSongsSummary(got),
           '2 podobne piosenki — najbliżej „Płonie ognisko” w apce: ta sama piosenka, drobne różnice');
@@ -294,13 +294,13 @@ void main(){
       SimilarityIndex<SongHeader> app = SimilarityIndex(await readPublishedSongs(book, pools, publishedSongSimilarityEntry, slice: const Duration(days: 1)));
       // Ten sam śpiewnik drugi raz — jak po imporcie do warsztatu: inne
       // obiekty, ta sama treść.
-      List<SongRaw> imported = await readPublishedSongs(book, pools, SongRaw.fromSong, slice: const Duration(days: 1));
+      List<SongDraft> imported = await readPublishedSongs(book, pools, SongDraft.fromSong, slice: const Duration(days: 1));
       await book.close();
       SimilarSongProvider all = SimilarSongProvider.withIndex(app, workshop: WorkshopSongsProvider(imported));
 
       expect(app.length, imported.length);
       List<String> notInApp = [
-        for(SongRaw song in imported)
+        for(SongDraft song in imported)
           if(all.matchesFor(song).firstOrNull case final best
               when best?.source != MatchSource.published || best?.id != song.id || best?.level != MatchLevel.identical)
             '${song.id}: ${best?.detail}',

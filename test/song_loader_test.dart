@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/song.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/songs/utils/song_loader.dart';
 
 Song _song(String id, String title) => Song.fromMap(id, {
@@ -23,7 +23,7 @@ _FakeSongBook _book({required int official, required int hidden}) => _FakeSongBo
   SongPool.hidden: [for(int i = 0; i < hidden; i++) _song('oc!_niejawna_$i', 'Niejawna $i')],
 });
 
-SongRaw _raw(Song song) => SongRaw.fromSong(song);
+SongDraft _raw(Song song) => SongDraft.fromSong(song);
 
 void main(){
 
@@ -31,7 +31,7 @@ void main(){
   // debug), który widać dopiero w przeglądarce:
   // `flutter test --platform chrome test/song_loader_test.dart`.
   test('wczytuje każdą piosenkę z obu pul, choć oddaje wątek po każdej', () async {
-    final List<SongRaw> songs = await readPublishedSongs(_book(official: 30, hidden: 5),
+    final List<SongDraft> songs = await readPublishedSongs(_book(official: 30, hidden: 5),
         const [SongPool.official, SongPool.hidden], _raw, slice: Duration.zero);
 
     expect(songs.length, 35);

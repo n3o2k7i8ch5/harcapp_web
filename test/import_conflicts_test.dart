@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/piosenkomat/piosenkomat_data.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/songs/left_panel/import_conflict_dialog.dart';
 
-SongRaw _song(String id, {PiosenkomatData? data}){
-  SongRaw song = SongRaw.empty();
+SongDraft _song(String id, {PiosenkomatData? data}){
+  SongDraft song = SongDraft.empty();
   song.id = id;
   song.title = id;
   song.piosenkomatData = data;
@@ -15,8 +15,8 @@ void main(){
 
   test('final-correction: poprawka bez śladu piosenkomatu, poznana po id', (){
     // `review --push` zdejmuje pole `piosenkomat` i ustawia id poprawianej piosenki.
-    SongRaw existing = _song('o!_roadtrip@dream&pmbata');
-    SongRaw imported = _song('o!_roadtrip@dream&pmbata');
+    SongDraft existing = _song('o!_roadtrip@dream&pmbata');
+    SongDraft imported = _song('o!_roadtrip@dream&pmbata');
 
     List<ImportConflict> conflicts = findImportConflicts([imported], [existing]);
 
@@ -26,8 +26,8 @@ void main(){
   });
 
   test('candidates-correction: poprawka o innym id, poznana po correctionTarget', (){
-    SongRaw existing = _song('o!_ukraina');
-    SongRaw imported = _song(
+    SongDraft existing = _song('o!_ukraina');
+    SongDraft imported = _song(
         'o!_hej_sokoly',
         data: const PiosenkomatData(
             kind: SubmissionKind.correction,
@@ -43,21 +43,21 @@ void main(){
   });
 
   test('basedOnSongId to nie kolizja — przerobiona z cudzej to inna piosenka', (){
-    SongRaw original = _song('o!_barka');
-    SongRaw derived = _song('o!_moja_barka')..basedOnSongId = 'o!_barka';
+    SongDraft original = _song('o!_barka');
+    SongDraft derived = _song('o!_moja_barka')..basedOnSongId = 'o!_barka';
     expect(findImportConflicts([derived], [original]), isEmpty);
   });
 
   test('id powtórzone w warsztacie: kolizja wymienia obie stare', (){
-    SongRaw a = _song('o!_x');
-    SongRaw b = _song('o!_x');
+    SongDraft a = _song('o!_x');
+    SongDraft b = _song('o!_x');
     List<ImportConflict> conflicts = findImportConflicts([_song('o!_x')], [a, b]);
     expect(conflicts.single.existing, unorderedEquals([a, b]));
   });
 
   test('piosenka z tej samej paczki importu nie jest własnym pierwowzorem', (){
-    SongRaw a = _song('o!_ta_sama');
-    SongRaw b = _song('o!_ta_sama');
+    SongDraft a = _song('o!_ta_sama');
+    SongDraft b = _song('o!_ta_sama');
     expect(findImportConflicts([a, b], [a, b]), isEmpty);
   });
 

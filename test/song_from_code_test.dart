@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/songs/left_panel/song_from_code.dart';
 
-String _codeWithoutId(String title) => jsonEncode((SongRaw.empty(id: 'x')..title = title).toApiJsonMap(withId: false));
+String _codeWithoutId(String title) => jsonEncode((SongDraft.empty(id: 'x')..title = title).toMap());
 
 void main(){
   group('songFromCode', (){

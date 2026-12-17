@@ -6,7 +6,7 @@ import 'package:harcapp_core/comm_widgets/app_bar.dart';
 import 'package:harcapp_core/comm_widgets/app_card.dart';
 import 'package:harcapp_core/song_book/similarity/similarity_widgets.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/consts.dart';
@@ -38,7 +38,7 @@ IconData matchSourceIcon(MatchSource source) => switch(source){
 /// edytorem i dla okna mejla, żeby oba wyglądały tak samo.
 Future<void> showSimilarSongViewer(
     BuildContext context,
-    { required SongRaw currentSong,
+    { required SongDraft currentSong,
       required List<SongMatch<Object>> matches,
       OriginalMatch? original,
       String title = 'Podobne piosenki',
@@ -65,7 +65,7 @@ Future<void> showSimilarSongViewer(
 /// podpisany osobno: nie jest „podobny”, jest tym, co poprawiasz.
 class SimilarSongViewerDialog extends StatefulWidget{
 
-  final SongRaw currentSong;
+  final SongDraft currentSong;
   final List<SongMatch<Object>> matches;
   final OriginalMatch? original;
   final String title;

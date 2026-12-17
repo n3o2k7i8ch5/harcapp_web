@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/song_part_editor_template/song_part_editor.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
@@ -14,7 +14,7 @@ import 'package:harcapp_web/songs/song_address.dart';
 /// the workshop.
 RoutedDialog? songPartEditorDialogAt(BuildContext context, GoRouterState state){
   String? key = state.pathParameters[workshopSongKeyParam];
-  SongRaw? song = key == null ? null : WorkshopSongsProvider.of(context).songByKey(key);
+  SongDraft? song = key == null ? null : WorkshopSongsProvider.of(context).songByKey(key);
   if(song == null) return null;
 
   String partParam = state.pathParameters[songPartParam] ?? '';
@@ -34,7 +34,7 @@ RoutedDialog? songPartEditorDialogAt(BuildContext context, GoRouterState state){
 /// back (the dialog's, the browser's) or a tap outside drops them.
 class SongPartEditorDialog extends StatefulWidget{
 
-  final SongRaw song;
+  final SongDraft song;
   final SongPart part;
 
   /// Which verse [part] is (from 1); null for the refrain.

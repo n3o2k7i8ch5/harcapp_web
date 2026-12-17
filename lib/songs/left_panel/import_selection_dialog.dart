@@ -8,7 +8,7 @@ import 'package:harcapp_core/comm_widgets/app_button.dart';
 import 'package:harcapp_core/comm_widgets/dialog/base.dart';
 import 'package:harcapp_core/comm_widgets/search_field.dart';
 import 'package:harcapp_core/comm_widgets/simple_button.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:harcapp_web/songs/utils/song_search.dart';
@@ -18,8 +18,8 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 /// faktycznie mają trafić do śpiewnika.
 void showImportSelectionDialog(
     BuildContext context,
-    { required List<SongRaw> songs,
-      required void Function(List<SongRaw> selectedSongs) onImport,
+    { required List<SongDraft> songs,
+      required void Function(List<SongDraft> selectedSongs) onImport,
     }) => openBaseDialog(
     context: context,
     maxWidth: songDialogWidth,
@@ -28,8 +28,8 @@ void showImportSelectionDialog(
 
 class ImportSelectionDialog extends StatefulWidget{
 
-  final List<SongRaw> songs;
-  final void Function(List<SongRaw> selectedSongs) onImport;
+  final List<SongDraft> songs;
+  final void Function(List<SongDraft> selectedSongs) onImport;
 
   const ImportSelectionDialog({required this.songs, required this.onImport, super.key});
 
@@ -42,13 +42,13 @@ class ImportSelectionDialogState extends State<ImportSelectionDialog>{
 
   static const String HINT_NO_TITLE = 'Brak tytułu.';
 
-  List<SongRaw> get songs => widget.songs;
+  List<SongDraft> get songs => widget.songs;
 
-  late Set<SongRaw> selected;
+  late Set<SongDraft> selected;
   late TextEditingController searchController;
   String searchPhrase = '';
 
-  List<SongRaw> get displayedSongs{
+  List<SongDraft> get displayedSongs{
     if(searchPhrase.isEmpty) return songs;
     return searchSongs(songs, searchPhrase);
   }
@@ -66,13 +66,13 @@ class ImportSelectionDialogState extends State<ImportSelectionDialog>{
     super.dispose();
   }
 
-  void toggle(SongRaw song) => setState((){
+  void toggle(SongDraft song) => setState((){
     if(selected.contains(song)) selected.remove(song);
     else selected.add(song);
   });
 
   void toggleAll(){
-    List<SongRaw> displayed = displayedSongs;
+    List<SongDraft> displayed = displayedSongs;
     bool allSelected = displayed.every(selected.contains);
     setState((){
       if(allSelected) selected.removeAll(displayed);
@@ -82,7 +82,7 @@ class ImportSelectionDialogState extends State<ImportSelectionDialog>{
 
   void import(){
     if(selected.isEmpty) return;
-    List<SongRaw> selectedSongs = songs.where(selected.contains).toList();
+    List<SongDraft> selectedSongs = songs.where(selected.contains).toList();
     popPage(context);
     widget.onImport(selectedSongs);
   }
@@ -90,7 +90,7 @@ class ImportSelectionDialogState extends State<ImportSelectionDialog>{
   @override
   Widget build(BuildContext context){
 
-    List<SongRaw> displayed = displayedSongs;
+    List<SongDraft> displayed = displayedSongs;
     bool allDisplayedSelected = displayed.isNotEmpty && displayed.every(selected.contains);
 
     return Column(
@@ -124,7 +124,7 @@ class ImportSelectionDialogState extends State<ImportSelectionDialog>{
             itemCount: displayed.length,
             itemBuilder: (context, index){
 
-              SongRaw song = displayed[index];
+              SongDraft song = displayed[index];
               bool isSelected = selected.contains(song);
 
               String title = song.title;

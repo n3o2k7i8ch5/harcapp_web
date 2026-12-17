@@ -1,11 +1,12 @@
 import 'package:harcapp_core/values/people/contributor_ref.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song_element.dart';
+import 'package:harcapp_core/song_book/youtube_video_id.dart';
 import 'package:harcapp_core/values/people/models.dart';
 import 'package:harcapp_web/songs/old/song_basic_data.dart';
 import 'package:harcapp_web/songs/old/song_element_old.dart';
 
-SongRaw parseOldCode(String id, String code){
+SongDraft parseOldCode(String id, String code){
   SongBasicData1 basicData = SongBasicData1.parse(id, code);
 
   List<String> parts = code.split('<');
@@ -33,7 +34,7 @@ SongRaw parseOldCode(String id, String code){
     songElements.add(SongElement(songElementOld.getText(), songElementOld.getChords(), false));
   }
 
-  return SongRaw(
+  return SongDraft(
     id: id,
     title: basicData.title,
     hidTitles: [],
@@ -44,7 +45,7 @@ SongRaw parseOldCode(String id, String code){
     contributorData: null,
     youtubeVideoId: basicData.youtubeLink==null?
       null:
-      SongRaw.ytLinkToVideoId(basicData.youtubeLink!),
+      youtubeVideoIdFromLink(basicData.youtubeLink!),
 
     tags: basicData.tags,
 

@@ -8,7 +8,7 @@ import 'package:harcapp_core/comm_widgets/dialog/base.dart';
 import 'package:harcapp_core/comm_widgets/simple_button.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/similarity/similarity_widgets.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:harcapp_web/songs/song_compare_preview.dart';
@@ -17,8 +17,8 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 /// Importowana piosenka i to, co ona zastaje w warsztacie pod tym samym id.
 class ImportConflict{
 
-  final SongRaw imported;
-  final List<SongRaw> existing;
+  final SongDraft imported;
+  final List<SongDraft> existing;
 
   const ImportConflict(this.imported, this.existing);
 
@@ -52,26 +52,26 @@ enum ImportConflictChoice{
 /// a piosenka przerobiona z cudzej i importowana obok oryginału to nie
 /// kolizja — to inna piosenka, która pamięta, z czego powstała.
 List<ImportConflict> findImportConflicts(
-    List<SongRaw> imported,
-    List<SongRaw> workshop,
+    List<SongDraft> imported,
+    List<SongDraft> workshop,
 ){
 
-  SongIdIndex<SongRaw> ids = SongIdIndex(workshop, (s) => s.id);
+  SongIdIndex<SongDraft> ids = SongIdIndex(workshop, (s) => s.id);
 
-  Set<SongRaw> importedSet = Set.identity()..addAll(imported);
-  bool fromImport(SongRaw s) => importedSet.contains(s);
+  Set<SongDraft> importedSet = Set.identity()..addAll(imported);
+  bool fromImport(SongDraft s) => importedSet.contains(s);
 
   List<ImportConflict> conflicts = [];
 
-  for(SongRaw song in imported){
-    // Set po tożsamości: `SongRaw` nie nadpisuje `==`, a ta sama piosenka
+  for(SongDraft song in imported){
+    // Set po tożsamości: `SongDraft` nie nadpisuje `==`, a ta sama piosenka
     // może wyjść i po id, i po celu poprawki.
-    Set<SongRaw> existing = {
+    Set<SongDraft> existing = {
       // Dokładnie to id. Samo dopasowanie bez `@wykonawca` kolizją nie jest.
-      for(SongRaw s in ids.allByExactId(song.id))
+      for(SongDraft s in ids.allByExactId(song.id))
         if(!fromImport(s)) s,
       if(song.piosenkomatData?.correctionTarget case final target?)
-        for(SongRaw s in ids.allById(target))
+        for(SongDraft s in ids.allById(target))
           if(!fromImport(s)) s,
     };
 
@@ -90,7 +90,7 @@ List<ImportConflict> findImportConflicts(
 void showImportConflictDialog(
     BuildContext context,
     { required List<ImportConflict> conflicts,
-      required void Function(Map<SongRaw, ImportConflictChoice> choices) onResolved,
+      required void Function(Map<SongDraft, ImportConflictChoice> choices) onResolved,
     }) => openBaseDialog(
     context: context,
     maxWidth: 2*songPreviewWidth + 6*Dimen.sideMarg,
@@ -104,7 +104,7 @@ void showImportConflictDialog(
 class ImportConflictDialog extends StatefulWidget{
 
   final List<ImportConflict> conflicts;
-  final void Function(Map<SongRaw, ImportConflictChoice> choices) onResolved;
+  final void Function(Map<SongDraft, ImportConflictChoice> choices) onResolved;
 
   const ImportConflictDialog({required this.conflicts, required this.onResolved, super.key});
 
@@ -122,7 +122,7 @@ class ImportConflictDialogState extends State<ImportConflictDialog>{
   /// Czy wybór ma pójść na wszystkie kolejne kolizje - jak „tak samo dla
   /// pozostałych” w oknie kopiowania plików.
   late bool applyToAll;
-  late Map<SongRaw, ImportConflictChoice> choices;
+  late Map<SongDraft, ImportConflictChoice> choices;
 
   ImportConflict get conflict => conflicts[index];
 
@@ -163,8 +163,8 @@ class ImportConflictDialogState extends State<ImportConflictDialog>{
   @override
   Widget build(BuildContext context){
     final List<Similarity> similarities = compare(
-      SongSimilarityProfile.of(conflict.imported.toSong()),
-      SongSimilarityProfile.of(conflict.existing.first.toSong()),
+      SongSimilarityProfile.of(conflict.imported.asTyped()),
+      SongSimilarityProfile.of(conflict.existing.first.asTyped()),
     );
 
     return ConstrainedBox(

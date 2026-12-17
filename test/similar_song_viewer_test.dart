@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:harcapp_web/color_pack.dart';
 import 'package:harcapp_web/songs/providers.dart';
@@ -12,8 +12,8 @@ import 'package:harcapp_web/songs/song_preview_widget.dart';
 const _ognisko = 'Płonie ognisko i szumią knieje\nDrużynowy jest wśród nas';
 const _morze = 'Zupełnie inny tekst o morzu\nŻagle na wietrze i sól na wargach';
 
-SongRaw song(String id, String title, String lyrics){
-  final s = SongRaw.empty(id: id);
+SongDraft song(String id, String title, String lyrics){
+  final s = SongDraft.empty(id: id);
   s.title = title;
   s.hasRefren = false;
   s.songParts = [SongPart.from(SongElement(lyrics, 'a d e', false))];
@@ -34,10 +34,10 @@ void main(){
   final morze = song('o!_morze', 'Morze', _morze);
   final ognisko = song('o!_ognisko', 'Płonie ognisko', _ognisko);
 
-  SongSimilarityProfile profileOf(SongRaw s) => SongSimilarityProfile.of(s.toSong());
+  SongSimilarityProfile profileOf(SongDraft s) => SongSimilarityProfile.of(s.asTyped());
 
-  List<SongMatch<SongRaw>> matchesFor(SongRaw probe, List<SongRaw> songs) =>
-      SimilarityIndex<SongRaw>([for(final s in songs) (song: s, profile: profileOf(s))]).matches(profileOf(probe));
+  List<SongMatch<SongDraft>> matchesFor(SongDraft probe, List<SongDraft> songs) =>
+      SimilarityIndex<SongDraft>([for(final s in songs) (song: s, profile: profileOf(s))]).matches(profileOf(probe));
 
   testWidgets('lista trafień: skąd i poziom przy każdym; klik przełącza środek', (tester) async {
     tester.view.physicalSize = const Size(1800, 1200);

@@ -5,7 +5,7 @@ import 'package:harcapp_core/comm_widgets/app_button.dart';
 import 'package:harcapp_core/comm_widgets/app_card.dart';
 import 'package:harcapp_core/comm_widgets/app_text_field_hint.dart';
 import 'package:harcapp_core/values/dimen.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song_pool.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:provider/provider.dart';
@@ -15,7 +15,7 @@ import '../providers.dart';
 
 class SongIdEditorDialog extends StatefulWidget{
 
-  final SongRaw song;
+  final SongDraft song;
 
   SongIdEditorDialog(this.song, {super.key});
 
@@ -26,7 +26,7 @@ class SongIdEditorDialog extends StatefulWidget{
 
 class SongIdEditorDialogState extends State<SongIdEditorDialog>{
 
-  SongRaw get song => widget.song;
+  SongDraft get song => widget.song;
 
   bool get isHidden => allSongsProvider.isHidden(song)!;
   SongPool get _pool => isHidden? SongPool.hidden: SongPool.official;
@@ -90,7 +90,7 @@ class SongIdEditorDialogState extends State<SongIdEditorDialog>{
 
 }
 
-void showSongIdEditorDialog(BuildContext context, SongRaw song) => showDialog(
+void showSongIdEditorDialog(BuildContext context, SongDraft song) => showDialog(
   context: context,
   builder: (context) => SongIdEditorDialog(song)
 );

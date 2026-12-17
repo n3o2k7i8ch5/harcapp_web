@@ -116,7 +116,7 @@ class SongPreviewWidgetState extends State<SongPreviewWidget>{
                 width: 400,
                 child: songPrevProv.code?
                 SelectableText(
-                    _songCodeEncoder.convert(currItemProv.song.toApiJsonMap(withPiosenkomatData: true))
+                    _songCodeEncoder.convert({currItemProv.song.id: currItemProv.song.toMap(withPiosenkomatData: true)})
                 ):
                 SongWidgetTemplate(
                   currItemProv.song.preview,

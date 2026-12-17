@@ -3,14 +3,14 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/playback/song_audio.dart';
 import 'package:harcapp_core/song_book/providers.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:harcapp_web/color_pack.dart';
 import 'package:harcapp_web/songs/song_compare_preview.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
 
-SongRaw song(String id, {String? yt}) {
-  final s = SongRaw.empty(id: id);
+SongDraft song(String id, {String? yt}) {
+  final s = SongDraft.empty(id: id);
   s.title = 'Piosenka';
   s.youtubeVideoId = yt;
   s.hasRefren = false;
