@@ -1,6 +1,6 @@
 import 'package:harcapp_core/comm_classes/sha_pref.dart';
 import 'package:harcapp_core/comm_widgets/chord_shifter.dart';
-import 'package:harcapp_core/song_book/parse_song.dart';
+import 'package:harcapp_core/song_book/song.dart';
 import 'package:harcapp_core/song_book/song_rate.dart';
 import 'package:harcapp_core/song_book/song_reading.dart';
 
@@ -9,22 +9,17 @@ String _shaPrefChordShift(String songId) => 'SHA_PREF_SONG_BOOK_CHORD_SHIFT_$son
 /// Piosenka śpiewnika na stronie: tylko do czytania, za to z transpozycją
 /// chwytów, zapamiętywaną w przeglądarce osobno dla każdej piosenki.
 ///
-/// Strona trzyma cały śpiewnik u siebie, więc nagłówek i treść liczone są
-/// raz, przy wczytaniu. Szuka baza śpiewnika (`PublishedSongsLoader.search`).
+/// Strona trzyma cały śpiewnik u siebie, więc piosenka wczytywana jest raz.
+/// Szuka baza śpiewnika (`PublishedSongsLoader.search`).
 class WebSongView implements SongReaderState{
 
-  final SongHeader header;
-  final SongContent content;
+  final Song song;
 
-  WebSongView(this.header, this.content);
+  WebSongView(this.song);
 
-  /// Piosenka z mapy (jak w `.hrcpsng`). Rzuca, gdy to nie piosenka.
-  factory WebSongView.fromSongMap(String id, Map map){
-    final (:header, :content) = parseSong(id, map);
-    return WebSongView(header, content);
-  }
-
-  String get id => header.id;
+  SongHeader get header => song.header;
+  SongContent get content => song.content;
+  String get id => song.id;
 
   /// Fragment adresu: id bez przedrostka oficjalnej piosenki.
   String get slug => SongPool.official.withoutIdPrefix(id);

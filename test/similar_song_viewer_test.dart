@@ -34,7 +34,7 @@ void main(){
   final morze = song('o!_morze', 'Morze', _morze);
   final ognisko = song('o!_ognisko', 'Płonie ognisko', _ognisko);
 
-  SongSimilarityProfile profileOf(SongRaw s) => SongSimilarityProfile.ofParsed(s.parsed);
+  SongSimilarityProfile profileOf(SongRaw s) => SongSimilarityProfile.of(s.toSong());
 
   List<SongMatch<SongRaw>> matchesFor(SongRaw probe, List<SongRaw> songs) =>
       SimilarityIndex<SongRaw>([for(final s in songs) (song: s, profile: profileOf(s))]).matches(profileOf(probe));

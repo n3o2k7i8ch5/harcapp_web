@@ -1,68 +1,63 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
-import 'package:harcapp_core/song_book/legacy_song_map.dart';
-import 'package:harcapp_core/song_book/parse_song.dart';
-import 'package:harcapp_core/song_book/published_songs/published_songs_store.dart';
-import 'package:harcapp_core/song_book/repository/local_song_repository.dart';
-import 'package:harcapp_core/song_book/repository/song_repository.dart';
+import 'package:harcapp_core/song_book/published_songs/published_song_store.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
+import 'package:harcapp_core/song_book/song.dart';
+import 'package:harcapp_core/song_book/song_book.dart';
 import 'package:harcapp_core/song_book/song_reading.dart';
 
 /// Co tyle strona oddaje wątek przy wczytywaniu śpiewnika — na webie
 /// `compute` nie ma osobnego wątku, więc długie wczytywanie idzie kawałkami.
 const Duration loadSlice = Duration(milliseconds: 12);
 
-/// Piosenki z [pools] w [repository], w kolejności śpiewnika, każda
-/// z mapy z pliku (jak w `.hrcpsng`) przez [songOf]. Zepsuta pojedyncza
-/// piosenka wypada, reszta zostaje.
+/// Piosenki z [pools] w [book], w kolejności śpiewnika, każda zamieniona
+/// przez [entryOf]. Piosenka, której [entryOf] nie zamieni, wypada, reszta
+/// zostaje.
 Future<List<T>> readPublishedSongs<T>(
-    SongRepository repository,
+    SongBook book,
     List<SongPool> pools,
-    T Function(String id, Map map) songOf,
+    T Function(Song song) entryOf,
     {Duration slice = loadSlice}) async {
-  final List<T> songs = [];
+  final List<T> entries = [];
   final Stopwatch sw = Stopwatch()..start();
   for(final SongPool pool in pools){
-    final Map<String, String> codes = await repository.allCodes(pool);
+    final List<Song> songs = await book.songs(pool);
     // Płaska pętla z klamrami: DDC (web w trybie debug) kończy `for-in` bez
     // klamer z `await` w środku po pierwszym obrocie.
-    for(final MapEntry(key: id, value: code) in codes.entries){
-      final T? song = _songOf(id, code, songOf);
-      if(song != null) songs.add(song);
+    for(final Song song in songs){
+      final T? entry = _entryOf(song, entryOf);
+      if(entry != null) entries.add(entry);
       if(sw.elapsed >= slice){
         await Future<void>.delayed(Duration.zero);
         sw.reset();
       }
     }
   }
-  return songs;
+  return entries;
 }
 
-T? _songOf<T>(String id, String code, T Function(String id, Map map) songOf){
+T? _entryOf<T>(Song song, T Function(Song song) entryOf){
   try {
-    return songOf(id, jsonDecode(code));
+    return entryOf(song);
   } on Object catch(e, s){
-    debugPrint('Pominięto piosenkę $id: $e\n$s');
+    debugPrint('Pominięto piosenkę ${song.id}: $e\n$s');
     return null;
   }
 }
 
-Future<SongRepository>? _repository;
+Future<SongBook>? _songBook;
 
 /// Śpiewnik apki dla całej strony: plik bazy z assetów `harcapp_core`
-/// otwarty w pamięci przeglądarki. Otwierany raz, przy pierwszym użyciu,
-/// i otwarty do końca — śpiewnik dla czytelników w nim szuka. Nieudane
-/// otwarcie da się ponowić.
-Future<SongRepository> publishedSongRepository() => _repository ??= () async {
+/// otwarty w pamięci przeglądarki, bez własnych piosenek. Otwierany raz,
+/// przy pierwszym użyciu, i otwarty do końca — śpiewnik dla czytelników
+/// w nim szuka. Nieudane otwarcie da się ponowić.
+Future<SongBook> publishedSongBook() => _songBook ??= () async {
+  final SongBook book = SongBook(published: PublishedSongStore.bundled());
   try {
-    final SongRepository repository = LocalSongRepository(
-      published: DriftPublishedSongsStore.bundled(),
-    );
-    await repository.open();
-    return repository;
+    await book.load();
+    return book;
   } on Object {
-    _repository = null;
+    _songBook = null;
+    await book.close();
     rethrow;
   }
 }();
@@ -74,24 +69,20 @@ Future<SongRepository> publishedSongRepository() => _repository ??= () async {
 /// czasu `SimilarSongProvider.loaded` jest `false`).
 Future<SimilarityIndex<SongHeader>> loadPublishedSongsSimilarityIndex() async {
   final List<SimilarityEntry<SongHeader>> entries = await readPublishedSongs(
-    await publishedSongRepository(),
+    await publishedSongBook(),
     const [SongPool.official, SongPool.hidden],
     publishedSongSimilarityEntry,
   );
   return SimilarityIndex.inSlices(entries, slice: loadSlice);
 }
 
-/// Piosenka śpiewnika z mapy (jak w `.hrcpsng`) jako wpis indeksu podobnych:
-/// sam nagłówek i odcisk. Stare klucze zamienione jak przy każdym wejściu
-/// piosenki z zewnątrz.
-SimilarityEntry<SongHeader> publishedSongSimilarityEntry(String id, Map map){
-  final (:header, :content) = parseSong(id, upgradeLegacySongMap(map));
-  return (song: header, profile: SongSimilarityProfile.of(header, content));
-}
+/// Piosenka śpiewnika jako wpis indeksu podobnych: sam nagłówek i odcisk.
+SimilarityEntry<SongHeader> publishedSongSimilarityEntry(Song song) =>
+    (song: song.header, profile: SongSimilarityProfile.of(song));
 
 /// Pełna piosenka śpiewnika apki do podglądu porównania — z bazy, dopiero gdy
 /// ktoś ją otworzy. `null`, gdy w bazie jej nie ma.
 Future<SongReading?> publishedSongReading(SongHeader header) async {
-  final SongContent? content = await (await publishedSongRepository()).content(header.id);
-  return content == null? null: SongReading(header, content);
+  final Song? song = await (await publishedSongBook()).song(header.id);
+  return song == null? null: SongReading(header, song.content);
 }
