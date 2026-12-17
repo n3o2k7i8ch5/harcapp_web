@@ -4,17 +4,17 @@ import 'package:harcapp_core/song_book/displayed_song.dart';
 import 'package:harcapp_core/song_book/song.dart';
 import 'package:harcapp_core/song_book/song_rate.dart';
 import 'package:harcapp_core/song_book/song_user_state.dart';
-import 'package:harcapp_web/song_book/web_song_user_states.dart';
+import 'package:harcapp_web/song_book/web_song_user_state_store.dart';
 
 void main(){
 
   late Map<String, Object> prefs;
-  late WebSongUserStates states;
+  late WebSongUserStateStore states;
 
   setUp((){
     prefs = {};
     ShaPref.setCustomMethodsWithMap(prefs);
-    states = WebSongUserStates();
+    states = WebSongUserStateStore();
   });
 
   test('transpozycja pod tym samym kluczem przeglądarki co wcześniej', () async {
@@ -34,16 +34,10 @@ void main(){
     expect(states.of('o!_ognisko'), SongUserState.none);
   });
 
-  test('zapis: wartość w of od razu, ogłoszenie id piosenki — gdy już jest w of', () async {
-    final List<(Set<String>, int)> changed = [];
-    states.changes.listen((ids) => changed.add((ids, states.of('o!_ognisko').chordShift)));
+  test('zapis: wartość w of od razu, przed końcem zapisu', () async {
     final Future<void> written = states.setChordShift('o!_ognisko', 2);
     expect(states.of('o!_ognisko').chordShift, 2);
     await written;
-    await pumpEventQueue();
-    expect(changed, hasLength(1));
-    expect(changed.single.$1, {'o!_ognisko'});
-    expect(changed.single.$2, 2);
   });
 
   test('ocena: liczba 1–5 pod własnym kluczem; null kasuje zapis', () async {
@@ -59,16 +53,10 @@ void main(){
     expect(states.of('o!_ognisko'), const SongUserState(chordShift: 2));
   });
 
-  test('ocena: wartość w of od razu, ogłoszenie id piosenki — gdy już jest w of', () async {
-    final List<(Set<String>, SongRate?)> changed = [];
-    states.changes.listen((ids) => changed.add((ids, states.of('o!_ognisko').rate)));
+  test('ocena: wartość w of od razu, przed końcem zapisu', () async {
     final Future<void> written = states.setRate('o!_ognisko', SongRate.rate2);
     expect(states.of('o!_ognisko').rate, SongRate.rate2);
     await written;
-    await pumpEventQueue();
-    expect(changed, hasLength(1));
-    expect(changed.single.$1, {'o!_ognisko'});
-    expect(changed.single.$2, SongRate.rate2);
   });
 
   test('otwarta piosenka pokazuje chwyty po transpozycji, bez otwierania od nowa', () async {

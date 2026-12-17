@@ -7,10 +7,11 @@ import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_core/song_book/song.dart';
 import 'package:harcapp_core/song_book/song_search_fields.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
+import 'package:harcapp_core/song_book/song_user_state.dart';
 import 'package:harcapp_web/color_pack.dart';
 import 'package:harcapp_web/song_book/song_book_address.dart';
 import 'package:harcapp_web/song_book/song_book_song_view.dart';
-import 'package:harcapp_web/song_book/web_song_user_states.dart';
+import 'package:harcapp_web/song_book/web_song_user_state_store.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
 
 Song _song(String id, String title, {String text = 'Płonie ognisko i szumią knieje', int verses = 1}) => Song.fromMap(id, {
@@ -19,7 +20,7 @@ Song _song(String id, String title, {String text = 'Płonie ognisko i szumią kn
 });
 
 /// Stan użytkownika piosenek w testach — wstrzykiwany, nie globalny.
-final WebSongUserStates _userStates = WebSongUserStates();
+final WebSongUserStateStore _userStates = WebSongUserStateStore();
 
 /// Śpiewnik bez bazy: tyle, ile czyta strona śpiewnika. Liczy otwarcia.
 /// Otwarcie piosenki z [pending] czeka, aż test je dokończy; z [failing]
@@ -33,6 +34,9 @@ class _FakeSongBook extends Fake implements SongBook{
   final Map<String, Completer<void>> pending = {};
   final Set<String> failing = {};
   int opens = 0;
+
+  @override
+  SongUserStateStore get userStates => _userStates;
 
   @override
   List<SongHeader> headers(SongPool pool) => [
@@ -82,7 +86,7 @@ Future<void> _pumpSongView(WidgetTester tester, String songId, {bool settle = tr
   await tester.pumpWidget(HarcAppSongBook(
     Builder(builder: (context) => MaterialApp(
       theme: const ColorPackGraphite().themeData(context),
-      home: Material(child: SongBookSongView(_book, songId, onSearch: (_) {}, userStates: _userStates)),
+      home: Material(child: SongBookSongView(_book, songId, onSearch: (_) {})),
     )),
     SongBaseSettings(),
   ));

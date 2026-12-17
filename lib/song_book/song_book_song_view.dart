@@ -17,21 +17,19 @@ import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/common/show_message.dart';
 
 import 'song_book_search_controller.dart';
-import 'web_song_user_states.dart';
 
 /// Piosenka ze śpiewnika, otwierana z bazy ([SongBook.open]). Niedawno
 /// otwierana jest od razu, bez czekania. Po zmianie [songId] — od nowa:
-/// bez poprzedniej piosenki czy jej błędu i od góry.
+/// bez poprzedniej piosenki czy jej błędu i od góry. Transpozycję zapisuje
+/// w stanie użytkownika śpiewnika ([SongBook.userStates]) — tym, z którego
+/// piosenka ją czyta.
 class SongBookSongView extends StatefulWidget{
 
   final SongBook book;
   final String songId;
   final void Function(void Function(SongBookSearchController controller) apply) onSearch;
 
-  /// Zapis transpozycji; `null` — [webSongUserStates].
-  final SongUserStateStore? userStates;
-
-  const SongBookSongView(this.book, this.songId, {required this.onSearch, this.userStates, super.key});
+  const SongBookSongView(this.book, this.songId, {required this.onSearch, super.key});
 
   @override
   State<SongBookSongView> createState() => _SongBookSongViewState();
@@ -72,7 +70,7 @@ class _SongBookSongViewState extends State<SongBookSongView>{
   /// Z kluczem: inna piosenka to nowy stan widżetu — przewinięcie od góry.
   Widget songWidget(DisplayedSong song) => _SongBookSongWidget(
     song,
-    userStates: widget.userStates ?? webSongUserStates,
+    userStates: widget.book.userStates,
     onSearch: widget.onSearch,
     key: ValueKey(song.id),
   );
@@ -102,7 +100,10 @@ class _SongBookSongViewState extends State<SongBookSongView>{
 class _SongBookSongWidget extends StatefulWidget{
 
   final DisplayedSong song;
-  final SongUserStateStore userStates;
+
+  /// Zapis transpozycji; `null` — bez zapisu (śpiewnik bez stanu
+  /// użytkownika).
+  final SongUserStateStore? userStates;
   final void Function(void Function(SongBookSearchController controller) apply) onSearch;
 
   const _SongBookSongWidget(this.song, {required this.userStates, required this.onSearch, super.key});
@@ -122,8 +123,10 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
   /// jest w stanie od razu (przeglądarka zapisuje ją w tle), a szablon zaraz
   /// po tym sam rysuje chwyty od nowa.
   void shift(TextSizeProvider textSizeProv, {required bool up}){
+    final SongUserStateStore? userStates = widget.userStates;
+    if(userStates == null) return;
     final int chordShift = song.state.chordShift;
-    unawaited(widget.userStates.setChordShift(
+    unawaited(userStates.setChordShift(
       song.id,
       up? ChordShifter.shiftToneUp(chordShift): ChordShifter.shiftToneDown(chordShift),
     ));
