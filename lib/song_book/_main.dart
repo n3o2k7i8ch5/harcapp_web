@@ -198,7 +198,7 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
   // Inne chwyty bywają szersze — tekst trzeba przemierzyć na nowo.
   void _afterShift(BuildContext context, TextSizeProvider textSizeProv){
     textSizeProv.recalculate(
-      song.reading,
+      song.displayed,
       chordsVisible: ShowChordsProvider.of(context).showChords,
       textScaler: MediaQuery.textScalerOf(context),
     );
@@ -223,7 +223,7 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
 
   @override
   Widget build(BuildContext context) => SongWidgetTemplate(
-    song.reading,
+    song.displayed,
     ShowChordsProvider.of(context).settings,
     scrollController: scrollController,
     topScreenPadding: 0,
