@@ -858,7 +858,7 @@ class _SongPreviewBlockState extends State<_SongPreviewBlock> {
 
   @override
   Widget build(BuildContext context) => SongWidgetTemplate(
-    widget.song.reading,
+    widget.song.preview,
     settings,
     cacheSizes: false,
     scrollController: scrollController,

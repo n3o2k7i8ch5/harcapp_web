@@ -119,7 +119,7 @@ class SongPreviewWidgetState extends State<SongPreviewWidget>{
                     _songCodeEncoder.convert(currItemProv.song.toApiJsonMap(withPiosenkomatData: true))
                 ):
                 SongWidgetTemplate(
-                  currItemProv.song.reading,
+                  currItemProv.song.preview,
                   settings,
                   cacheSizes: false,
                   scrollController: scrollController,

@@ -7,7 +7,7 @@ import 'package:harcapp_core/song_book/similarity/similarity_widgets.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/song_book/playback/widgets/song_playback_bar.dart';
-import 'package:harcapp_core/song_book/song_reading.dart';
+import 'package:harcapp_core/song_book/displayed_song.dart';
 import 'package:harcapp_core/song_book/widgets/song_widget_template.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
@@ -71,7 +71,7 @@ class _SongComparePreviewState extends State<SongComparePreview>{
   late ScrollController scrollController;
   late SongBaseSettings settings;
   /// Pełna piosenka śpiewnika apki — wczytywana raz na piosenkę.
-  Future<SongReading?>? published;
+  Future<DisplayedSong?>? published;
 
   @override
   void initState() {
@@ -88,8 +88,8 @@ class _SongComparePreviewState extends State<SongComparePreview>{
       published = _load(widget.published);
   }
 
-  static Future<SongReading?>? _load(SongHeader? header) =>
-      header == null? null: publishedSongReading(header);
+  static Future<DisplayedSong?>? _load(SongHeader? header) =>
+      header == null? null: publishedDisplayedSong(header);
 
   @override
   void dispose() {
@@ -160,11 +160,11 @@ class _SongComparePreviewState extends State<SongComparePreview>{
 
           Expanded(
             child: switch(widget.song){
-              final SongRaw song => songWidget(song.reading),
-              null => FutureBuilder<SongReading?>(
+              final SongRaw song => songWidget(song.preview),
+              null => FutureBuilder<DisplayedSong?>(
                 future: published,
                 builder: (context, snapshot) => switch(snapshot){
-                  AsyncSnapshot(data: final SongReading reading) => songWidget(reading),
+                  AsyncSnapshot(data: final DisplayedSong song) => songWidget(song),
                   AsyncSnapshot(connectionState: ConnectionState.done) => Center(
                     child: Text(
                       'Nie udało się wczytać tej piosenki ze śpiewnika.',
@@ -182,8 +182,8 @@ class _SongComparePreviewState extends State<SongComparePreview>{
     );
   }
 
-  Widget songWidget(SongReading reading) => SongWidgetTemplate(
-    reading,
+  Widget songWidget(DisplayedSong song) => SongWidgetTemplate(
+    song,
     settings,
     scrollController: scrollController,
     playbackBar: PlaybackBarMode.preview,

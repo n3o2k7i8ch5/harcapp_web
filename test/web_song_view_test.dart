@@ -67,11 +67,11 @@ void main(){
     });
 
     test('bez oceny; chwyty przesunięte o zapamiętaną transpozycję', (){
-      expect(song.rate, isNull);
-      expect(song.reading.chords, 'a C\nG a');
+      expect(song.displayed.state.rate, isNull);
+      expect(song.displayed.chords, 'a C\nG a');
       song.shiftChordsUp();
       expect(song.chordShift, 1);
-      expect(song.reading.chords, 'b Cis\nGis b');
+      expect(song.displayed.chords, 'b Cis\nGis b');
     });
 
   });
