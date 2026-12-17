@@ -95,6 +95,30 @@ void main(){
       expect(songMatchesPhrase(kacyk, 'o!_kadryl'), isFalse);
     });
 
+    test('przedrostek puli szuka tylko po id w tej puli', (){
+      final ocalenie = SongRaw.empty(id: 'o!_ocalenie')..title = 'Ocalenie';
+      final okopy = SongRaw.empty(id: 'oc!_1944_w_okopie')..title = 'Okopy';
+      final matura = SongRaw.empty(id: 'o!_ballada_o_maturze')..title = 'Ballada o maturze';
+      final own = SongRaw.empty(id: '3f2b9c1e-own')..title = 'Ognisko';
+      expect(songMatchesPhrase(ocalenie, 'oc!_'), isFalse);
+      expect(songMatchesPhrase(okopy, 'o!_'), isFalse);
+      expect(songMatchesPhrase(own, 'o!_'), isFalse);
+      expect(songMatchesPhrase(matura, 'o!_m'), isFalse);
+      expect(songMatchesPhrase(okopy, 'oc!_1944'), isTrue);
+      expect(songMatchesPhrase(SongRaw.empty(id: 'o!_kingston_town@ub40')..title = 'X', 'o!_kingston_town@ub4'), isTrue);
+    });
+
+    test('przedrostek puli: wielkość liter i spacje bez znaczenia', (){
+      expect(songMatchesPhrase(kacyk, 'O!_KACYK'), isTrue);
+      expect(songMatchesPhrase(hidden, ' OC!_ '), isTrue);
+    });
+
+    test('niepełny przedrostek puli szuka jak zwykła fraza', (){
+      expect(songMatchesPhrase(kacyk, 'o!'), isFalse);
+      expect(songMatchesPhrase(hidden, 'oc!'), isFalse);
+      expect(songMatchesPhrase(SongRaw.empty(id: 'o!_x')..title = 'Ocean', 'oc!'), isTrue);
+    });
+
     test('withId: false pomija id', (){
       expect(songMatchesPhrase(kacyk, 'kacyk', withId: false), isFalse);
       expect(songMatchesPhrase(kacyk, 'o!_', withId: false), isFalse);
