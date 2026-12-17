@@ -5,15 +5,16 @@ import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 /// piosenek w lewym panelu, i przez okno wyboru piosenek do importu, żeby
 /// "Szukaj" znaczyło wszędzie to samo.
 ///
-/// `searchableString` zbija ogonki i spacje, więc "zolw" znajdzie "Żółw".
+/// `searchableCompact` składa litery tak samo jak szukanie w śpiewniku
+/// (`searchableWords`) i zbija spacje, więc "zolw" znajdzie "Żółw".
 /// Pochodzenie też — "Kraina lodu" znajdzie "Mam tę moc".
 bool songMatchesPhrase(SongRaw song, String phrase, {bool withId = true}){
-  String simplifiedPhrase = searchableString(phrase);
+  String simplifiedPhrase = searchableCompact(phrase);
   if(simplifiedPhrase.isEmpty) return true;
 
-  if(searchableString(song.title).contains(simplifiedPhrase)) return true;
-  if(song.origins.any((origin) => searchableString(origin.value).contains(simplifiedPhrase))) return true;
-  if(withId && searchableString(song.id).contains(simplifiedPhrase)) return true;
+  if(searchableCompact(song.title).contains(simplifiedPhrase)) return true;
+  if(song.origins.any((origin) => searchableCompact(origin.value).contains(simplifiedPhrase))) return true;
+  if(withId && searchableCompact(song.id).contains(simplifiedPhrase)) return true;
 
   return false;
 }
