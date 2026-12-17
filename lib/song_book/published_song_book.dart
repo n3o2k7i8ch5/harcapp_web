@@ -1,4 +1,4 @@
-import 'package:harcapp_core/song_book/published_songs/published_song_store.dart';
+import 'package:harcapp_core/song_book/published_songs/db/drift_published_song_store.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
 
 import 'web_song_user_states.dart';
@@ -15,7 +15,7 @@ SongBook? _loaded;
 /// do końca. Nieudane otwarcie da się ponowić.
 Future<SongBook> publishedSongBook() => _loading ??= () async {
   final SongBook book = SongBook(
-    published: PublishedSongStore.bundled(),
+    published: DriftPublishedSongStore.bundled(),
     userStates: webSongUserStates,
   );
   try {
