@@ -82,8 +82,8 @@ class _SongPartEditorDialogState extends State<SongPartEditorDialog>{
           initChords: widget.part.chords,
           initShifted: widget.part.shift,
           isRefren: widget.isRefren,
-          onTextChanged: (newText, _) => text = newText,
-          onChordsChanged: (newChords, _) => chords = newChords,
+          onTextChanged: (newText) => text = newText,
+          onChordsChanged: (newChords) => chords = newChords,
           onShiftedChanged: (newShifted) => shifted = newShifted,
           // Back (the app bar's default) drops the changes, the check keeps them.
           onConfirm: confirm,
