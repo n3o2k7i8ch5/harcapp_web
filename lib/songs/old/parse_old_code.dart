@@ -1,6 +1,5 @@
 import 'package:harcapp_core/values/people/contributor_ref.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
-import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:harcapp_core/song_book/youtube_video_id.dart';
 import 'package:harcapp_core/values/people/models.dart';
 import 'package:harcapp_web/songs/old/song_basic_data.dart';
@@ -11,19 +10,20 @@ SongDraft parseOldCode(String id, String code){
 
   List<String> parts = code.split('<');
 
-  SongElement? refrenElement;
+  SongPart refrenPart = SongPart.empty();
   bool hasRefren = parts[1].isNotEmpty;
   if (hasRefren) {
     SongElementOld refrenElementOld = SongElementOld.decodeOld(parts[1]);
-    refrenElement = SongElement(refrenElementOld.getText(), refrenElementOld.getChords(), true);
+    refrenPart = SongPart(refrenElementOld.getText(), refrenElementOld.getChords(), true);
   }
 
   String? firstElementChords;
-  List<SongElement?> songElements = [];
+  List<SongPart> songParts = [];
   for(int i=2; i<parts.length; i++)
   {
     if (parts[i].isEmpty) {
-      songElements.add(refrenElement);
+      if(!hasRefren) throw FormatException('parseOldCode: powtórzenie refrenu bez refrenu');
+      songParts.add(SongPart.repeat(refrenPart));
       continue;
     }
 
@@ -31,7 +31,7 @@ SongDraft parseOldCode(String id, String code){
     firstElementChords ??= zwrotkaElements[0];
 
     SongElementOld songElementOld = SongElementOld.decodeOld(parts[i], firstElementChords: firstElementChords);
-    songElements.add(SongElement(songElementOld.getText(), songElementOld.getChords(), false));
+    songParts.add(SongPart(songElementOld.getText(), songElementOld.getChords(), false));
   }
 
   return SongDraft(
@@ -54,8 +54,8 @@ SongDraft parseOldCode(String id, String code){
     showRelDateDay: false,
 
     hasRefren: hasRefren,
-    refrenPart: refrenElement == null? SongPart.empty():SongPart.from(refrenElement),
+    refrenPart: refrenPart,
 
-    songParts: songElements.map((e) => SongPart.from(e!)).toList(),
+    songParts: songParts,
   );
 }

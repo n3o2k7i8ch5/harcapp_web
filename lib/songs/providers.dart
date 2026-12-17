@@ -554,7 +554,7 @@ class SimilarSongProvider extends ChangeNotifier{
     if(_profiles[song] case (final cachedRevision, final profile) when cachedRevision == revision)
       return profile;
 
-    SongSimilarityProfile profile = SongSimilarityProfile.of(song.asTyped());
+    SongSimilarityProfile profile = SongSimilarityProfile.of(song.asEntered());
     _profiles[song] = (revision, profile);
     return profile;
   }
@@ -565,7 +565,7 @@ class SimilarSongProvider extends ChangeNotifier{
     _PublishedSongsComparison? cached = _publishedSongsComparisons[song];
     if(cached != null && cached.signature == sig) return cached;
 
-    SongSimilarityProfile profile = SongSimilarityProfile.of(song.asTyped());
+    SongSimilarityProfile profile = SongSimilarityProfile.of(song.asEntered());
     final target = correctionTargetLookupOf(song, app);
     SongHeader? original = target?.song;
     // Odcisk pierwowzoru jest tylko w indeksie (treści nie trzymamy), więc

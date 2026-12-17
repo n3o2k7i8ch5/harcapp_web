@@ -17,7 +17,6 @@ import 'package:harcapp_web/songs/part_chord_player.dart';
 import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
-import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:provider/provider.dart';
 
@@ -101,12 +100,12 @@ Future<(FakeBrowser, GoRouter)> _pumpApp(WidgetTester tester) async {
   _Workshop.created = 0;
   a = _song('o!_a', 'A');
   b = _song('o!_b', 'B')
-    ..refrenPart = SongPart.from(SongElement('ref', '', true))
+    ..refrenPart = SongPart('ref', '', true)
     ..songParts = [];
   b.songParts.addAll([
-    SongPart.from(SongElement('pierwsza', '', false)),
-    SongPart(b.refrenPart.element, false),
-    SongPart.from(SongElement('druga', '', false)),
+    SongPart('pierwsza', '', false),
+    (SongPart.repeat(b.refrenPart)..isError = false),
+    SongPart('druga', '', false),
   ]);
   c = _song('o!_c', 'C');
   all = WorkshopSongsProvider([a, b, c]);

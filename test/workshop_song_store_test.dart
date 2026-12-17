@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/piosenkomat/piosenkomat_data.dart';
 import 'package:harcapp_core/song_book/piosenkomat/song_issue.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
-import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:harcapp_web/idb.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/workshop_song_store.dart';
@@ -16,7 +15,7 @@ SongDraft song(String id, String title, {String lyrics = 'Płonie ognisko i szum
   s.title = title;
   s.performers = ['Zespół'];
   s.hasRefren = false;
-  s.songParts = [SongPart.from(SongElement(lyrics, 'a d e', false))];
+  s.songParts = [SongPart(lyrics, 'a d e', false)];
   return s;
 }
 
@@ -32,10 +31,10 @@ SongDraft fullSong(String id, String title){
   s.youtubeVideoId = 'dQw4w9WgXcQ';
   s.basedOnSongId = 'o!_pierwowzor';
   s.hasRefren = true;
-  s.refrenPart = SongPart.from(SongElement('Refren leci tak', 'C G', true));
+  s.refrenPart = SongPart('Refren leci tak', 'C G', true);
   s.songParts = [
-    SongPart.from(SongElement('Zwrotka pierwsza', 'a d', false)),
-    SongPart.from(s.refrenPart.element),
+    SongPart('Zwrotka pierwsza', 'a d', false),
+    SongPart.repeat(s.refrenPart),
   ];
   s.piosenkomatData = PiosenkomatData(
     kind: SubmissionKind.correction,
@@ -267,7 +266,7 @@ void main(){
       store.puts.clear();
 
       for(final text in ['raz', 'dwa', 'trzy']){
-        a.songParts = [SongPart.from(SongElement(text, 'a', false))];
+        a.songParts = [SongPart(text, 'a', false)];
         prov.edited(a);
         await tester.pump(const Duration(milliseconds: 300));
         expect(store.puts, isEmpty, reason: 'w trakcie pisania nic się nie zapisuje');

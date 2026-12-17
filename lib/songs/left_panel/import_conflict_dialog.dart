@@ -163,8 +163,8 @@ class ImportConflictDialogState extends State<ImportConflictDialog>{
   @override
   Widget build(BuildContext context){
     final List<Similarity> similarities = compare(
-      SongSimilarityProfile.of(conflict.imported.asTyped()),
-      SongSimilarityProfile.of(conflict.existing.first.asTyped()),
+      SongSimilarityProfile.of(conflict.imported.asEntered()),
+      SongSimilarityProfile.of(conflict.existing.first.asEntered()),
     );
 
     return ConstrainedBox(
