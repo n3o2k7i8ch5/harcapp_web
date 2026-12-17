@@ -119,6 +119,21 @@ void main(){
       expect(songMatchesPhrase(SongRaw.empty(id: 'o!_x')..title = 'Ocean', 'oc!'), isTrue);
     });
 
+    test('searchSongs: filtruje, zachowuje kolejność, słowa w id puli własnej', (){
+      final own = SongRaw.empty(id: '3f2b9c1e-own')..title = 'Ognisko';
+      final other = SongRaw.empty(id: 'a1-b2')..title = 'Inna';
+      final all = [other, own, kacyk, hidden];
+
+      expect(searchSongs(all, '3f2b9c1e'), [own]);
+      expect(searchSongs(all, 'own'), [own]);
+      expect(searchSongs(all, 'f2b'), isEmpty);
+      expect(searchSongs(all, 'own', withId: false), isEmpty);
+      expect(searchSongs(all, 'kacyk'), [kacyk]);
+      expect(searchSongs(all, 'oc!_'), [hidden]);
+      expect(searchSongs(all, ''), all);
+      expect(searchSongs(all, ' :- '), all);
+    });
+
     test('withId: false pomija id', (){
       expect(songMatchesPhrase(kacyk, 'kacyk', withId: false), isFalse);
       expect(songMatchesPhrase(kacyk, 'o!_', withId: false), isFalse);

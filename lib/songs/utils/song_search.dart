@@ -19,27 +19,34 @@ import 'package:harcapp_core/song_book/song_pool.dart';
 /// - inna fraza szuka też po słowach id bez przedrostka puli - przedrostek
 ///   nie skleja się z pierwszym słowem, więc "ok" nie znajdzie `o!_kacyk`.
 bool songMatchesPhrase(SongRaw song, String phrase, {bool withId = true}){
-  if(withId && _idPrefixPool(phrase) != null)
-    return song.id.toLowerCase().startsWith(phrase.trim().toLowerCase());
+  if(withId && _startsWithPoolPrefix(phrase))
+    return _matchesIdPrefix(song, phrase);
 
-  final String searchable = searchableWords(phrase);
-  if(searchable.isEmpty) return true;
+  return _matchesWords(song, searchableWords(phrase), withId);
+}
 
+/// Czy [phrase] zaczyna się od przedrostka puli (`o!_`, `oc!_`).
+bool _startsWithPoolPrefix(String phrase) => !SongPool.ofId(phrase.trim().toLowerCase()).isOwn;
+
+bool _matchesIdPrefix(SongRaw song, String phrase) =>
+    song.id.toLowerCase().startsWith(phrase.trim().toLowerCase());
+
+/// [searchable] - już złożone słowa frazy (niepuste).
+bool _matchesWords(SongRaw song, String searchable, bool withId){
   if(containsSearchPhrase(searchableWords(song.title), searchable)) return true;
   if(song.origins.any((origin) => containsSearchPhrase(searchableWords(origin.value), searchable))) return true;
-  if(withId){
-    final SongPool pool = SongPool.ofId(song.id);
-    if(containsSearchPhrase(searchableWords(pool.withoutIdPrefix(song.id)), searchable)) return true;
-  }
-
+  if(withId && containsSearchPhrase(searchableWords(song.pool.withoutIdPrefix(song.id)), searchable)) return true;
   return false;
 }
 
-/// Pula, której przedrostkiem id zaczyna się [phrase]; `null` - żadna.
-SongPool? _idPrefixPool(String phrase){
-  final SongPool pool = SongPool.ofId(phrase.trim().toLowerCase());
-  return pool.isOwn? null: pool;
-}
+/// Fraza liczona raz dla całej listy. Pusta fraza albo same znaki
+/// interpunkcyjne zwracają wszystkie piosenki (jak `contributorsMatching`
+/// w aplikacji).
+List<SongRaw> searchSongs(Iterable<SongRaw> songs, String phrase, {bool withId = true}){
+  if(withId && _startsWithPoolPrefix(phrase))
+    return songs.where((song) => _matchesIdPrefix(song, phrase)).toList();
 
-List<SongRaw> searchSongs(Iterable<SongRaw> songs, String phrase, {bool withId = true}) =>
-    songs.where((song) => songMatchesPhrase(song, phrase, withId: withId)).toList();
+  final String searchable = searchableWords(phrase);
+  if(searchable.isEmpty) return songs.toList();
+  return songs.where((song) => _matchesWords(song, searchable, withId)).toList();
+}
