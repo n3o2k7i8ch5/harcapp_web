@@ -12,7 +12,6 @@ import 'package:harcapp_core/song_book/song_search.dart';
 /// przepada.
 class SongBookSearchController extends ChangeNotifier{
 
-  /// Spis śpiewnika w jego kolejności.
   final List<SongHeader> songs;
   /// Piosenki pasujące do frazy: id → jak pasuje.
   final Future<Map<String, SongSearchMatch>> Function(String phrase) search;

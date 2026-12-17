@@ -43,13 +43,11 @@ T? _entryOf<T>(Song song, T Function(Song song) entryOf){
   }
 }
 
-/// Cały śpiewnik apki (oficjalne i niejawne) jako indeks do porównań:
-/// nagłówki z odciskami. Treści piosenek indeks nie trzyma — trzymać jej dla
-/// ~2,8 tys. piosenek nie ma po co, a do podglądu czyta ją z bazy
-/// [publishedDisplayedSong]. W trakcie liczenia w pamięci jest naraz treść
-/// jednej puli (odczyt [SongBook.songs]); po jej przeliczeniu idzie do
-/// sprzątnięcia. Indeks dochodzi w tle (do tego czasu
-/// `SimilarSongProvider.loaded` jest `false`).
+/// Cały śpiewnik apki (oficjalne i niejawne) jako indeks podobnych: nagłówki
+/// z odciskami; treści nie trzyma (~2,8 tys. piosenek), podgląd czyta ją
+/// z bazy ([publishedDisplayedSong]). W trakcie liczenia w pamięci jest treść
+/// jednej puli ([SongBook.songs]), potem do sprzątnięcia. Indeks dochodzi
+/// w tle (do tego czasu `SimilarSongProvider.loaded` jest `false`).
 Future<SimilarityIndex<SongHeader>> loadPublishedSongsSimilarityIndex() async {
   final List<SimilarityEntry<SongHeader>> entries = await readPublishedSongs(
     await publishedSongBook(),
