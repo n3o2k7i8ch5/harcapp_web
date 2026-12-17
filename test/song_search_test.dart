@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song_origin.dart';
 import 'package:harcapp_web/songs/utils/song_search.dart';
 
@@ -7,10 +7,10 @@ void main(){
 
   // Id nieprzejrzyste: litery fraz nie mogą się znaleźć w id, więc test pada,
   // gdy tytuł i pochodzenie nie są składane jak w szukaniu w śpiewniku.
-  SongRaw songOf(String title, [List<SongOrigin> origins = const []]) =>
-      SongRaw.empty(id: 'id-x')..title = title..origins = origins;
+  SongDraft songOf(String title, [List<SongOrigin> origins = const []]) =>
+      SongDraft.empty(id: 'id-x')..title = title..origins = origins;
 
-  bool matches(SongRaw song, String phrase) => songMatchesPhrase(song, phrase, withId: false);
+  bool matches(SongDraft song, String phrase) => songMatchesPhrase(song, phrase, withId: false);
 
   final mamTeMoc = songOf('Mam tę moc', const [SongOrigin(SongOriginType.animation, 'Kraina lodu')]);
 
@@ -63,9 +63,9 @@ void main(){
 
   group('id', (){
 
-    final kacyk = SongRaw.empty(id: 'o!_kacyk')..title = 'Zupełnie inny tytuł';
-    final hidden = SongRaw.empty(id: 'oc!_alone')..title = 'Zupełnie inny tytuł';
-    final dreaming = SongRaw.empty(id: 'o!_california_dreaming@mamas')..title = 'X';
+    final kacyk = SongDraft.empty(id: 'o!_kacyk')..title = 'Zupełnie inny tytuł';
+    final hidden = SongDraft.empty(id: 'oc!_alone')..title = 'Zupełnie inny tytuł';
+    final dreaming = SongDraft.empty(id: 'o!_california_dreaming@mamas')..title = 'X';
 
     test('po słowach id bez przedrostka puli', (){
       expect(songMatchesPhrase(kacyk, 'kacyk'), isTrue);
@@ -96,16 +96,16 @@ void main(){
     });
 
     test('przedrostek puli szuka tylko po id w tej puli', (){
-      final ocalenie = SongRaw.empty(id: 'o!_ocalenie')..title = 'Ocalenie';
-      final okopy = SongRaw.empty(id: 'oc!_1944_w_okopie')..title = 'Okopy';
-      final matura = SongRaw.empty(id: 'o!_ballada_o_maturze')..title = 'Ballada o maturze';
-      final own = SongRaw.empty(id: '3f2b9c1e-own')..title = 'Ognisko';
+      final ocalenie = SongDraft.empty(id: 'o!_ocalenie')..title = 'Ocalenie';
+      final okopy = SongDraft.empty(id: 'oc!_1944_w_okopie')..title = 'Okopy';
+      final matura = SongDraft.empty(id: 'o!_ballada_o_maturze')..title = 'Ballada o maturze';
+      final own = SongDraft.empty(id: '3f2b9c1e-own')..title = 'Ognisko';
       expect(songMatchesPhrase(ocalenie, 'oc!_'), isFalse);
       expect(songMatchesPhrase(okopy, 'o!_'), isFalse);
       expect(songMatchesPhrase(own, 'o!_'), isFalse);
       expect(songMatchesPhrase(matura, 'o!_m'), isFalse);
       expect(songMatchesPhrase(okopy, 'oc!_1944'), isTrue);
-      expect(songMatchesPhrase(SongRaw.empty(id: 'o!_kingston_town@ub40')..title = 'X', 'o!_kingston_town@ub4'), isTrue);
+      expect(songMatchesPhrase(SongDraft.empty(id: 'o!_kingston_town@ub40')..title = 'X', 'o!_kingston_town@ub4'), isTrue);
     });
 
     test('przedrostek puli: wielkość liter i spacje bez znaczenia', (){
@@ -116,12 +116,12 @@ void main(){
     test('niepełny przedrostek puli szuka jak zwykła fraza', (){
       expect(songMatchesPhrase(kacyk, 'o!'), isFalse);
       expect(songMatchesPhrase(hidden, 'oc!'), isFalse);
-      expect(songMatchesPhrase(SongRaw.empty(id: 'o!_x')..title = 'Ocean', 'oc!'), isTrue);
+      expect(songMatchesPhrase(SongDraft.empty(id: 'o!_x')..title = 'Ocean', 'oc!'), isTrue);
     });
 
     test('searchSongs: filtruje, zachowuje kolejność, słowa w id puli własnej', (){
-      final own = SongRaw.empty(id: '3f2b9c1e-own')..title = 'Ognisko';
-      final other = SongRaw.empty(id: 'a1-b2')..title = 'Inna';
+      final own = SongDraft.empty(id: '3f2b9c1e-own')..title = 'Ognisko';
+      final other = SongDraft.empty(id: 'a1-b2')..title = 'Inna';
       final all = [other, own, kacyk, hidden];
 
       expect(searchSongs(all, '3f2b9c1e'), [own]);

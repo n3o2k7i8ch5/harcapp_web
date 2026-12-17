@@ -13,7 +13,7 @@ import 'package:harcapp_core/comm_widgets/floating_container.dart';
 import 'package:harcapp_core/comm_widgets/search_field.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song.dart';
 import 'package:harcapp_core/comm_widgets/simple_button.dart';
 import 'package:harcapp_web/songs/left_panel/song_tile.dart';
@@ -266,15 +266,15 @@ void handleImportSongsTap(BuildContext context) async {
 
 Future<void> importSongsFromFiles(BuildContext context, List<Uint8List> filesBytes) async {
 
-  List<SongRaw> parsedSongs = [];
-  Map<SongRaw, bool> hiddenMap = {};
+  List<SongDraft> parsedSongs = [];
+  Map<SongDraft, bool> hiddenMap = {};
 
   await runWithProgress(
       context,
       text: filesBytes.length == 1? 'Wczytywanie pliku...': 'Wczytywanie plików...',
       work: (){
         for(Uint8List bytes in filesBytes){
-          var (List<SongRaw> songs, Map<SongRaw, bool> map) = parseSongsFromBytes(context, bytes);
+          var (List<SongDraft> songs, Map<SongDraft, bool> map) = parseSongsFromBytes(context, bytes);
           parsedSongs.addAll(songs);
           hiddenMap.addAll(map);
         }
@@ -290,7 +290,7 @@ Future<void> importSongsFromFiles(BuildContext context, List<Uint8List> filesByt
       onImport: (selectedSongs) => handleSelectedSongsImport(
           context,
           selectedSongs,
-          {for(SongRaw song in selectedSongs) song: hiddenMap[song]!}
+          {for(SongDraft song in selectedSongs) song: hiddenMap[song]!}
       )
   );
 
@@ -298,7 +298,7 @@ Future<void> importSongsFromFiles(BuildContext context, List<Uint8List> filesByt
 
 /// Wpuszcza wybrane piosenki do warsztatu, a o każdą, która zastaje w nim
 /// piosenkę o tym samym id, najpierw pyta: zastąpić, pominąć czy zostawić obie.
-void handleSelectedSongsImport(BuildContext context, List<SongRaw> songs, Map<SongRaw, bool> hiddenMap){
+void handleSelectedSongsImport(BuildContext context, List<SongDraft> songs, Map<SongDraft, bool> hiddenMap){
 
   List<ImportConflict> conflicts =
       findImportConflicts(songs, WorkshopSongsProvider.of(context).songs);
@@ -314,11 +314,11 @@ void handleSelectedSongsImport(BuildContext context, List<SongRaw> songs, Map<So
       onResolved: (choices){
 
         // Pominiętych nie wnosimy wcale; zastępowane zdejmujemy z warsztatu.
-        List<SongRaw> toAdd = songs.where((song) =>
+        List<SongDraft> toAdd = songs.where((song) =>
             choices[song] != ImportConflictChoice.keepOld
         ).toList();
 
-        List<SongRaw> replaced = [
+        List<SongDraft> replaced = [
           for(ImportConflict conflict in conflicts)
             if(choices[conflict.imported] == ImportConflictChoice.replace)
               ...conflict.existing
@@ -332,7 +332,7 @@ void handleSelectedSongsImport(BuildContext context, List<SongRaw> songs, Map<So
         addImportedSongs(
             context,
             toAdd,
-            {for(SongRaw song in toAdd) song: hiddenMap[song]!},
+            {for(SongDraft song in toAdd) song: hiddenMap[song]!},
             replaced: replaced
         );
 
@@ -342,7 +342,7 @@ void handleSelectedSongsImport(BuildContext context, List<SongRaw> songs, Map<So
 }
 
 /// Wczytuje piosenki z jednego pliku. Nic jeszcze nie dodaje do śpiewnika.
-(List<SongRaw>, Map<SongRaw, bool>) parseSongsFromBytes(BuildContext context, Uint8List bytes) {
+(List<SongDraft>, Map<SongDraft, bool>) parseSongsFromBytes(BuildContext context, Uint8List bytes) {
 
   String code;
   try {
@@ -361,8 +361,8 @@ void handleSelectedSongsImport(BuildContext context, List<SongRaw> songs, Map<So
     debugPrint('Błąd importu piosenek: $e\n$s');
     return ([], {});
   }
-  List<SongRaw> offSongs = songsResult.$1;
-  List<SongRaw> hiddenSongs = songsResult.$2;
+  List<SongDraft> offSongs = songsResult.$1;
+  List<SongDraft> hiddenSongs = songsResult.$2;
 
   // Wczytać wolno — zapisać nie, dopóki duplikatów nie usuniesz.
   final duplicates = hrcpsngDuplicateIds(code);
@@ -370,8 +370,8 @@ void handleSelectedSongsImport(BuildContext context, List<SongRaw> songs, Map<So
     AppScaffold.showMessage(context, text: 'W pliku są zdublowane id: ${duplicates.join(', ')}. '
         'Zapis będzie zablokowany, dopóki ich nie usuniesz albo nie zmienisz im id.');
 
-  List<SongRaw> songs = hiddenSongs.cast<SongRaw>() + offSongs.cast<SongRaw>();
-  Map<SongRaw, bool> hiddenMap = {for(SongRaw song in songs) song: hiddenSongs.contains(song)};
+  List<SongDraft> songs = hiddenSongs.cast<SongDraft>() + offSongs.cast<SongDraft>();
+  Map<SongDraft, bool> hiddenMap = {for(SongDraft song in songs) song: hiddenSongs.contains(song)};
 
   return (songs, hiddenMap);
 
@@ -381,9 +381,9 @@ void handleSelectedSongsImport(BuildContext context, List<SongRaw> songs, Map<So
 /// które import zastępuje - znikają z warsztatu, a cofnięcie je przywraca.
 Future<void> addImportedSongs(
     BuildContext context,
-    List<SongRaw> songs,
-    Map<SongRaw, bool> hiddenMap,
-    { List<SongRaw> replaced = const [] }) async {
+    List<SongDraft> songs,
+    Map<SongDraft, bool> hiddenMap,
+    { List<SongDraft> replaced = const [] }) async {
 
   if(songs.isEmpty) return;
 
@@ -391,8 +391,8 @@ Future<void> addImportedSongs(
 
   // Przynależność (oficjalna/niejawna) zdejmujemy przed usunięciem - po nim
   // provider już jej nie zna, a cofnięcie musi ją oddać.
-  Map<SongRaw, bool> replacedHiddenMap = {
-    for(SongRaw song in replaced) song: allSongsProv.isHidden(song)??song.isHidden
+  Map<SongDraft, bool> replacedHiddenMap = {
+    for(SongDraft song in replaced) song: allSongsProv.isHidden(song)??song.isHidden
   };
 
   await runWithProgress(
@@ -434,7 +434,7 @@ Future<void> addImportedSongs(
 
 /// Cofa import - usuwa dokładnie te piosenki, które przed chwilą doszły,
 /// i oddaje te, które import podmienił.
-Future<void> undoSongImport(BuildContext context, List<SongRaw> songs, [Map<SongRaw, bool> replaced = const {}]) async {
+Future<void> undoSongImport(BuildContext context, List<SongDraft> songs, [Map<SongDraft, bool> replaced = const {}]) async {
 
   if(!context.mounted) return;
 
@@ -471,7 +471,7 @@ Future<void> handleExampleSongTap(BuildContext context) async {
 
   // `copy` zdejmuje `contributor_data` — jak przy każdej piosence branej
   // ze śpiewnika do warsztatu.
-  SongRaw song = SongRaw.fromSong(published).copy();
+  SongDraft song = SongDraft.fromSong(published).copy();
 
   WorkshopSongsProvider.of(context).addOff(song);
   openSong(context, song);
@@ -490,9 +490,9 @@ void handleNewSongFromEmail(BuildContext context) => openBaseDialog(
     builder: (context) => EmailSongDialog()
 );
 
-SongRaw handleNewSongEmptyTap(BuildContext context){
+SongDraft handleNewSongEmptyTap(BuildContext context){
 
-  SongRaw song = SongRaw.empty();
+  SongDraft song = SongDraft.empty();
   song.id = SongPool.official.idPrefix;
   WorkshopSongsProvider.of(context).addOff(song);
   openSong(context, song);

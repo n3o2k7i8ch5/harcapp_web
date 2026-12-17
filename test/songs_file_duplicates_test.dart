@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/import_hrcpsng.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/songs/providers.dart';
 
-SongRaw _song(String id, String title) => SongRaw.empty(id: id)..title = title;
+SongDraft _song(String id, String title) => SongDraft.empty(id: id)..title = title;
 
 void main() {
   test('plik z warsztatu: zdublowanego id nie zapisze', () {

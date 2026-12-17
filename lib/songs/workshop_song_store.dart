@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:harcapp_core/logger.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/idb.dart';
 import 'package:harcapp_web/songs/utils/page_hidden.dart';
 import 'package:idb_shim/idb_shim.dart';
@@ -20,7 +20,7 @@ String newWorkshopSongKey() => base64Url
 
 /// Piosenka warsztatu w przeglądarce: ona sama i to, czy jest niejawna.
 /// Zapisywana i czytana po kluczu z [newWorkshopSongKey].
-typedef WorkshopSongEntry = ({SongRaw song, bool isHidden});
+typedef WorkshopSongEntry = ({SongDraft song, bool isHidden});
 
 /// Piosenki warsztatu w przeglądarce (IndexedDB): po jednym rekordzie na
 /// piosenkę, pod jej kluczem z [newWorkshopSongKey]. Dzięki temu zmiana
@@ -45,18 +45,18 @@ class WorkshopSongStore{
   /// Rekord piosenki. Piosenka jako tekst JSON — tak samo jak w pliku, więc
   /// i czytamy ją tak samo jak import pliku. Przeglądarka nie musi wtedy
   /// niczego tłumaczyć na swoje obiekty i z powrotem.
-  static Map<String, Object> _recordOf(SongRaw song, bool isHidden) => {
+  static Map<String, Object> _recordOf(SongDraft song, bool isHidden) => {
       _paramId: song.id,
-      _paramSong: jsonEncode(song.toApiJsonMap(withId: false, withPiosenkomatData: true)),
+      _paramSong: jsonEncode(song.toMap(withPiosenkomatData: true)),
       _paramIsHidden: isHidden,
   };
 
   /// Piosenka z rekordu — jak w imporcie pliku (`importHrcpsng`): ta sama
-  /// `SongRaw.fromApiRespMap` na mapie prosto z `jsonDecode`. Id zostaje,
+  /// `SongDraft.fromMap` na mapie prosto z `jsonDecode`. Id zostaje,
   /// jakie było — to stan warsztatu, nie plik do poprawiania.
   static WorkshopSongEntry _entryOf(Object record){
     Map map = record as Map;
-    SongRaw song = SongRaw.fromApiRespMap(map[_paramId] as String, jsonDecode(map[_paramSong] as String) as Map);
+    SongDraft song = SongDraft.fromMap(map[_paramId] as String, jsonDecode(map[_paramSong] as String) as Map);
     return (song: song, isHidden: map[_paramIsHidden] as bool);
   }
 
@@ -157,7 +157,7 @@ class WorkshopSongSaver{
   }
 
   /// Zapis [song] po [delay] od ostatniego wołania dla tego klucza.
-  void saveLater(String key, SongRaw song, bool isHidden){
+  void saveLater(String key, SongDraft song, bool isHidden){
     _pending[key] = (song: song, isHidden: isHidden);
     _timers.remove(key)?.cancel();
     _timers[key] = Timer(delay, () => save({key: _pending[key]!}));

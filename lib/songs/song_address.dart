@@ -4,7 +4,7 @@ import 'package:harcapp_core/comm_classes/common.dart';
 import 'package:harcapp_core/comm_widgets/app_scaffold.dart';
 import 'package:harcapp_core/harcthought/harcapp_links.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
 import 'package:harcapp_web/songs/providers.dart';
 
@@ -56,7 +56,7 @@ String songPartEditorLocation(String workshopSongKey, {int? verseNumber}) =>
 /// Pokazuje [song] jako nowy krok w historii przeglądarki. Gdy adres już na
 /// nią wskazuje, pokazuje ją od nowa — np. po zmianie jej treści spoza
 /// edytora.
-void openSong(BuildContext context, SongRaw song){
+void openSong(BuildContext context, SongDraft song){
   String location = _locationOf(context, song);
   GoRouter router = GoRouter.of(context);
   if(router.state.uri.path == location) _showInEditor(context, song);
@@ -65,7 +65,7 @@ void openSong(BuildContext context, SongRaw song){
 
 /// Otwiera okno edycji zwrotki nr [verseNumber] (od 1) piosenki [song] — albo
 /// jej refrenu, gdy [verseNumber] to `null` — jako krok w historii.
-void openSongPartEditor(BuildContext context, SongRaw song, {int? verseNumber}) => openRoutedDialog(
+void openSongPartEditor(BuildContext context, SongDraft song, {int? verseNumber}) => openRoutedDialog(
   context,
   songPartEditorLocation(WorkshopSongsProvider.of(context).keyOf(song)!, verseNumber: verseNumber),
 );
@@ -73,14 +73,14 @@ void openSongPartEditor(BuildContext context, SongRaw song, {int? verseNumber}) 
 /// Pokazuje [song] (albo żadną) w miejscu obecnego kroku historii — gdy
 /// pokazana piosenka zniknęła z warsztatu. Jej adres nie zostaje
 /// w historii jako ślepy zaułek.
-void replaceShownSong(BuildContext context, SongRaw? song){
+void replaceShownSong(BuildContext context, SongDraft? song){
   String location = song == null ? pathSong : _locationOf(context, song);
   GoRouter router = GoRouter.of(context);
   Router.neglect(context, () => router.go(location));
 }
 
 /// Piosenka, którą pokazuje adres, albo `null`.
-SongRaw? shownSong(BuildContext context){
+SongDraft? shownSong(BuildContext context){
   String? key = GoRouter.of(context).state.pathParameters[workshopSongKeyParam];
   return key == null ? null : WorkshopSongsProvider.of(context).songByKey(key);
 }
@@ -90,22 +90,22 @@ SongRaw? shownSong(BuildContext context){
 /// na liście (albo ostatnią; albo żadną, gdy lista jest pusta).
 void changeWorkshopSongs(BuildContext context, void Function(WorkshopSongsProvider workshop) change){
   WorkshopSongsProvider workshop = WorkshopSongsProvider.of(context);
-  SongRaw? shown = shownSong(context);
+  SongDraft? shown = shownSong(context);
   int index = shown == null ? -1 : workshop.songs.indexOf(shown);
 
   change(workshop);
 
   if(shown == null || workshop.keyOf(shown) != null) return;
-  List<SongRaw> songs = workshop.songs;
+  List<SongDraft> songs = workshop.songs;
   replaceShownSong(context, songs.isEmpty ? null : songs[index.clamp(0, songs.length - 1)]);
 }
 
-String _locationOf(BuildContext context, SongRaw song) =>
+String _locationOf(BuildContext context, SongDraft song) =>
     songLocation(WorkshopSongsProvider.of(context).keyOf(song)!);
 
 /// Pokazuje [song] w edytorze: robi to [SongFromAddress], gdy adres wskazuje
 /// na piosenkę, i [openSong], gdy już wskazywał.
-void _showInEditor(BuildContext context, SongRaw song){
+void _showInEditor(BuildContext context, SongDraft song){
   SongPreviewProvider.of(context).showSong = true;
   CurrentItemProvider.of(context).song = song;
 
@@ -155,7 +155,7 @@ class _SongFromAddressState extends State<SongFromAddress>{
     if(!mounted) return;
 
     String? key = widget.workshopSongKey;
-    SongRaw? song = key == null ? null : WorkshopSongsProvider.of(context).songByKey(key);
+    SongDraft? song = key == null ? null : WorkshopSongsProvider.of(context).songByKey(key);
     if(song != null){
       _showInEditor(context, song);
       return;

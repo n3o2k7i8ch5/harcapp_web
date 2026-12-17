@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/color_pack.dart';
 import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_web/songs/left_panel/import_conflict_dialog.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
 
-SongRaw _song(String id, String title){
-  SongRaw song = SongRaw.empty();
+SongDraft _song(String id, String title){
+  SongDraft song = SongDraft.empty();
   song.id = id;
   song.title = title;
   return song;
@@ -15,7 +15,7 @@ SongRaw _song(String id, String title){
 
 void main(){
   testWidgets('tak samo dla pozostałych', (tester) async {
-    Map<SongRaw, ImportConflictChoice>? result;
+    Map<SongDraft, ImportConflictChoice>? result;
     List<ImportConflict> conflicts = [
       ImportConflict(_song('a', 'A'), [_song('a', 'A stara')]),
       ImportConflict(_song('b', 'B'), [_song('b', 'B stara')]),
@@ -50,7 +50,7 @@ void main(){
   });
 
   testWidgets('bez „tak samo dla pozostałych” pyta o każdą kolizję z osobna', (tester) async {
-    Map<SongRaw, ImportConflictChoice>? result;
+    Map<SongDraft, ImportConflictChoice>? result;
     List<ImportConflict> conflicts = [
       ImportConflict(_song('a', 'A'), [_song('a', 'A stara')]),
       ImportConflict(_song('b', 'B'), [_song('b', 'B stara')]),

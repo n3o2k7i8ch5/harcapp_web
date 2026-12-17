@@ -7,7 +7,7 @@ import 'package:harcapp_core/comm_widgets/simple_button.dart';
 import 'package:harcapp_core/song_book/similarity/similarity_widgets.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/similar_song_viewer.dart';
@@ -35,7 +35,7 @@ class SimilarSongBanner extends StatelessWidget{
       builder: (context, simProv, currItemProv, child){
         if(!simProv.loaded) return const SizedBox.shrink();
 
-        final SongRaw song = currItemProv.song;
+        final SongDraft song = currItemProv.song;
         final OriginalMatch? original = simProv.originalMatchOf(song);
         final List<SongMatch<Object>> matches = simProv.matchesFor(song);
 

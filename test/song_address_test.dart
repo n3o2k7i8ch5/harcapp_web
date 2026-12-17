@@ -7,7 +7,7 @@ import 'package:harcapp_core/chords/widgets/playable_fretboard.dart';
 import 'package:go_router/go_router.dart';
 import 'package:harcapp_web/color_pack.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/common/routed_dialog/browser_history.dart';
 import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
 import 'package:harcapp_web/songs/providers.dart';
@@ -23,7 +23,7 @@ import 'package:provider/provider.dart';
 
 import 'support/fake_browser.dart';
 
-SongRaw _song(String id, String title) => SongRaw.empty(id: id)..title = title;
+SongDraft _song(String id, String title) => SongDraft.empty(id: id)..title = title;
 
 /// Warsztat w miniaturze: lista do wybierania, pokazana piosenka i jej
 /// usuwanie — tak, jak robi to prawdziwy, ale bez reszty strony.
@@ -44,7 +44,7 @@ class _WorkshopState extends State<_Workshop> {
     _Workshop.created++;
   }
 
-  void _delete(SongRaw song) => changeWorkshopSongs(context, (workshop) => workshop.remove(song));
+  void _delete(SongDraft song) => changeWorkshopSongs(context, (workshop) => workshop.remove(song));
 
   @override
   Widget build(BuildContext context) => SongFromAddress(
@@ -94,7 +94,7 @@ GoRouter _router() {
   );
 }
 
-late SongRaw a, b, c;
+late SongDraft a, b, c;
 late WorkshopSongsProvider all;
 
 Future<(FakeBrowser, GoRouter)> _pumpApp(WidgetTester tester) async {
@@ -119,7 +119,7 @@ Future<(FakeBrowser, GoRouter)> _pumpApp(WidgetTester tester) async {
   await tester.pumpWidget(HarcAppSongBook(MultiProvider(
     providers: [
       ChangeNotifierProvider.value(value: all),
-      ChangeNotifierProvider(create: (_) => CurrentItemProvider(song: SongRaw.empty())),
+      ChangeNotifierProvider(create: (_) => CurrentItemProvider(song: SongDraft.empty())),
       ChangeNotifierProvider(create: (_) => SongPreviewProvider()),
       ChangeNotifierProvider(create: (_) => PartEditorPanelsProvider()),
       ChangeNotifierProvider(create: (_) => BindTitleFileNameProvider()),
@@ -138,7 +138,7 @@ Future<(FakeBrowser, GoRouter)> _pumpApp(WidgetTester tester) async {
   return (browser, router);
 }
 
-String _at(SongRaw song) => songLocation(all.keyOf(song)!);
+String _at(SongDraft song) => songLocation(all.keyOf(song)!);
 
 void main() {
   tearDown(() => debugBrowserHistoryBack = null);

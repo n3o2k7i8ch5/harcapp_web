@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/piosenkomat/piosenkomat_data.dart';
 import 'package:harcapp_core/song_book/piosenkomat/song_issue.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:harcapp_web/idb.dart';
 import 'package:harcapp_web/songs/providers.dart';
@@ -11,8 +11,8 @@ import 'package:harcapp_web/songs/workshop_song_store.dart';
 import 'package:idb_shim/idb_client_memory.dart';
 import 'package:idb_shim/idb_shim.dart';
 
-SongRaw song(String id, String title, {String lyrics = 'Płonie ognisko i szumią knieje'}){
-  final s = SongRaw.empty(id: id);
+SongDraft song(String id, String title, {String lyrics = 'Płonie ognisko i szumią knieje'}){
+  final s = SongDraft.empty(id: id);
   s.title = title;
   s.performers = ['Zespół'];
   s.hasRefren = false;
@@ -22,7 +22,7 @@ SongRaw song(String id, String title, {String lyrics = 'Płonie ognisko i szumi�
 
 /// Piosenka ze wszystkim, co niesie plik z warsztatu: tytuły ukryte, refren,
 /// ślad piosenkomatu (z odrzuceniem i rozmową), pierwowzór poprawki.
-SongRaw fullSong(String id, String title){
+SongDraft fullSong(String id, String title){
   final s = song(id, title);
   s.hidTitles = ['Ukryty tytuł', 'Drugi ukryty'];
   s.authors = ['Autor'];
@@ -54,7 +54,7 @@ SongRaw fullSong(String id, String title){
 }
 
 /// To, co zapisywał dotychczasowy cache (wpis pliku z warsztatu).
-String fileEntryOf(SongRaw s) => jsonEncode(s.toApiJsonMap(withId: false, withPiosenkomatData: true));
+String fileEntryOf(SongDraft s) => jsonEncode(s.toMap(withPiosenkomatData: true));
 
 /// Co trafiło do zapisu: treść piosenki w chwili zapisu i przynależność.
 typedef PutSong = ({String json, bool isHidden});
@@ -213,7 +213,7 @@ void main(){
 
     test('zapis nie gasi zaczętego, jeszcze pustego refrenu', () async {
       final prov = await restoredProvider();
-      final s = SongRaw.empty(id: 'o!_nowa')..title = 'Nowa';
+      final s = SongDraft.empty(id: 'o!_nowa')..title = 'Nowa';
       expect(s.hasRefren, isTrue);
       prov.addOff(s);
       await prov.savesDone;

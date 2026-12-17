@@ -8,7 +8,7 @@ import 'package:harcapp_core/comm_widgets/app_scaffold.dart';
 import 'package:harcapp_core/comm_widgets/dialog/base.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:harcapp_web/songs/left_panel/song_from_code.dart';
 import 'package:harcapp_web/songs/providers.dart';
@@ -21,7 +21,7 @@ const JsonEncoder _songCodeEncoder = JsonEncoder.withIndent('    ');
 
 class CodeEditorDialog extends StatefulWidget{
 
-  final SongRaw? song;
+  final SongDraft? song;
   final void Function()? onSaved;
 
   const CodeEditorDialog(this.song, {this.onSaved, super.key});
@@ -33,7 +33,7 @@ class CodeEditorDialog extends StatefulWidget{
 
 class CodeEditorDialogState extends State<CodeEditorDialog> {
 
-  SongRaw? get song => widget.song;
+  SongDraft? get song => widget.song;
 
   late TextEditingController controller;
 
@@ -42,7 +42,7 @@ class CodeEditorDialogState extends State<CodeEditorDialog> {
     controller = TextEditingController(
         text: song == null
             ? ''
-            : _songCodeEncoder.convert(song!.toApiJsonMap(withId: false, withPiosenkomatData: true))
+            : _songCodeEncoder.convert(song!.toMap(withPiosenkomatData: true))
     );
     super.initState();
   }
@@ -109,7 +109,7 @@ class CodeEditorDialogState extends State<CodeEditorDialog> {
 
     TagsProvider.of(context).set(parsedSong.tags);
 
-    SongRaw? existing = song;
+    SongDraft? existing = song;
     if(existing == null){
       WorkshopSongsProvider.of(context).addOff(parsedSong);
       widget.onSaved?.call();
@@ -126,7 +126,7 @@ class CodeEditorDialogState extends State<CodeEditorDialog> {
 
 }
 
-void showCodeEditorDialog(BuildContext context, SongRaw song) => openBaseDialog(
+void showCodeEditorDialog(BuildContext context, SongDraft song) => openBaseDialog(
   context: context,
   maxWidth: songDialogWidth,
   builder: (context) => CodeEditorDialog(song)

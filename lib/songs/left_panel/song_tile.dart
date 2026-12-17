@@ -10,7 +10,7 @@ import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/similarity/similarity_widgets.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song_editor/widgets/piosenkomat_pills.dart';
 import 'package:harcapp_core/song_book/song_pool.dart';
 import 'package:harcapp_web/consts.dart';
@@ -26,7 +26,7 @@ import 'song_id_editor_dialog.dart';
 
 class SongTile extends StatefulWidget{
 
-  final SongRaw song;
+  final SongDraft song;
   final ScrollController controller;
   final void Function()? onTap;
 
@@ -38,7 +38,7 @@ class SongTile extends StatefulWidget{
 
 class SongTileState extends State<SongTile>{
 
-  SongRaw get song => widget.song;
+  SongDraft get song => widget.song;
 
   static const String HINT_FILE_TITLE = 'Brak tytułu.';
   static const String HINT_FILE_NAME = 'Brak nazwy pliku.';
@@ -183,7 +183,7 @@ enum _MoreButtonItem implements IconTextEnum {
 
 class _MoreButton extends StatelessWidget{
 
-  final SongRaw song;
+  final SongDraft song;
 
   const _MoreButton({required this.song});
 

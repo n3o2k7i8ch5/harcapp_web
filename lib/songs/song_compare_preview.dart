@@ -4,7 +4,7 @@ import 'package:harcapp_core/comm_classes/color_pack.dart';
 import 'package:harcapp_core/comm_widgets/app_card.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/similarity/similarity_widgets.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/song_book/playback/widgets/song_playback_bar.dart';
 import 'package:harcapp_core/song_book/displayed_song.dart';
@@ -22,7 +22,7 @@ import 'package:harcapp_web/songs/utils/song_loader.dart';
 class SongComparePreview extends StatefulWidget{
 
   /// Szkic — pokazany od razu, w stanie z chwili budowania.
-  final SongRaw? song;
+  final SongDraft? song;
   /// Piosenka śpiewnika apki. Indeks podobnych zna tylko jej nagłówek, więc
   /// pełną piosenkę czytamy z bazy dopiero tu, gdy ktoś ją otworzy.
   final SongHeader? published;
@@ -37,7 +37,7 @@ class SongComparePreview extends StatefulWidget{
   final double elevation;
 
   const SongComparePreview({
-    required SongRaw this.song,
+    required SongDraft this.song,
     required this.label,
     required this.icon,
     this.similarities = const [],
@@ -56,7 +56,7 @@ class SongComparePreview extends StatefulWidget{
     this.pillColor,
     this.elevation = 0,
     super.key,
-  }): song = switch(match.song){ SongRaw song => song, _ => null },
+  }): song = switch(match.song){ SongDraft song => song, _ => null },
       published = switch(match.song){ SongHeader header => header, _ => null };
 
   String get id => song?.id ?? published?.id ?? '';
@@ -160,7 +160,7 @@ class _SongComparePreviewState extends State<SongComparePreview>{
 
           Expanded(
             child: switch(widget.song){
-              final SongRaw song => songWidget(song.preview),
+              final SongDraft song => songWidget(song.preview),
               null => FutureBuilder<DisplayedSong?>(
                 future: published,
                 builder: (context, snapshot) => switch(snapshot){

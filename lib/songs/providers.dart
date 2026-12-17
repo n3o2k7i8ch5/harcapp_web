@@ -6,7 +6,7 @@ import 'package:harcapp_core/song_book/import_hrcpsng.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/correction_target.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_web/songs/utils/song_loader.dart';
 import 'package:harcapp_web/songs/utils/song_search.dart';
@@ -40,7 +40,7 @@ class BindTitleFileNameProvider extends ChangeNotifier{
     notifyListeners();
   }
 
-  void setSetBasedOnSong(SongRaw song){
+  void setSetBasedOnSong(SongDraft song){
     bindTitle = song.id.split('@')[0] == song.idFromTitle(withPerformer: false);
 
     bindPerformer = song.id == song.idFromTitle(withPerformer: true);
@@ -51,7 +51,7 @@ class BindTitleFileNameProvider extends ChangeNotifier{
 
 /// Wszystko, co czyta `SongSimilarityProfile` — po tym poznajemy, że piosenka
 /// zmieniła się naprawdę, a nie tylko ktoś coś powiadomił.
-String songContentSignature(SongRaw s) => [
+String songContentSignature(SongDraft s) => [
   s.id, s.title, s.hidTitles.join('\x00'), s.origins.map((o) => o.text).join('\x00'),
   s.authors.join('\x00'), s.composers.join('\x00'), s.performers.join('\x00'),
   s.releaseDate?.toIso8601String() ?? '', s.youtubeVideoId ?? '',
@@ -78,8 +78,8 @@ class WorkshopSongsProvider extends ChangeNotifier{
 
   static WorkshopSongsProvider of(BuildContext context) => Provider.of<WorkshopSongsProvider>(context, listen: false);
 
-  List<SongRaw> _songs;
-  Map<SongRaw, bool> _hiddenMap;
+  List<SongDraft> _songs;
+  Map<SongDraft, bool> _hiddenMap;
 
   int _revision = 0;
   final Expando<int> _songRevisions = Expando();
@@ -88,17 +88,17 @@ class WorkshopSongsProvider extends ChangeNotifier{
   int get revision => _revision;
 
   /// Rośnie przy każdej zmianie treści tej jednej piosenki.
-  int revisionOf(SongRaw song) => _songRevisions[song] ?? 0;
+  int revisionOf(SongDraft song) => _songRevisions[song] ?? 0;
 
   int get length => _songs.length;
 
-  List<SongRaw> get songs => _songs;
+  List<SongDraft> get songs => _songs;
 
   /// Warsztat z [songs], bez zapisu w przeglądarce (np. w testach).
   /// Przynależność z przedrostka id.
-  WorkshopSongsProvider(List<SongRaw> songs): this._(
+  WorkshopSongsProvider(List<SongDraft> songs): this._(
     songs,
-    hiddenMap: {for (SongRaw song in songs) song: song.isHidden},
+    hiddenMap: {for (SongDraft song in songs) song: song.isHidden},
     keys: const {},
     saver: null,
   );
@@ -116,16 +116,16 @@ class WorkshopSongsProvider extends ChangeNotifier{
   );
 
   /// Piosenki bez klucza w [keys] dostają nowy.
-  WorkshopSongsProvider._(List<SongRaw> songs, {
-    required Map<SongRaw, bool> hiddenMap,
-    required Map<SongRaw, String> keys,
+  WorkshopSongsProvider._(List<SongDraft> songs, {
+    required Map<SongDraft, bool> hiddenMap,
+    required Map<SongDraft, String> keys,
     required WorkshopSongSaver? saver,
   }): _songs = songs, _hiddenMap = hiddenMap, _saver = saver {
-    for(SongRaw song in songs) _keys[song] = keys[song] ?? newWorkshopSongKey();
+    for(SongDraft song in songs) _keys[song] = keys[song] ?? newWorkshopSongKey();
   }
 
   /// Porządek listy: po tytule — tak jak w pliku.
-  static int _byTitle(SongRaw a, SongRaw b) => compareText(a.title, b.title);
+  static int _byTitle(SongDraft a, SongDraft b) => compareText(a.title, b.title);
 
   /// Skład się zmienił. Lista wraca do porządku po tytule — tak jak w pliku
   /// i po odświeżeniu strony.
@@ -137,7 +137,7 @@ class WorkshopSongsProvider extends ChangeNotifier{
 
   /// Treść [song] zmieniła się w miejscu. Zapis samej tej piosenki, po
   /// chwili ciszy — przy pisaniu nie zapisujemy z każdym znakiem.
-  void edited(SongRaw song){
+  void edited(SongDraft song){
     _songRevisions[song] = revisionOf(song) + 1;
     _editorSeen[song] = songContentSignature(song);
     _revision++;
@@ -150,25 +150,25 @@ class WorkshopSongsProvider extends ChangeNotifier{
   /// w innej otwartej karcie zostają w przeglądarce.
   void clear() => removeAll(List.of(_songs));
 
-  void addOff(SongRaw song){
+  void addOff(SongDraft song){
     _songs.add(song);
     _hiddenMap[song] = false;
     _assignKeysAndSave([song]);
     _changed();
   }
 
-  void addConf(SongRaw song){
+  void addConf(SongDraft song){
     _songs.add(song);
     _hiddenMap[song] = true;
     _assignKeysAndSave([song]);
     _changed();
   }
 
-  void remove(SongRaw? song) => removeAll([if(song != null) song]);
+  void remove(SongDraft? song) => removeAll([if(song != null) song]);
 
-  void removeAll(List<SongRaw> songs){
+  void removeAll(List<SongDraft> songs){
     List<String> removedKeys = [];
-    for(SongRaw song in songs){
+    for(SongDraft song in songs){
       // `removeWhere`, a nie `remove`: gdyby ten sam obiekt trafił na listę
       // więcej niż raz, `remove` zdjęłoby tylko pierwsze wystąpienie i piosenka
       // zostałaby na liście (z fałszywym alarmem o powtórzonej nazwie).
@@ -183,7 +183,7 @@ class WorkshopSongsProvider extends ChangeNotifier{
     _changed();
   }
 
-  void addAll(List<SongRaw> songs, Map<SongRaw, bool> hiddenMap){
+  void addAll(List<SongDraft> songs, Map<SongDraft, bool> hiddenMap){
     _songs.addAll(songs);
     _hiddenMap.addAll(hiddenMap);
     _assignKeysAndSave(songs);
@@ -196,12 +196,12 @@ class WorkshopSongsProvider extends ChangeNotifier{
   int get goingInCount =>
       _songs.where((s) => s.piosenkomatData?.rejected != true).length;
 
-  bool? isHidden(SongRaw song) => _hiddenMap[song];
+  bool? isHidden(SongDraft song) => _hiddenMap[song];
 
   /// [song] zmieniła się w miejscu (kod piosenki, przełącznik oficjalna/
   /// niejawna) i należy do [isHidden]. Z zapisem do pamięci — to pojedyncza,
   /// zamknięta czynność, a nie pisanie.
-  void set(SongRaw song, bool isHidden){
+  void set(SongDraft song, bool isHidden){
     _hiddenMap[song] = isHidden;
     _songRevisions[song] = revisionOf(song) + 1;
     _editorSeen[song] = songContentSignature(song);
@@ -228,7 +228,7 @@ class WorkshopSongsProvider extends ChangeNotifier{
   }
 
   void _onEditorChanged(){
-    SongRaw song = _editor!.song;
+    SongDraft song = _editor!.song;
     String signature = songContentSignature(song);
     String? seen = _editorSeen[song];
     _editorSeen[song] = signature;
@@ -245,27 +245,27 @@ class WorkshopSongsProvider extends ChangeNotifier{
   /// Stały klucz [song] w warsztacie (pod nim leży jej rekord w przeglądarce)
   /// albo `null`, gdy piosenki w warsztacie nie ma. Nie zmienia się razem
   /// z tytułem ani id.
-  String? keyOf(SongRaw song) => _keys[song];
+  String? keyOf(SongDraft song) => _keys[song];
 
   /// Piosenka warsztatu pod kluczem [key] albo `null`, gdy takiej nie ma.
-  SongRaw? songByKey(String key){
-    for(SongRaw song in _songs)
+  SongDraft? songByKey(String key){
+    for(SongDraft song in _songs)
       if(_keys[song] == key) return song;
     return null;
   }
 
   /// [songs] właśnie weszły do warsztatu: dostają klucze i rekordy. Ten sam
   /// obiekt dodany drugi raz zostaje przy swoim kluczu — jeden rekord.
-  void _assignKeysAndSave(List<SongRaw> songs){
-    for(SongRaw song in songs) _keys[song] ??= newWorkshopSongKey();
+  void _assignKeysAndSave(List<SongDraft> songs){
+    for(SongDraft song in songs) _keys[song] ??= newWorkshopSongKey();
     _saver?.save(_entriesOf(songs));
   }
 
-  bool _isHiddenOf(SongRaw song) => _hiddenMap[song] ?? song.isHidden;
+  bool _isHiddenOf(SongDraft song) => _hiddenMap[song] ?? song.isHidden;
 
   /// Wpisy do zapisu dla tych z [songs], które są w warsztacie.
-  Map<String, WorkshopSongEntry> _entriesOf(Iterable<SongRaw> songs) => {
-    for(SongRaw song in songs)
+  Map<String, WorkshopSongEntry> _entriesOf(Iterable<SongDraft> songs) => {
+    for(SongDraft song in songs)
       if(_keys[song] case final key?) key: (song: song, isHidden: _isHiddenOf(song)),
   };
 
@@ -288,12 +288,12 @@ class WorkshopSongsProvider extends ChangeNotifier{
 
     // Z uwagami piosenkomatu: to ten plik wraca do narzędzia jako
     // `reviewed-*.hrcpsng` i po nich poznaje, co zostało ogarnięte.
-    (String, Map) entryOf(SongRaw song) =>
-        (song.id, song.toApiJsonMap(withId: false, withPiosenkomatData: true));
+    (String, Map) entryOf(SongDraft song) =>
+        (song.id, song.toMap(withPiosenkomatData: true));
 
     return encodeHrcpsngEntries(
-      official: [for(SongRaw song in _songs) if(!isHidden(song)!) entryOf(song)],
-      hidden: [for(SongRaw song in _songs) if(isHidden(song)!) entryOf(song)],
+      official: [for(SongDraft song in _songs) if(!isHidden(song)!) entryOf(song)],
+      hidden: [for(SongDraft song in _songs) if(isHidden(song)!) entryOf(song)],
     );
   }
 
@@ -309,7 +309,7 @@ class SongFileNameDupErrProvider extends ChangeNotifier{
 
   final WorkshopSongsProvider _workshop;
 
-  final Map<String, List<SongRaw>> _map = {};
+  final Map<String, List<SongDraft>> _map = {};
 
   SongFileNameDupErrProvider(this._workshop){
     _check();
@@ -330,7 +330,7 @@ class SongFileNameDupErrProvider extends ChangeNotifier{
   get lclIds => _map.keys.toList();
   get dupLclIds => lclIds.where((lclId) => _map[lclId]!.length > 1).toList();
 
-  List<SongRaw> get(SongRaw song) => _map[song.id]??[];
+  List<SongDraft> get(SongDraft song) => _map[song.id]??[];
 
   int get count{
     int num = 0;
@@ -341,11 +341,11 @@ class SongFileNameDupErrProvider extends ChangeNotifier{
     return num;
   }
 
-  bool hasDup(SongRaw song) => _map[song.id] != null && _map[song.id]!.length > 1;
+  bool hasDup(SongDraft song) => _map[song.id] != null && _map[song.id]!.length > 1;
 
   void _check(){
     _map.clear();
-    for(SongRaw song in _workshop.songs)
+    for(SongDraft song in _workshop.songs)
       _map.putIfAbsent(song.id, () => []).add(song);
   }
 
@@ -423,12 +423,12 @@ class SongEditorPanelProvider extends ChangeNotifier{
 /// Podobne piosenki dla edytora: śpiewnik apki (raz, porcjami w tle; same
 /// nagłówki z odciskami) plus warsztat (szkice, przebudowywany, gdy zmieni się
 /// cokolwiek, co odcisk czyta). Trafienia z obu idą na jedną listę — stąd
-/// `SongMatch<Object>`: piosenka to [SongHeader] albo [SongRaw].
+/// `SongMatch<Object>`: piosenka to [SongHeader] albo [SongDraft].
 ///
 /// Wyniki są cache'owane po **tożsamości** piosenki i sygnaturze jej treści:
 /// o to samo pyta kilku konsumentów naraz (belka, padding edytora, lista),
 /// a `CurrentItemProvider.notify()` leci z każdym znakiem. Sygnatura, nie
-/// `hashCode` — `SongRaw` jest mutowalny i nie nadpisuje `==`.
+/// `hashCode` — `SongDraft` jest mutowalny i nie nadpisuje `==`.
 ///
 /// Dwie części osobno: porównanie ze śpiewnikiem apki zależy **tylko** od
 /// samej piosenki, więc znak wpisany w innej piosence warsztatu go nie
@@ -471,7 +471,7 @@ class SimilarSongProvider extends ChangeNotifier{
   /// przez chwilę nie ostrzegać, niż ostrzegać „nic nie znaleziono”.
   bool get loaded => _app != null;
 
-  SimilarityIndex<SongRaw>? _workshopIndex;
+  SimilarityIndex<SongDraft>? _workshopIndex;
   int? _workshopIndexRevision;
 
   /// Odciski piosenek z warsztatu, każdy z numerem wersji piosenki, z której
@@ -492,7 +492,7 @@ class SimilarSongProvider extends ChangeNotifier{
 
   /// Czy stan [key] piosenki [song] jest świeży, a więc trzeba jeszcze
   /// poczekać. Każda nowa zmiana odsuwa przeliczenie o [settle].
-  bool _stillChanging(SongRaw song, String key){
+  bool _stillChanging(SongDraft song, String key){
     if(settle == Duration.zero) return false;
     if(_seen[song] != key){
       _seen[song] = key;
@@ -532,10 +532,10 @@ class SimilarSongProvider extends ChangeNotifier{
   /// Indeks warsztatu w jego obecnej wersji. Odbudowa tylko po zmianie
   /// [WorkshopSongsProvider.revision], a i wtedy liczą się odciski wyłącznie
   /// tych piosenek, które się zmieniły — reszta przychodzi z [_profiles].
-  SimilarityIndex<SongRaw> _currentWorkshopIndex(){
+  SimilarityIndex<SongDraft> _currentWorkshopIndex(){
     if(_workshopIndex == null || _workshopIndexRevision != workshop.revision){
       _workshopIndex = SimilarityIndex([
-        for(SongRaw song in workshop.songs) (song: song, profile: _profileOf(song)),
+        for(SongDraft song in workshop.songs) (song: song, profile: _profileOf(song)),
       ]);
       _workshopIndexRevision = workshop.revision;
     }
@@ -544,28 +544,28 @@ class SimilarSongProvider extends ChangeNotifier{
 
   /// Odcisk [song] w indeksie warsztatu w jego obecnej wersji.
   @visibleForTesting
-  SongSimilarityProfile workshopProfileOf(SongRaw song){
-    SimilarityIndex<SongRaw> index = _currentWorkshopIndex();
+  SongSimilarityProfile workshopProfileOf(SongDraft song){
+    SimilarityIndex<SongDraft> index = _currentWorkshopIndex();
     return index.profiles[index.songs.indexWhere((s) => identical(s, song))];
   }
 
-  SongSimilarityProfile _profileOf(SongRaw song){
+  SongSimilarityProfile _profileOf(SongDraft song){
     int revision = workshop.revisionOf(song);
     if(_profiles[song] case (final cachedRevision, final profile) when cachedRevision == revision)
       return profile;
 
-    SongSimilarityProfile profile = SongSimilarityProfile.of(song.toSong());
+    SongSimilarityProfile profile = SongSimilarityProfile.of(song.asTyped());
     _profiles[song] = (revision, profile);
     return profile;
   }
 
   /// Wszystko, co zależy tylko od [song] i śpiewnika apki: odcisk, pierwowzór
   /// w apce i trafienia w apce.
-  _PublishedSongsComparison _publishedSongsComparisonOf(SongRaw song, String sig, SimilarityIndex<SongHeader> app){
+  _PublishedSongsComparison _publishedSongsComparisonOf(SongDraft song, String sig, SimilarityIndex<SongHeader> app){
     _PublishedSongsComparison? cached = _publishedSongsComparisons[song];
     if(cached != null && cached.signature == sig) return cached;
 
-    SongSimilarityProfile profile = SongSimilarityProfile.of(song.toSong());
+    SongSimilarityProfile profile = SongSimilarityProfile.of(song.asTyped());
     final target = correctionTargetLookupOf(song, app);
     SongHeader? original = target?.song;
     // Odcisk pierwowzoru jest tylko w indeksie (treści nie trzymamy), więc
@@ -584,17 +584,17 @@ class SimilarSongProvider extends ChangeNotifier{
 
   /// Pierwowzór poprawki jako trafienie z dowodami, albo `null`, gdy [song]
   /// niczego nie poprawia albo pierwowzoru nie ma ani w apce, ani w warsztacie.
-  OriginalMatch? originalMatchOf(SongRaw song) => _compute(song).original;
+  OriginalMatch? originalMatchOf(SongDraft song) => _compute(song).original;
 
   /// Wszystkie podobne piosenki z apki i z warsztatu, od najsilniejszej.
   /// Bez samej [song] i bez jej pierwowzoru — ten idzie osobno,
   /// przez [originalMatchOf].
-  List<SongMatch<Object>> matchesFor(SongRaw song) => _compute(song).matches;
+  List<SongMatch<Object>> matchesFor(SongDraft song) => _compute(song).matches;
 
   /// Najsilniejsze trafienie — do ikonki na liście i koloru belki.
-  MatchLevel? strongestLevelFor(SongRaw song) => matchesFor(song).firstOrNull?.level;
+  MatchLevel? strongestLevelFor(SongDraft song) => matchesFor(song).firstOrNull?.level;
 
-  _SimilarCache _compute(SongRaw song){
+  _SimilarCache _compute(SongDraft song){
     SimilarityIndex<SongHeader>? app = _app;
     if(app == null) return const _SimilarCache.empty();
 
@@ -609,7 +609,7 @@ class SimilarSongProvider extends ChangeNotifier{
     if(cached != null && _stillChanging(song, '$sig\x03$workshopRevision'))
       return cached;
 
-    SimilarityIndex<SongRaw> workshopIndex = _currentWorkshopIndex();
+    SimilarityIndex<SongDraft> workshopIndex = _currentWorkshopIndex();
 
     _PublishedSongsComparison publishedSongsComparison = _publishedSongsComparisonOf(song, sig, app);
     SongSimilarityProfile profile = publishedSongsComparison.profile;
@@ -627,7 +627,7 @@ class SimilarSongProvider extends ChangeNotifier{
         );
 
     Object? original = originalMatch?.match.song;
-    bool skip(SongRaw s) => identical(s, song) || identical(s, original);
+    bool skip(SongDraft s) => identical(s, song) || identical(s, original);
     List<SongMatch<Object>> matches = [
       ...publishedSongsComparison.matches,
       ...workshopIndex.matches(profile, source: MatchSource.workshop, exclude: skip),
@@ -687,14 +687,14 @@ class SearchListProvider extends ChangeNotifier{
 
   late bool anySearchPhrase;
 
-  late List<SongRaw> currSongList;
+  late List<SongDraft> currSongList;
 
   late String searchPhrase;
 
   /// Wyniki liczone od nowa przy każdej zmianie warsztatu.
   final WorkshopSongsProvider _workshop;
 
-  List<SongRaw> get allSongs => _workshop.songs;
+  List<SongDraft> get allSongs => _workshop.songs;
 
   SearchListProvider(this._workshop){
     searchPhrase = '';
@@ -727,7 +727,7 @@ class SearchListProvider extends ChangeNotifier{
       return allSongs.length;
   }
 
-  SongRaw? get(int index){
+  SongDraft? get(int index){
     if(anySearchPhrase)
       return currSongList[index];
     else

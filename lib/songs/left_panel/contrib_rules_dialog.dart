@@ -13,14 +13,14 @@ import 'package:harcapp_core/comm_widgets/simple_button.dart';
 import 'package:harcapp_core/song_book/song_contribution_rules.dart';
 import 'package:harcapp_core/song_book/contributor_data.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
-import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
+import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 
 class ContribRulesDialog extends StatefulWidget {
 
-  final SongRaw song;
+  final SongDraft song;
 
   const ContribRulesDialog({super.key, required this.song});
 
@@ -31,7 +31,7 @@ class ContribRulesDialog extends StatefulWidget {
 
 class ContribRulesDialogState extends State<ContribRulesDialog> {
 
-  SongRaw get song => widget.song;
+  SongDraft get song => widget.song;
 
   late TextEditingController emailController;
   late DateTime contributionDate;
@@ -217,7 +217,7 @@ class ContribRulesDialogState extends State<ContribRulesDialog> {
 }
 
 
-void showContribRulesDialog(BuildContext context, SongRaw song) => showDialog(
+void showContribRulesDialog(BuildContext context, SongDraft song) => showDialog(
     context: context,
     builder: (context) => ContribRulesDialog(song: song)
 );
