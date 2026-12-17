@@ -20,7 +20,7 @@ import 'package:harcapp_web/songs/left_panel/song_tile.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/song_address.dart';
-import 'package:harcapp_web/songs/utils/song_loader.dart';
+import 'package:harcapp_web/song_book/published_song_book.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:provider/provider.dart';
 

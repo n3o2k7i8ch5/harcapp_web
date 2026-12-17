@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:harcapp_core/song_book/published_songs/db/drift_published_song_store.dart';
 import 'package:harcapp_core/song_book/published_songs/published_songs_asset.dart';
-import 'package:harcapp_core/song_book/published_songs/published_song_store.dart';
 import 'package:harcapp_core/song_book/piosenkomat/piosenkomat_data.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
@@ -287,7 +287,7 @@ void main(){
       addTearDown(() => dir.deleteSync(recursive: true));
       final asset = BundledDbAsset.fromBytes(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes), version: 'test');
       final book = SongBook(
-        published: PublishedSongStore.fromAsset(asset, path: '${dir.path}/songs.db'),
+        published: DriftPublishedSongStore.fromAsset(asset, path: '${dir.path}/songs.db'),
       );
       await book.load();
       const pools = [SongPool.official, SongPool.hidden];

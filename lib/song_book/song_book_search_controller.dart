@@ -1,8 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:harcapp_core/comm_classes/text_utils.dart';
+import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/song_book/song_search.dart';
-
-import 'web_song_view.dart';
 
 /// Stan wyszukiwania w spisie treści: fraza i zaznaczone tagi. Trzyma go
 /// strona, nie sam spis — żeby kliknięcie autora czy tagu w otwartej
@@ -13,7 +12,8 @@ import 'web_song_view.dart';
 /// przepada.
 class SongBookSearchController extends ChangeNotifier{
 
-  final List<WebSongView> songs;
+  /// Spis śpiewnika w jego kolejności.
+  final List<SongHeader> songs;
   /// Piosenki pasujące do frazy: id → jak pasuje.
   final Future<Map<String, SongSearchMatch>> Function(String phrase) search;
   final TextEditingController textController = TextEditingController();
@@ -21,8 +21,8 @@ class SongBookSearchController extends ChangeNotifier{
   List<String> _checkedTags = [];
   List<String> get checkedTags => List.unmodifiable(_checkedTags);
 
-  late List<WebSongView> _results = songs;
-  List<WebSongView> get results => _results;
+  late List<SongHeader> _results = songs;
+  List<SongHeader> get results => _results;
 
   SongBookSearchController(this.songs, {required this.search});
 
@@ -74,7 +74,7 @@ class SongBookSearchController extends ChangeNotifier{
       _results = songs;
     else
       _results = orderByMatch(songs, (song) {
-        if(!songHasTags(song.header, checkedTags)) return null;
+        if(!songHasTags(song, checkedTags)) return null;
         return hits == null? SongSearchMatch.titleStart: hits[song.id];
       });
     notifyListeners();
