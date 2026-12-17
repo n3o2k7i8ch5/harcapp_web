@@ -5,18 +5,140 @@ import 'package:harcapp_web/songs/utils/song_search.dart';
 
 void main(){
 
-  final mamTeMoc = SongRaw.empty(id: 'o!_mam_te_moc')
-    ..title = 'Mam tę moc'
-    ..origins = const [SongOrigin(SongOriginType.animation, 'Kraina lodu')];
+  // Id nieprzejrzyste: litery fraz nie mogą się znaleźć w id, więc test pada,
+  // gdy tytuł i pochodzenie nie są składane jak w szukaniu w śpiewniku.
+  SongRaw songOf(String title, [List<SongOrigin> origins = const []]) =>
+      SongRaw.empty(id: 'id-x')..title = title..origins = origins;
+
+  bool matches(SongRaw song, String phrase) => songMatchesPhrase(song, phrase, withId: false);
+
+  final mamTeMoc = songOf('Mam tę moc', const [SongOrigin(SongOriginType.animation, 'Kraina lodu')]);
 
   test('po tytule i po pochodzeniu, bez ogonków', (){
-    expect(songMatchesPhrase(mamTeMoc, 'mam te'), isTrue);
-    expect(songMatchesPhrase(mamTeMoc, 'kraina lodu'), isTrue);
-    expect(songMatchesPhrase(mamTeMoc, 'Shrek'), isFalse);
+    expect(matches(mamTeMoc, 'mam te'), isTrue);
+    expect(matches(mamTeMoc, 'kraina lodu'), isTrue);
+    expect(matches(mamTeMoc, 'Shrek'), isFalse);
   });
 
   test('rodzaju pochodzenia nie szukamy — „bajki” to nie nazwa', (){
-    expect(songMatchesPhrase(mamTeMoc, 'z bajki', withId: false), isFalse);
+    expect(matches(mamTeMoc, 'z bajki'), isFalse);
+  });
+
+  test('polskie znaki i wielkość liter jak w szukaniu w śpiewniku', (){
+    final zolw = songOf('Żółw');
+    final lodz = songOf('Piosenka o Łodzi: Łódź');
+    expect(matches(zolw, 'zolw'), isTrue);
+    expect(matches(zolw, 'ŻÓŁW'), isTrue);
+    expect(matches(lodz, 'lodz'), isTrue);
+    expect(matches(lodz, 'o lodzi'), isTrue);
+    expect(matches(zolw, 'lodz'), isFalse);
+  });
+
+  test('litery spoza polskiego składane tak samo w tytule, pochodzeniu i frazie', (){
+    expect(matches(songOf('Skål'), 'skal'), isTrue);
+    expect(matches(songOf('Skal'), 'SKÅL'), isTrue);
+    expect(matches(songOf('Skål'), 'Skål'), isTrue);
+    expect(matches(songOf('Straße'), 'strasse'), isTrue);
+    expect(matches(songOf('Strasse'), 'straße'), isTrue);
+    expect(matches(songOf('Bjørn'), 'bjorn'), isTrue);
+    expect(matches(songOf('Don\'t stop'), 'dont'), isTrue);
+    final fromNorway = songOf('X', const [SongOrigin(SongOriginType.film, 'Frøken Åse')]);
+    expect(matches(fromNorway, 'froken ase'), isTrue);
+    expect(matches(fromNorway, 'FRØKEN'), isTrue);
+  });
+
+  test('po początku słowa, nie w jego środku i nie ponad spacjami', (){
+    expect(matches(songOf('Żółw Łódź'), 'lodz'), isTrue);
+    expect(matches(songOf('Żółw Łódź'), 'zolw lo'), isTrue);
+    expect(matches(songOf('Żółw Łódź'), 'olw'), isFalse);
+    expect(matches(songOf('Żółw Łódź'), 'zolwlodz'), isFalse);
+    expect(matches(mamTeMoc, 'lodu'), isTrue);
+    expect(matches(mamTeMoc, 'odu'), isFalse);
+  });
+
+  test('pusta fraza albo same znaki interpunkcyjne — wszystko pasuje', (){
+    expect(matches(mamTeMoc, ''), isTrue);
+    expect(matches(mamTeMoc, ' :- '), isTrue);
+  });
+
+  group('id', (){
+
+    final kacyk = SongRaw.empty(id: 'o!_kacyk')..title = 'Zupełnie inny tytuł';
+    final hidden = SongRaw.empty(id: 'oc!_alone')..title = 'Zupełnie inny tytuł';
+    final dreaming = SongRaw.empty(id: 'o!_california_dreaming@mamas')..title = 'X';
+
+    test('po słowach id bez przedrostka puli', (){
+      expect(songMatchesPhrase(kacyk, 'kacyk'), isTrue);
+      expect(songMatchesPhrase(dreaming, 'california'), isTrue);
+      expect(songMatchesPhrase(dreaming, 'dreaming'), isTrue);
+      expect(songMatchesPhrase(dreaming, 'california dreaming'), isTrue);
+      expect(songMatchesPhrase(dreaming, 'mamas'), isTrue);
+      expect(songMatchesPhrase(kacyk, 'acyk'), isFalse);
+    });
+
+    test('przedrostek puli nie skleja się z pierwszym słowem', (){
+      expect(songMatchesPhrase(kacyk, 'ok'), isFalse);
+      expect(songMatchesPhrase(kacyk, 'oka'), isFalse);
+      expect(songMatchesPhrase(hidden, 'ocal'), isFalse);
+      expect(songMatchesPhrase(dreaming, 'ocal'), isFalse);
+      expect(songMatchesPhrase(kacyk, 'o'), isFalse);
+      expect(songMatchesPhrase(hidden, 'oc'), isFalse);
+    });
+
+    test('całe id lub sam przedrostek puli', (){
+      expect(songMatchesPhrase(kacyk, 'o!_kacyk'), isTrue);
+      expect(songMatchesPhrase(kacyk, 'o!_kac'), isTrue);
+      expect(songMatchesPhrase(kacyk, 'o!_'), isTrue);
+      expect(songMatchesPhrase(hidden, 'o!_'), isFalse);
+      expect(songMatchesPhrase(hidden, 'oc!_'), isTrue);
+      expect(songMatchesPhrase(kacyk, 'oc!_'), isFalse);
+      expect(songMatchesPhrase(kacyk, 'o!_kadryl'), isFalse);
+    });
+
+    test('przedrostek puli szuka tylko po id w tej puli', (){
+      final ocalenie = SongRaw.empty(id: 'o!_ocalenie')..title = 'Ocalenie';
+      final okopy = SongRaw.empty(id: 'oc!_1944_w_okopie')..title = 'Okopy';
+      final matura = SongRaw.empty(id: 'o!_ballada_o_maturze')..title = 'Ballada o maturze';
+      final own = SongRaw.empty(id: '3f2b9c1e-own')..title = 'Ognisko';
+      expect(songMatchesPhrase(ocalenie, 'oc!_'), isFalse);
+      expect(songMatchesPhrase(okopy, 'o!_'), isFalse);
+      expect(songMatchesPhrase(own, 'o!_'), isFalse);
+      expect(songMatchesPhrase(matura, 'o!_m'), isFalse);
+      expect(songMatchesPhrase(okopy, 'oc!_1944'), isTrue);
+      expect(songMatchesPhrase(SongRaw.empty(id: 'o!_kingston_town@ub40')..title = 'X', 'o!_kingston_town@ub4'), isTrue);
+    });
+
+    test('przedrostek puli: wielkość liter i spacje bez znaczenia', (){
+      expect(songMatchesPhrase(kacyk, 'O!_KACYK'), isTrue);
+      expect(songMatchesPhrase(hidden, ' OC!_ '), isTrue);
+    });
+
+    test('niepełny przedrostek puli szuka jak zwykła fraza', (){
+      expect(songMatchesPhrase(kacyk, 'o!'), isFalse);
+      expect(songMatchesPhrase(hidden, 'oc!'), isFalse);
+      expect(songMatchesPhrase(SongRaw.empty(id: 'o!_x')..title = 'Ocean', 'oc!'), isTrue);
+    });
+
+    test('searchSongs: filtruje, zachowuje kolejność, słowa w id puli własnej', (){
+      final own = SongRaw.empty(id: '3f2b9c1e-own')..title = 'Ognisko';
+      final other = SongRaw.empty(id: 'a1-b2')..title = 'Inna';
+      final all = [other, own, kacyk, hidden];
+
+      expect(searchSongs(all, '3f2b9c1e'), [own]);
+      expect(searchSongs(all, 'own'), [own]);
+      expect(searchSongs(all, 'f2b'), isEmpty);
+      expect(searchSongs(all, 'own', withId: false), isEmpty);
+      expect(searchSongs(all, 'kacyk'), [kacyk]);
+      expect(searchSongs(all, 'oc!_'), [hidden]);
+      expect(searchSongs(all, ''), all);
+      expect(searchSongs(all, ' :- '), all);
+    });
+
+    test('withId: false pomija id', (){
+      expect(songMatchesPhrase(kacyk, 'kacyk', withId: false), isFalse);
+      expect(songMatchesPhrase(kacyk, 'o!_', withId: false), isFalse);
+    });
+
   });
 
 }
