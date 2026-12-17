@@ -1,37 +1,45 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:harcapp_core/comm_classes/app_text_style.dart';
 import 'package:harcapp_core/comm_classes/color_pack.dart';
 import 'package:harcapp_core/comm_classes/common.dart';
-import 'package:harcapp_core/comm_widgets/app_card.dart';
-import 'package:harcapp_core/comm_widgets/simple_button.dart';
-import 'package:harcapp_core/song_book/playback/widgets/song_playback_bar.dart';
-import 'package:harcapp_core/song_book/providers.dart';
-import 'package:harcapp_core/song_book/widgets/song_widget_template.dart';
+import 'package:harcapp_core/song_book/song_book.dart';
+import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/common/base_scaffold.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 
-import 'published_songs_loader.dart';
+import 'published_song_book.dart';
+import 'song_book_address.dart';
 import 'song_book_search_controller.dart';
-import 'published_song.dart';
+import 'song_book_song_view.dart';
 import 'table_of_content_song_book_widget.dart';
 
-const String pathSongBook = '/song_book';
-const String pathSongBookItem = '/song_book/:song';
-
-String songBookPathOf(PublishedSong song) => '$pathSongBook/${Uri.encodeComponent(song.slug)}';
+export 'song_book_address.dart';
 
 /// Śpiewnik: spis treści z boku, otwarta piosenka po prawej. Na wąskim
 /// ekranie spis chowa się do szuflady.
+///
+/// Spis to same nagłówki ([publishedSongBook]); treść otwartej piosenki
+/// doczytywana z bazy, jak w apce.
 class SongBookPage extends StatefulWidget{
 
-  /// Fragment adresu wybranej piosenki ([PublishedSong.slug]).
+  /// Fragment adresu wybranej piosenki ([songBookPathOf]); pełne id też
+  /// działa.
   final String? songSlug;
 
-  const SongBookPage({this.songSlug, super.key});
+  /// Wczytanie śpiewnika (ponawiane po błędzie) i śpiewnik już wczytany,
+  /// bez czekania; domyślnie [publishedSongBook]
+  /// i [loadedPublishedSongBook].
+  final Future<SongBook> Function() loadBook;
+  final SongBook? Function() loadedBook;
+
+  const SongBookPage({
+    this.songSlug,
+    this.loadBook = publishedSongBook,
+    this.loadedBook = loadedPublishedSongBook,
+    super.key,
+  });
 
   @override
   State<SongBookPage> createState() => _SongBookPageState();
@@ -44,20 +52,19 @@ class _SongBookPageState extends State<SongBookPage>{
   static const double songMaxWidth = 800;
 
   late GlobalKey<ScaffoldState> scaffoldKey;
-  late Future<List<PublishedSong>> songsFuture;
+  late Future<SongBook> bookFuture;
   SongBookSearchController? searchController;
 
   bool get tocAlwaysVisible => MediaQuery.of(context).size.width > collapseWidth;
 
-  PublishedSong? selectedSong(List<PublishedSong> songs){
+  /// Oficjalna piosenka z adresu; `null`, gdy żadnej nie wybrano albo nie ma
+  /// takiej w spisie.
+  SongHeader? selectedSong(SongBook book){
     final String? slug = widget.songSlug;
-    if(slug == null) return null;
-    for(final song in songs)
-      if(song.slug == slug || song.id == slug) return song;
-    return null;
+    return slug == null? null: songBookSongOf(book, slug);
   }
 
-  void openSong(PublishedSong song){
+  void openSong(SongHeader song){
     scaffoldKey.currentState?.closeDrawer();
     context.go(songBookPathOf(song));
   }
@@ -74,17 +81,26 @@ class _SongBookPageState extends State<SongBookPage>{
   @override
   void initState() {
     scaffoldKey = GlobalKey();
-    songsFuture = PublishedSongsLoader.load();
+    bookFuture = widget.loadBook();
 
     // Wąski ekran, nic nie wybrane — od razu spis treści.
-    // Szuflada istnieje dopiero po przebudowie z wczytanymi piosenkami.
-    songsFuture.then((_) => post(() {
-      if(!mounted || widget.songSlug != null) return;
-      if(tocAlwaysVisible) return;
-      scaffoldKey.currentState?.openDrawer();
-    }));
+    // Szuflada istnieje dopiero po przebudowie z wczytanym spisem.
+    bookFuture.then(
+      (_) => post(() {
+        if(!mounted || widget.songSlug != null) return;
+        if(tocAlwaysVisible) return;
+        scaffoldKey.currentState?.openDrawer();
+      }),
+      // Błąd wczytania pokazuje sama strona (FutureBuilder niżej).
+      onError: (_) {},
+    );
     super.initState();
   }
+
+  /// Ponowne wczytanie po błędzie — nieudane otwarcie śpiewnika da się
+  /// ponowić ([publishedSongBook]). Klamry: `setState` nie przyjmie
+  /// funkcji, która oddaje `Future`.
+  void retryLoad() => setState((){ bookFuture = widget.loadBook(); });
 
   @override
   void dispose() {
@@ -97,24 +113,33 @@ class _SongBookPageState extends State<SongBookPage>{
     builder: (context, constraints) {
       final bool tocAlwaysVisible = constraints.maxWidth > collapseWidth;
 
-      return FutureBuilder<List<PublishedSong>>(
-        future: songsFuture,
-        initialData: PublishedSongsLoader.loaded,
+      return FutureBuilder<SongBook>(
+        future: bookFuture,
+        initialData: widget.loadedBook(),
         builder: (context, snapshot) {
-          final List<PublishedSong>? songs = snapshot.data;
-          final PublishedSong? song = songs == null ? null : selectedSong(songs);
-          if(songs != null) searchController ??= SongBookSearchController(songs, search: PublishedSongsLoader.search);
+          final SongBook? book = snapshot.data;
+          final SongHeader? song = book == null ? null : selectedSong(book);
+          if(book != null) searchController ??= SongBookSearchController(
+            book.headers(SongPool.official),
+            search: (phrase) => book.search(phrase, pools: const {SongPool.official}),
+          );
 
           Widget toc() => TableOfContentSongBookWidget(
             searchController: searchController!,
-            selectedSong: song,
+            selectedSongId: song?.id,
             onSongTap: openSong,
           );
 
           Widget body;
-          if(snapshot.hasError)
-            body = _MessageWidget('Nie udało się wczytać śpiewnika', icon: MdiIcons.alertCircleOutline);
-          else if(songs == null)
+          // Przy ponowieniu FutureBuilder trzyma stary błąd, póki nowe
+          // wczytywanie trwa — wtedy kółko, nie komunikat.
+          if(snapshot.connectionState == ConnectionState.done && snapshot.hasError)
+            body = SongBookMessage(
+              'Nie udało się wczytać śpiewnika. Spróbuj ponownie',
+              icon: MdiIcons.refresh,
+              onTap: retryLoad,
+            );
+          else if(book == null)
             body = const Center(child: CircularProgressIndicator());
           else
             body = Row(
@@ -135,14 +160,15 @@ class _SongBookPageState extends State<SongBookPage>{
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: songMaxWidth),
                         child: song != null?
-                        _SongBookSongWidget(
-                          song,
+                        SongBookSongView(
+                          book,
+                          song.id,
                           onSearch: searchInToc,
                           key: ValueKey(song.id),
                         ):
                         widget.songSlug != null?
-                        _MessageWidget('Nie ma takiej piosenki', icon: MdiIcons.musicNoteOff):
-                        _MessageWidget(
+                        SongBookMessage('Nie ma takiej piosenki', icon: MdiIcons.musicNoteOff):
+                        SongBookMessage(
                           tocAlwaysVisible ? 'Wybierz piosenkę ze spisu' : 'Otwórz spis piosenek',
                           icon: tocAlwaysVisible ? MdiIcons.arrowLeft : MdiIcons.formatListBulleted,
                           onTap: tocAlwaysVisible ? null : () => scaffoldKey.currentState?.openDrawer(),
@@ -157,7 +183,7 @@ class _SongBookPageState extends State<SongBookPage>{
 
           return BaseScaffold(
             scaffoldKey: scaffoldKey,
-            drawer: tocAlwaysVisible || songs == null ? null : Drawer(
+            drawer: tocAlwaysVisible || book == null ? null : Drawer(
               backgroundColor: background_(context),
               width: drawerWidth,
               child: SafeArea(child: toc()),
@@ -167,118 +193,6 @@ class _SongBookPageState extends State<SongBookPage>{
         },
       );
     },
-  );
-
-}
-
-class _SongBookSongWidget extends StatefulWidget{
-
-  final PublishedSong song;
-  final void Function(void Function(SongBookSearchController controller) apply) onSearch;
-
-  const _SongBookSongWidget(this.song, {required this.onSearch, super.key});
-
-  @override
-  State<_SongBookSongWidget> createState() => _SongBookSongWidgetState();
-
-}
-
-class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
-
-  PublishedSong get song => widget.song;
-
-  late ScrollController scrollController;
-
-  void shift(BuildContext context, TextSizeProvider textSizeProv, {required bool up}){
-    if(up) song.shiftChordsUp();
-    else song.shiftChordsDown();
-    _afterShift(context, textSizeProv);
-  }
-
-  // Inne chwyty bywają szersze — tekst trzeba przemierzyć na nowo.
-  void _afterShift(BuildContext context, TextSizeProvider textSizeProv){
-    textSizeProv.recalculate(
-      song.reading,
-      chordsVisible: ShowChordsProvider.of(context).showChords,
-      textScaler: MediaQuery.textScalerOf(context),
-    );
-    ChordShiftProvider.of(context).notify();
-  }
-
-  void onTextSizeChanged(BuildContext context, bool changedSize){
-    if(!changedSize) BaseScaffold.showMessage(context, 'Osiągnięto limit');
-  }
-
-  @override
-  void initState() {
-    scrollController = ScrollController();
-    super.initState();
-  }
-
-  @override
-  void dispose() {
-    scrollController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => SongWidgetTemplate(
-    song.reading,
-    ShowChordsProvider.of(context).settings,
-    scrollController: scrollController,
-    topScreenPadding: 0,
-    playbackBar: PlaybackBarMode.preview,
-
-    onAuthorTap: (author) => widget.onSearch((c) => c.setPhrase(author)),
-    onComposerTap: (composer) => widget.onSearch((c) => c.setPhrase(composer)),
-    onPerformerTap: (performer) => widget.onSearch((c) => c.setPhrase(performer)),
-    onTagTap: (tag) => widget.onSearch((c) => c.showTag(tag)),
-
-    onCopyTap: () async {
-      await Clipboard.setData(ClipboardData(text: '${song.header.title}\n\n${song.content.text}'));
-      if(!context.mounted) return;
-      BaseScaffold.showMessage(context, 'Skopiowano tekst piosenki');
-    },
-
-    // Jak w apce. Chwytów na stronie schować się nie da, więc zamiast
-    // „Schowaj chwyty, by powiększyć” zostaje sam komunikat o limicie.
-    onMinusTap: onTextSizeChanged,
-    onPlusTap: onTextSizeChanged,
-
-    onChordsTap: (prov) => shift(context, prov, up: true),
-    onChordsLongPress: (prov) => shift(context, prov, up: false),
-
-    footer: (context, _) => const SizedBox(height: 4*Dimen.sideMarg),
-  );
-
-}
-
-class _MessageWidget extends StatelessWidget{
-
-  final String text;
-  final IconData icon;
-  final void Function()? onTap;
-
-  const _MessageWidget(this.text, {required this.icon, this.onTap});
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: SimpleButton(
-      radius: AppCard.bigRadius,
-      padding: const EdgeInsets.all(40),
-      onTap: onTap,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: textDisab_(context), size: 24),
-          const SizedBox(width: Dimen.iconMarg),
-          Text(
-            text,
-            style: AppTextStyle(fontSize: 20, color: textDisab_(context), fontWeight: weightHalfBold),
-          ),
-        ],
-      ),
-    ),
   );
 
 }

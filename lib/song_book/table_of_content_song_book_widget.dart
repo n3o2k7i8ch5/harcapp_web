@@ -7,6 +7,7 @@ import 'package:harcapp_core/comm_widgets/app_button.dart';
 import 'package:harcapp_core/comm_widgets/app_card.dart';
 import 'package:harcapp_core/comm_widgets/bottom_sheet.dart';
 import 'package:harcapp_core/comm_widgets/search_field.dart';
+import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/song_book/song_tags.dart';
 import 'package:harcapp_core/song_book/widgets/song_tile.dart';
 import 'package:harcapp_core/tag/tag.dart';
@@ -14,19 +15,19 @@ import 'package:harcapp_core/tag/tags_widget.dart';
 import 'package:harcapp_core/values/dimen.dart';
 
 import 'song_book_search_controller.dart';
-import 'published_song.dart';
 
 /// Spis treści śpiewnika — te same widoki co w apce: pole szukania
 /// z opcjami (tagi) i kafelki piosenek.
 class TableOfContentSongBookWidget extends StatefulWidget{
 
   final SongBookSearchController searchController;
-  final PublishedSong? selectedSong;
-  final void Function(PublishedSong song) onSongTap;
+  /// Id otwartej piosenki — zaznaczonej w spisie.
+  final String? selectedSongId;
+  final void Function(SongHeader song) onSongTap;
 
   const TableOfContentSongBookWidget({
     required this.searchController,
-    required this.selectedSong,
+    required this.selectedSongId,
     required this.onSongTap,
     super.key,
   });
@@ -56,7 +57,7 @@ class _TableOfContentSongBookWidgetState extends State<TableOfContentSongBookWid
     searchController.addListener(_onSearchChanged);
 
     // Otwarty spis (np. w szufladzie) od razu przy wybranej piosence.
-    final int selectedIndex = widget.selectedSong == null ? -1 : searchController.results.indexOf(widget.selectedSong!);
+    final int selectedIndex = searchController.results.indexWhere((song) => song.id == widget.selectedSongId);
     scrollController = ScrollController(
       initialScrollOffset: selectedIndex <= 2 ? 0 : (selectedIndex - 2)*_itemExtent,
     );
@@ -81,7 +82,7 @@ class _TableOfContentSongBookWidgetState extends State<TableOfContentSongBookWid
 
   @override
   Widget build(BuildContext context) {
-    final List<PublishedSong> songs = searchController.results;
+    final List<SongHeader> songs = searchController.results;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -103,8 +104,8 @@ class _TableOfContentSongBookWidgetState extends State<TableOfContentSongBookWid
             itemExtent: _itemExtent,
             itemCount: songs.length,
             itemBuilder: (context, index) {
-              final PublishedSong song = songs[index];
-              final bool selected = song == widget.selectedSong;
+              final SongHeader song = songs[index];
+              final bool selected = song.id == widget.selectedSongId;
               return Padding(
                 padding: const EdgeInsets.only(bottom: _itemSep),
                 // Obwódka na wierzchu — nie zmienia wysokości kafelka.
@@ -114,7 +115,7 @@ class _TableOfContentSongBookWidgetState extends State<TableOfContentSongBookWid
                     borderRadius: BorderRadius.circular(AppCard.bigRadius),
                   ) : null,
                   child: SongTile(
-                    song.header,
+                    song,
                     onTap: () => widget.onSongTap(song),
                   ),
                 ),
