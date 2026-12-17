@@ -33,15 +33,21 @@ void main(){
     expect(states.of('o!_ognisko'), SongUserState.none);
   });
 
-  test('zapis ogłasza id piosenki', () async {
-    final List<Set<String>> changed = [];
-    states.changes.listen(changed.add);
-    await states.setChordShift('o!_ognisko', 2);
-    expect(changed, [{'o!_ognisko'}]);
+  test('zapis: wartość w of od razu, ogłoszenie id piosenki — gdy już jest w of', () async {
+    final List<(Set<String>, int)> changed = [];
+    states.changes.listen((ids) => changed.add((ids, states.of('o!_ognisko').chordShift)));
+    final Future<void> written = states.setChordShift('o!_ognisko', 2);
+    expect(states.of('o!_ognisko').chordShift, 2);
+    await written;
+    await pumpEventQueue();
+    expect(changed, hasLength(1));
+    expect(changed.single.$1, {'o!_ognisko'});
+    expect(changed.single.$2, 2);
   });
 
-  test('ocen strona nie zapisuje', (){
-    expect(() => states.setRate('o!_ognisko', null), throwsUnsupportedError);
+  test('tylko do odczytu dla śpiewnika: bez zapisu ocen', (){
+    expect(states, isA<SongUserStateReader>());
+    expect(states, isNot(isA<SongUserStateStore>()));
   });
 
   test('otwarta piosenka pokazuje chwyty po transpozycji, bez otwierania od nowa', () async {
