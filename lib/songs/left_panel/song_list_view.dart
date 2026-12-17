@@ -14,7 +14,7 @@ import 'package:harcapp_core/comm_widgets/search_field.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
-import 'package:harcapp_core/song_book/song_pool.dart';
+import 'package:harcapp_core/song_book/song.dart';
 import 'package:harcapp_core/comm_widgets/simple_button.dart';
 import 'package:harcapp_web/songs/left_panel/song_tile.dart';
 import 'package:harcapp_web/consts.dart';
@@ -452,26 +452,26 @@ Future<void> undoSongImport(BuildContext context, List<SongRaw> songs, [Map<Song
 
 const String _exampleSongId = 'o!_addio_pomidory@kabaret_starszych_panow';
 
-/// Przykładowa piosenka do warsztatu — kod prosto z bazy śpiewnika apki.
+/// Przykładowa piosenka do warsztatu — prosto z bazy śpiewnika apki.
 Future<void> handleExampleSongTap(BuildContext context) async {
 
-  String? code;
+  Song? published;
   try {
-    code = await (await publishedSongRepository()).code(_exampleSongId);
+    published = await (await publishedSongBook()).song(_exampleSongId);
   } on Object catch(e){
     debugPrint('Przykładowa piosenka: $e');
   }
 
   if(!context.mounted) return;
 
-  if(code == null) {
+  if(published == null) {
     AppScaffold.showMessage(context, text: 'Nie udało się wczytać przykładowej piosenki');
     return;
   }
 
   // `copy` zdejmuje `contributor_data` — jak przy każdej piosence branej
   // ze śpiewnika do warsztatu.
-  SongRaw song = SongRaw.fromApiRespMap(_exampleSongId, jsonDecode(code)).copy();
+  SongRaw song = SongRaw.fromApiRespMap(_exampleSongId, published.toMap()).copy();
 
   WorkshopSongsProvider.of(context).addOff(song);
   openSong(context, song);

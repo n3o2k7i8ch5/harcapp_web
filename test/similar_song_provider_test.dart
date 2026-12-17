@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/published_songs/published_songs_asset.dart';
-import 'package:harcapp_core/song_book/published_songs/published_songs_store.dart';
-import 'package:harcapp_core/song_book/repository/local_song_repository.dart';
+import 'package:harcapp_core/song_book/published_songs/published_song_store.dart';
 import 'package:harcapp_core/song_book/piosenkomat/piosenkomat_data.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
+import 'package:harcapp_core/song_book/song_book.dart';
 import 'package:harcapp_core/song_book/song_editor/song_raw.dart';
 import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:harcapp_core/song_book/song_header.dart';
@@ -30,8 +30,8 @@ SongRaw song(String id, String title, String lyrics){
 
 /// Śpiewnik apki jak na stronie: same nagłówki z odciskami.
 SimilarityIndex<SongHeader> published(List<SongRaw> songs) => SimilarityIndex([
-  for(final (:header, :content) in songs.map((s) => s.parsed))
-    (song: header, profile: SongSimilarityProfile.of(header, content)),
+  for(final song in songs.map((s) => s.toSong()))
+    (song: song.header, profile: SongSimilarityProfile.of(song)),
 ]);
 
 SimilarityIndex<SongHeader> _app() => published([
@@ -286,16 +286,16 @@ void main(){
       final Directory dir = Directory.systemTemp.createTempSync('similar_song_provider_');
       addTearDown(() => dir.deleteSync(recursive: true));
       final asset = BundledDbAsset.fromBytes(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes), version: 'test');
-      final repository = LocalSongRepository(
-        published: DriftPublishedSongsStore.fromAsset(asset, path: '${dir.path}/songs.db'),
+      final book = SongBook(
+        published: PublishedSongStore.fromAsset(asset, path: '${dir.path}/songs.db'),
       );
-      await repository.open();
+      await book.load();
       const pools = [SongPool.official, SongPool.hidden];
-      SimilarityIndex<SongHeader> app = SimilarityIndex(await readPublishedSongs(repository, pools, publishedSongSimilarityEntry, slice: const Duration(days: 1)));
+      SimilarityIndex<SongHeader> app = SimilarityIndex(await readPublishedSongs(book, pools, publishedSongSimilarityEntry, slice: const Duration(days: 1)));
       // Ten sam śpiewnik drugi raz — jak po imporcie do warsztatu: inne
       // obiekty, ta sama treść.
-      List<SongRaw> imported = await readPublishedSongs(repository, pools, SongRaw.fromApiRespMap, slice: const Duration(days: 1));
-      await repository.close();
+      List<SongRaw> imported = await readPublishedSongs(book, pools, (song) => SongRaw.fromApiRespMap(song.id, song.toMap()), slice: const Duration(days: 1));
+      await book.close();
       SimilarSongProvider all = SimilarSongProvider.withIndex(app, workshop: WorkshopSongsProvider(imported));
 
       expect(app.length, imported.length);
