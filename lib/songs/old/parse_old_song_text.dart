@@ -5,10 +5,11 @@ import 'package:harcapp_core/values/people/models.dart';
 import 'package:harcapp_web/songs/old/song_basic_data.dart';
 import 'package:harcapp_web/songs/old/song_element_old.dart';
 
-SongDraft parseOldCode(String id, String code){
-  SongBasicData1 basicData = SongBasicData1.parse(id, code);
+/// Piosenka ze starego formatu tekstowego (separatory `<` i `>`).
+SongDraft parseOldSongText(String id, String text){
+  SongBasicData1 basicData = SongBasicData1.parse(id, text);
 
-  List<String> parts = code.split('<');
+  List<String> parts = text.split('<');
 
   SongPart refrenPart = SongPart.empty();
   bool hasRefren = parts[1].isNotEmpty;
@@ -22,7 +23,7 @@ SongDraft parseOldCode(String id, String code){
   for(int i=2; i<parts.length; i++)
   {
     if (parts[i].isEmpty) {
-      if(!hasRefren) throw FormatException('parseOldCode: powtórzenie refrenu bez refrenu');
+      if(!hasRefren) throw FormatException('parseOldSongText: powtórzenie refrenu bez refrenu');
       songParts.add(SongPart.repeat(refrenPart));
       continue;
     }

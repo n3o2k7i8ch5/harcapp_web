@@ -15,9 +15,9 @@ class SongBasicData1{
       this.tags,
     );
 
-  static SongBasicData1 parse(String filePath, String code){
+  static SongBasicData1 parse(String filePath, String text){
 
-    List<String> parts = code.split("<");
+    List<String> parts = text.split("<");
 
     List<String> lines = parts[0].split("\n");
 

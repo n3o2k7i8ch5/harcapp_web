@@ -39,7 +39,7 @@ enum ImportConflictChoice{
 ///
 /// Poprawka **nie zdradza się polem `piosenkomat`**: `review --push` ten ślad
 /// zdejmuje, a poprawionej piosence ustawia `id` poprawianej (w apce piosenki
-/// są referencjonowane po `lclId`). Poznajemy ją więc po tym, po czym i tak
+/// są referencjonowane po id). Poznajemy ją więc po tym, po czym i tak
 /// widać konflikt: po tym samym id. Gdy ślad jeszcze jest (`candidates-*`,
 /// `reviewed-*`), bierzemy dodatkowo cel poprawki — tam id poprawki potrafi
 /// być inne niż id pierwowzoru.

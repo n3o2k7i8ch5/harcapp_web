@@ -55,7 +55,7 @@ class SongEditorPanelState extends State<SongEditorPanel>{
   void _updateBindingIfNeeded(BuildContext context) {
     final bindProv = BindTitleFileNameProvider.of(context);
     if (bindProv.bindTitle) {
-      CurrentItemProvider.of(context).setLclIdFromTitleAndPerformer(withPerformer: bindProv.bindPerformer);
+      CurrentItemProvider.of(context).setIdFromTitleAndPerformer(withPerformer: bindProv.bindPerformer);
     }
   }
 
@@ -133,7 +133,7 @@ class SongEditorPanelState extends State<SongEditorPanel>{
                       onChanged: (value){
                         prov.bindTitle = value;
                         if(prov.bindTitle)
-                          CurrentItemProvider.of(context).setLclIdFromTitleAndPerformer(withPerformer: prov.bindPerformer);
+                          CurrentItemProvider.of(context).setIdFromTitleAndPerformer(withPerformer: prov.bindPerformer);
                       },
                     ),
                   ),
@@ -149,7 +149,7 @@ class SongEditorPanelState extends State<SongEditorPanel>{
                         onChanged: !hasPerformer ? null : (value){
                           bindTitleFileNameProv.bindPerformer = value;
                           if(bindTitleFileNameProv.bindTitle)
-                            CurrentItemProvider.of(context).setLclIdFromTitleAndPerformer(withPerformer: value);
+                            CurrentItemProvider.of(context).setIdFromTitleAndPerformer(withPerformer: value);
                         },
                       );
                     },

@@ -127,7 +127,7 @@ class MyAppState extends State<MyApp>{
 
                       ChangeNotifierProvider(create: (context) => BindTitleFileNameProvider()),
 
-                      ChangeNotifierProvider(create: (context) => SongFileNameDupErrProvider(WorkshopSongsProvider.of(context))),
+                      ChangeNotifierProvider(create: (context) => SongIdDupErrProvider(WorkshopSongsProvider.of(context))),
 
                       ChangeNotifierProvider(create: (context) => SongPreviewProvider()),
 

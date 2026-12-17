@@ -6,9 +6,9 @@ class SongElementOld{
 
   const SongElementOld(this._text, this._chords);
 
-  static SongElementOld decodeOld(String code, {String? firstElementChords}){
+  static SongElementOld decodeOld(String element, {String? firstElementChords}){
     String text, chords;
-    List<String> parts = code.split('>');
+    List<String> parts = element.split('>');
     text = parts[1];
 
     if(parts[0] != '1') chords =  _decodeChords(parts[0]);
@@ -22,22 +22,22 @@ class SongElementOld{
 
   String getChords() => _chords;
 
-  static String _decodeChords(String code){
+  static String _decodeChords(String encodedChords){
     String output = "";
-    List<String> codeLines = code.split("\n");
+    List<String> chordLines = encodedChords.split("\n");
 
-    for(int i=0; i<codeLines.length; i++) {
+    for(int i=0; i<chordLines.length; i++) {
 
       String? firstChar;
-      if(codeLines[i].length>0)
-        firstChar = codeLines[i].substring(0, 1);
+      if(chordLines[i].length>0)
+        firstChar = chordLines[i].substring(0, 1);
       else
         firstChar = null;
 
-      if (codeLines[i].length > 0 && isDigit(firstChar!))
-        output += codeLines[int.parse(codeLines[i])] + "\n";
+      if (chordLines[i].length > 0 && isDigit(firstChar!))
+        output += chordLines[int.parse(chordLines[i])] + "\n";
       else
-        output += codeLines[i] + "\n";
+        output += chordLines[i] + "\n";
     }
 
     if(output.length > 0)

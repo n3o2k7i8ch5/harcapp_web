@@ -282,7 +282,7 @@ class WorkshopSongsProvider extends ChangeNotifier{
 
   /// Plik piosenek z całego warsztatu. Zdublowane id to
   /// [HrcpsngDuplicateIdError] — pliku z duplikatami nie zapisujemy.
-  String convertAllToCode(){
+  String toHrcpsng(){
 
     _songs.sort(_byTitle);
 
@@ -302,16 +302,16 @@ class WorkshopSongsProvider extends ChangeNotifier{
 /// Powtórzone nazwy plików (id) piosenek warsztatu. Liczone od nowa przy
 /// każdej zmianie warsztatu ([WorkshopSongsProvider]), więc nikt nie musi o nie
 /// prosić.
-class SongFileNameDupErrProvider extends ChangeNotifier{
+class SongIdDupErrProvider extends ChangeNotifier{
 
-  static SongFileNameDupErrProvider of(BuildContext context) => Provider.of<SongFileNameDupErrProvider>(context, listen: false);
+  static SongIdDupErrProvider of(BuildContext context) => Provider.of<SongIdDupErrProvider>(context, listen: false);
   static notify_(BuildContext context) => of(context).notify();
 
   final WorkshopSongsProvider _workshop;
 
   final Map<String, List<SongDraft>> _map = {};
 
-  SongFileNameDupErrProvider(this._workshop){
+  SongIdDupErrProvider(this._workshop){
     _check();
     _workshop.addListener(_onWorkshopChanged);
   }
@@ -327,16 +327,16 @@ class SongFileNameDupErrProvider extends ChangeNotifier{
     super.dispose();
   }
 
-  get lclIds => _map.keys.toList();
-  get dupLclIds => lclIds.where((lclId) => _map[lclId]!.length > 1).toList();
+  List<String> get songIds => _map.keys.toList();
+  List<String> get duplicateIds => songIds.where((id) => _map[id]!.length > 1).toList();
 
   List<SongDraft> get(SongDraft song) => _map[song.id]??[];
 
   int get count{
     int num = 0;
-    for(String songFileName in _map.keys)
-      if(_map[songFileName]!.length > 1)
-        num += _map[songFileName]!.length;
+    for(String songId in _map.keys)
+      if(_map[songId]!.length > 1)
+        num += _map[songId]!.length;
 
     return num;
   }
@@ -357,17 +357,18 @@ class SongPreviewProvider extends ChangeNotifier{
 
   static SongPreviewProvider of(BuildContext context) => Provider.of<SongPreviewProvider>(context, listen: false);
 
-  late bool _code;
+  late bool _showJson;
   late bool _showSong;
 
   SongPreviewProvider(){
-    _code = false;
+    _showJson = false;
     _showSong = false;
   }
 
-  bool get code => _code;
-  set code(bool value){
-    _code = value;
+  /// Podgląd JSON-a piosenki zamiast piosenki.
+  bool get showJson => _showJson;
+  set showJson(bool value){
+    _showJson = value;
     notifyListeners();
   }
 
@@ -526,7 +527,7 @@ class SimilarSongProvider extends ChangeNotifier{
     notifyListeners();
   }
 
-  /// Nagłówek piosenki z apki po `lclId` (także bez członu `@wykonawca`).
+  /// Nagłówek piosenki z apki po id (także bez członu `@wykonawca`).
   SongHeader? byId(String id) => _app?.byId(id);
 
   /// Indeks warsztatu w jego obecnej wersji. Odbudowa tylko po zmianie
