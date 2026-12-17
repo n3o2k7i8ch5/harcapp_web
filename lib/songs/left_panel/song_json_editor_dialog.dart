@@ -14,7 +14,7 @@ import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/song_address.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 
-/// Kod piosenki pokazujemy z wcięciem 4 spacji - tak samo przy pierwszym
+/// JSON piosenki pokazujemy z wcięciem 4 spacji - tak samo przy pierwszym
 /// wypełnieniu pola, jak i przy "wyczyść".
 const JsonEncoder _songJsonEncoder = JsonEncoder.withIndent('    ');
 

@@ -68,7 +68,7 @@ class _FakeSongBook extends Fake implements SongBook{
     if(failing.contains(id)) throw StateError('zepsuta piosenka $id');
     final Song? song = _songs[id];
     if(song == null) return null;
-    return _opened[id] = DisplayedSong(song, _userStates);
+    return _opened[id] = DisplayedSong(song, userStates);
   }
 
   @override

@@ -299,7 +299,7 @@ class WorkshopSongsProvider extends ChangeNotifier{
 
 }
 
-/// Powtórzone nazwy plików (id) piosenek warsztatu. Liczone od nowa przy
+/// Powtórzone id piosenek warsztatu. Liczone od nowa przy
 /// każdej zmianie warsztatu ([WorkshopSongsProvider]), więc nikt nie musi o nie
 /// prosić.
 class SongIdDupErrProvider extends ChangeNotifier{

@@ -8,22 +8,22 @@ String _songJsonWithoutId(String title) => jsonEncode((SongDraft.empty(id: 'x').
 
 void main(){
   group('songFromEditorText', (){
-    test('edycja: kod bez id zostawia id piosenki — z przedrostkiem oc!_ i wykonawcą', (){
+    test('edycja: JSON bez id zostawia id piosenki — z przedrostkiem oc!_ i wykonawcą', (){
       final song = songFromEditorText(_songJsonWithoutId('Barka poprawiona'), editedId: 'oc!_barka@zespol', withPerformer: true);
       expect(song!.id, 'oc!_barka@zespol');
       expect(song.title, 'Barka poprawiona');
     });
 
-    test('nowa piosenka z kodu bez id: id z tytułu', (){
+    test('nowa piosenka z JSON-a bez id: id z tytułu', (){
       expect(songFromEditorText(_songJsonWithoutId('Barka'), withPerformer: false)!.id, 'o!_barka');
     });
 
-    test('kod z id: to id wygrywa, także przy edycji', (){
+    test('JSON z id: to id wygrywa, także przy edycji', (){
       final songJson = jsonEncode({'o!_inna': jsonDecode(_songJsonWithoutId('Barka'))});
       expect(songFromEditorText(songJson, editedId: 'oc!_barka', withPerformer: false)!.id, 'o!_inna');
     });
 
-    test('to nie kod piosenki → null', (){
+    test('to nie JSON piosenki → null', (){
       expect(songFromEditorText('ala ma kota', withPerformer: false), isNull);
     });
   });
