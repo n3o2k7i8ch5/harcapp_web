@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:harcapp_core/comm_classes/text_utils.dart';
 import 'package:harcapp_core/song_book/song_search.dart';
 
-import 'published_song.dart';
+import 'web_song_view.dart';
 
 /// Stan wyszukiwania w spisie treści: fraza i zaznaczone tagi. Trzyma go
 /// strona, nie sam spis — żeby kliknięcie autora czy tagu w otwartej
@@ -13,7 +13,7 @@ import 'published_song.dart';
 /// przepada.
 class SongBookSearchController extends ChangeNotifier{
 
-  final List<PublishedSong> songs;
+  final List<WebSongView> songs;
   /// Piosenki pasujące do frazy: id → jak pasuje.
   final Future<Map<String, SongSearchMatch>> Function(String phrase) search;
   final TextEditingController textController = TextEditingController();
@@ -21,8 +21,8 @@ class SongBookSearchController extends ChangeNotifier{
   List<String> _checkedTags = [];
   List<String> get checkedTags => List.unmodifiable(_checkedTags);
 
-  late List<PublishedSong> _results = songs;
-  List<PublishedSong> get results => _results;
+  late List<WebSongView> _results = songs;
+  List<WebSongView> get results => _results;
 
   SongBookSearchController(this.songs, {required this.search});
 

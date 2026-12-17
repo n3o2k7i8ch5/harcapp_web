@@ -16,19 +16,19 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 
 import 'published_songs_loader.dart';
 import 'song_book_search_controller.dart';
-import 'published_song.dart';
+import 'web_song_view.dart';
 import 'table_of_content_song_book_widget.dart';
 
 const String pathSongBook = '/song_book';
 const String pathSongBookItem = '/song_book/:song';
 
-String songBookPathOf(PublishedSong song) => '$pathSongBook/${Uri.encodeComponent(song.slug)}';
+String songBookPathOf(WebSongView song) => '$pathSongBook/${Uri.encodeComponent(song.slug)}';
 
 /// Śpiewnik: spis treści z boku, otwarta piosenka po prawej. Na wąskim
 /// ekranie spis chowa się do szuflady.
 class SongBookPage extends StatefulWidget{
 
-  /// Fragment adresu wybranej piosenki ([PublishedSong.slug]).
+  /// Fragment adresu wybranej piosenki ([WebSongView.slug]).
   final String? songSlug;
 
   const SongBookPage({this.songSlug, super.key});
@@ -44,12 +44,12 @@ class _SongBookPageState extends State<SongBookPage>{
   static const double songMaxWidth = 800;
 
   late GlobalKey<ScaffoldState> scaffoldKey;
-  late Future<List<PublishedSong>> songsFuture;
+  late Future<List<WebSongView>> songsFuture;
   SongBookSearchController? searchController;
 
   bool get tocAlwaysVisible => MediaQuery.of(context).size.width > collapseWidth;
 
-  PublishedSong? selectedSong(List<PublishedSong> songs){
+  WebSongView? selectedSong(List<WebSongView> songs){
     final String? slug = widget.songSlug;
     if(slug == null) return null;
     for(final song in songs)
@@ -57,7 +57,7 @@ class _SongBookPageState extends State<SongBookPage>{
     return null;
   }
 
-  void openSong(PublishedSong song){
+  void openSong(WebSongView song){
     scaffoldKey.currentState?.closeDrawer();
     context.go(songBookPathOf(song));
   }
@@ -97,12 +97,12 @@ class _SongBookPageState extends State<SongBookPage>{
     builder: (context, constraints) {
       final bool tocAlwaysVisible = constraints.maxWidth > collapseWidth;
 
-      return FutureBuilder<List<PublishedSong>>(
+      return FutureBuilder<List<WebSongView>>(
         future: songsFuture,
         initialData: PublishedSongsLoader.loaded,
         builder: (context, snapshot) {
-          final List<PublishedSong>? songs = snapshot.data;
-          final PublishedSong? song = songs == null ? null : selectedSong(songs);
+          final List<WebSongView>? songs = snapshot.data;
+          final WebSongView? song = songs == null ? null : selectedSong(songs);
           if(songs != null) searchController ??= SongBookSearchController(songs, search: PublishedSongsLoader.search);
 
           Widget toc() => TableOfContentSongBookWidget(
@@ -173,7 +173,7 @@ class _SongBookPageState extends State<SongBookPage>{
 
 class _SongBookSongWidget extends StatefulWidget{
 
-  final PublishedSong song;
+  final WebSongView song;
   final void Function(void Function(SongBookSearchController controller) apply) onSearch;
 
   const _SongBookSongWidget(this.song, {required this.onSearch, super.key});
@@ -185,7 +185,7 @@ class _SongBookSongWidget extends StatefulWidget{
 
 class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
 
-  PublishedSong get song => widget.song;
+  WebSongView get song => widget.song;
 
   late ScrollController scrollController;
 
