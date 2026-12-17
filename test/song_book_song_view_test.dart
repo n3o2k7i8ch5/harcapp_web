@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/comm_classes/sha_pref.dart';
 import 'package:harcapp_core/song_book/providers.dart';
+import 'package:harcapp_core/song_book/sha_pref_song_user_state_store.dart';
 import 'package:harcapp_core/song_book/song.dart';
 import 'package:harcapp_core/song_book/song_search_fields.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
@@ -11,7 +12,6 @@ import 'package:harcapp_core/song_book/song_user_state.dart';
 import 'package:harcapp_web/color_pack.dart';
 import 'package:harcapp_web/song_book/song_book_address.dart';
 import 'package:harcapp_web/song_book/song_book_song_view.dart';
-import 'package:harcapp_web/song_book/web_song_user_state_store.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
 
 Song _song(String id, String title, {String text = 'Płonie ognisko i szumią knieje', int verses = 1}) => Song.fromMap(id, {
@@ -19,8 +19,13 @@ Song _song(String id, String title, {String text = 'Płonie ognisko i szumią kn
   'parts': [for(int i = 0; i < verses; i++) {'text': text, 'chords': 'a C', 'shift': false}],
 });
 
-/// Stan użytkownika piosenek w testach — wstrzykiwany, nie globalny.
-final WebSongUserStateStore _userStates = WebSongUserStateStore();
+/// Stan użytkownika piosenek w testach — wstrzykiwany, nie globalny; klucze
+/// jak na stronie.
+final ShaPrefSongUserStateStore _userStates = ShaPrefSongUserStateStore(
+  rateKey: (songId) => 'SHA_PREF_SONG_BOOK_RATE_$songId',
+  chordShiftKey: (songId) => 'SHA_PREF_SONG_BOOK_CHORD_SHIFT_$songId',
+  keepCleared: false,
+);
 
 /// Śpiewnik bez bazy: tyle, ile czyta strona śpiewnika. Liczy otwarcia.
 /// Otwarcie piosenki z [pending] czeka, aż test je dokończy; z [failing]
