@@ -23,7 +23,7 @@ _FakeSongBook _book({required int official, required int hidden}) => _FakeSongBo
   SongPool.hidden: [for(int i = 0; i < hidden; i++) _song('oc!_niejawna_$i', 'Niejawna $i')],
 });
 
-SongRaw _raw(Song song) => SongRaw.fromApiRespMap(song.id, song.toMap());
+SongRaw _raw(Song song) => SongRaw.fromSong(song);
 
 void main(){
 

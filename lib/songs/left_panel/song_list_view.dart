@@ -471,7 +471,7 @@ Future<void> handleExampleSongTap(BuildContext context) async {
 
   // `copy` zdejmuje `contributor_data` — jak przy każdej piosence branej
   // ze śpiewnika do warsztatu.
-  SongRaw song = SongRaw.fromApiRespMap(_exampleSongId, published.toMap()).copy();
+  SongRaw song = SongRaw.fromSong(published).copy();
 
   WorkshopSongsProvider.of(context).addOff(song);
   openSong(context, song);

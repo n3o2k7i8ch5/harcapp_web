@@ -28,7 +28,7 @@ Map _song(String title, {
 /// ([SongSearchFields.match]; zgodność z bazą pilnuje test w `harcapp_core`).
 Map<String, SongSearchMatch> _search(List<WebSongView> songs, String phrase) => {
   for(final song in songs)
-    if(SongSearchFields.of(song.header, song.content).match(searchableWords(phrase)) case final match?)
+    if(SongSearchFields.of(song.song).match(searchableWords(phrase)) case final match?)
       song.id: match,
 };
 
@@ -36,7 +36,7 @@ void main(){
 
   setUp(() => ShaPref.setCustomMethodsWithMap({})); // Transpozycja w ShaPref.
 
-  group('WebSongView.fromSongMap', (){
+  group('WebSongView', (){
 
     final WebSongView song = _view('o!_ognisko', {
       'title': 'Płonie ognisko',

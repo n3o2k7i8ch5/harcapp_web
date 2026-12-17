@@ -294,7 +294,7 @@ void main(){
       SimilarityIndex<SongHeader> app = SimilarityIndex(await readPublishedSongs(book, pools, publishedSongSimilarityEntry, slice: const Duration(days: 1)));
       // Ten sam śpiewnik drugi raz — jak po imporcie do warsztatu: inne
       // obiekty, ta sama treść.
-      List<SongRaw> imported = await readPublishedSongs(book, pools, (song) => SongRaw.fromApiRespMap(song.id, song.toMap()), slice: const Duration(days: 1));
+      List<SongRaw> imported = await readPublishedSongs(book, pools, SongRaw.fromSong, slice: const Duration(days: 1));
       await book.close();
       SimilarSongProvider all = SimilarSongProvider.withIndex(app, workshop: WorkshopSongsProvider(imported));
 
