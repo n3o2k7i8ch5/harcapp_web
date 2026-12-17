@@ -1,9 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:harcapp_core/song_book/published_songs/published_song_store.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
-import 'package:harcapp_core/song_book/displayed_song.dart';
+import 'package:harcapp_web/song_book/published_song_book.dart';
 
 /// Co tyle strona oddaje wątek przy wczytywaniu śpiewnika — na webie
 /// `compute` nie ma osobnego wątku, więc długie wczytywanie idzie kawałkami.
@@ -43,24 +42,6 @@ T? _entryOf<T>(Song song, T Function(Song song) entryOf){
     return null;
   }
 }
-
-Future<SongBook>? _songBook;
-
-/// Śpiewnik apki dla całej strony: plik bazy z assetów `harcapp_core`
-/// otwarty w pamięci przeglądarki, bez własnych piosenek. Otwierany raz,
-/// przy pierwszym użyciu, i otwarty do końca — śpiewnik dla czytelników
-/// w nim szuka. Nieudane otwarcie da się ponowić.
-Future<SongBook> publishedSongBook() => _songBook ??= () async {
-  final SongBook book = SongBook(published: PublishedSongStore.bundled());
-  try {
-    await book.load();
-    return book;
-  } on Object {
-    _songBook = null;
-    await book.close();
-    rethrow;
-  }
-}();
 
 /// Cały śpiewnik apki (oficjalne i niejawne) jako indeks do porównań:
 /// nagłówki z odciskami. Treść każdej piosenki żyje tylko na czas liczenia
