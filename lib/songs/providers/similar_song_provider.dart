@@ -5,9 +5,9 @@ import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/correction_target.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song_header.dart';
+import 'package:harcapp_web/songs/providers/workshop_songs_provider.dart';
 import 'package:harcapp_web/songs/utils/song_loader.dart';
 import 'package:provider/provider.dart';
-import 'package:harcapp_web/songs/providers/workshop_songs_provider.dart';
 
 /// Podobne piosenki dla edytora: śpiewnik apki (raz, porcjami w tle; same
 /// nagłówki z odciskami) plus warsztat (szkice, przebudowywany, gdy zmieni się
