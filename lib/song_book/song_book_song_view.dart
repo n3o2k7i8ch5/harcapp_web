@@ -11,6 +11,7 @@ import 'package:harcapp_core/comm_widgets/simple_button.dart';
 import 'package:harcapp_core/song_book/playback/widgets/song_playback_bar.dart';
 import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
+import 'package:harcapp_core/song_book/song_user_state.dart';
 import 'package:harcapp_core/song_book/widgets/song_widget_template.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/common/show_message.dart';
@@ -28,7 +29,7 @@ class SongBookSongView extends StatefulWidget{
   final void Function(void Function(SongBookSearchController controller) apply) onSearch;
 
   /// Zapis transpozycji; `null` — [webSongUserStates].
-  final WebSongUserStates? userStates;
+  final SongUserStateStore? userStates;
 
   const SongBookSongView(this.book, this.songId, {required this.onSearch, this.userStates, super.key});
 
@@ -101,7 +102,7 @@ class _SongBookSongViewState extends State<SongBookSongView>{
 class _SongBookSongWidget extends StatefulWidget{
 
   final DisplayedSong song;
-  final WebSongUserStates userStates;
+  final SongUserStateStore userStates;
   final void Function(void Function(SongBookSearchController controller) apply) onSearch;
 
   const _SongBookSongWidget(this.song, {required this.userStates, required this.onSearch, super.key});

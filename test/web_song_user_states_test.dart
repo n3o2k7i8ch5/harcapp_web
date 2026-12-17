@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/comm_classes/sha_pref.dart';
 import 'package:harcapp_core/song_book/displayed_song.dart';
 import 'package:harcapp_core/song_book/song.dart';
+import 'package:harcapp_core/song_book/song_rate.dart';
 import 'package:harcapp_core/song_book/song_user_state.dart';
 import 'package:harcapp_web/song_book/web_song_user_states.dart';
 
@@ -45,9 +46,29 @@ void main(){
     expect(changed.single.$2, 2);
   });
 
-  test('tylko do odczytu dla śpiewnika: bez zapisu ocen', (){
-    expect(states, isA<SongUserStateReader>());
-    expect(states, isNot(isA<SongUserStateStore>()));
+  test('ocena: liczba 1–5 pod własnym kluczem; null kasuje zapis', () async {
+    await states.setRate('o!_ognisko', SongRate.rate4);
+    expect(prefs['SHA_PREF_SONG_BOOK_RATE_o!_ognisko'], 4);
+    expect(states.of('o!_ognisko'), const SongUserState(rate: SongRate.rate4));
+
+    await states.setChordShift('o!_ognisko', 2);
+    expect(states.of('o!_ognisko'), const SongUserState(rate: SongRate.rate4, chordShift: 2));
+
+    await states.setRate('o!_ognisko', null);
+    expect(prefs.containsKey('SHA_PREF_SONG_BOOK_RATE_o!_ognisko'), isFalse);
+    expect(states.of('o!_ognisko'), const SongUserState(chordShift: 2));
+  });
+
+  test('ocena: wartość w of od razu, ogłoszenie id piosenki — gdy już jest w of', () async {
+    final List<(Set<String>, SongRate?)> changed = [];
+    states.changes.listen((ids) => changed.add((ids, states.of('o!_ognisko').rate)));
+    final Future<void> written = states.setRate('o!_ognisko', SongRate.rate2);
+    expect(states.of('o!_ognisko').rate, SongRate.rate2);
+    await written;
+    await pumpEventQueue();
+    expect(changed, hasLength(1));
+    expect(changed.single.$1, {'o!_ognisko'});
+    expect(changed.single.$2, SongRate.rate2);
   });
 
   test('otwarta piosenka pokazuje chwyty po transpozycji, bez otwierania od nowa', () async {
