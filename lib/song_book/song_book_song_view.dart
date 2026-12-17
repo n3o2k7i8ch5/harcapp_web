@@ -69,9 +69,12 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
 
   late ScrollController scrollController;
 
-  /// Transpozycja o ton w górę/dół ([shiftSongChords]), jak w apce.
-  void shift(TextSizeProvider textSizeProv, {required bool up}) =>
-      shiftSongChords(context, song, widget.userStates, textSizeProv, up: up);
+  /// Transpozycja o ton w górę/dół ([shiftSongChords]), jak w apce; bez
+  /// magazynu ([_SongBookSongWidget.userStates]) chwyty nie reagują.
+  void Function(TextSizeProvider textSizeProv)? shift({required bool up}) => switch(widget.userStates){
+    final userStates? => (textSizeProv) => shiftSongChords(context, song, userStates, textSizeProv, up: up),
+    null => null,
+  };
 
   void onTextSizeChanged(BuildContext context, bool changedSize){
     if(!changedSize) showMessage(context, 'Osiągnięto limit');
@@ -113,8 +116,8 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
     onMinusTap: onTextSizeChanged,
     onPlusTap: onTextSizeChanged,
 
-    onChordsTap: (prov) => shift(prov, up: true),
-    onChordsLongPress: (prov) => shift(prov, up: false),
+    onChordsTap: shift(up: true),
+    onChordsLongPress: shift(up: false),
 
     footer: (context, _) => const SizedBox(height: 4*Dimen.sideMarg),
   );

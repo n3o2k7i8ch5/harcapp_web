@@ -49,10 +49,10 @@ void main(){
 
     int loads = 0;
     final Completer<SongBook> retried = Completer();
-    Future<SongBook> loadBook() => loads++ == 0? Future.error(StateError('brak sieci')): retried.future;
+    Future<SongBook> openBook() => loads++ == 0? Future.error(StateError('brak sieci')): retried.future;
 
     final GoRouter router = GoRouter(routes: [
-      GoRoute(path: '/', builder: (context, state) => SongBookPage(loadBook: loadBook, loadedBook: () => null)),
+      GoRoute(path: '/', builder: (context, state) => SongBookPage(openBook: openBook, bookOrNull: () => null)),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(ChangeNotifierProvider(

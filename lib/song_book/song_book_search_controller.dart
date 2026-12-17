@@ -62,7 +62,7 @@ class SongBookSearchController extends ChangeNotifier{
 
   Future<void> _run(){
     final List<String> checkedTags = _checkedTags;
-    return _search.run(phrase, (hits, _){
+    return _search.run(phrase, (hits){
       _results = selectSongs(
         songs,
         hits,

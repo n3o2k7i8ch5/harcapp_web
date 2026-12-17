@@ -17,9 +17,6 @@ import 'table_of_content_song_book_widget.dart';
 
 export 'song_book_address.dart';
 
-/// [songBookOrNull] jako funkcja — domyślna wartość [SongBookPage.loadedBook].
-SongBook? _songBookOrNull() => songBookOrNull;
-
 /// Śpiewnik: spis treści z boku, otwarta piosenka po prawej. Na wąskim
 /// ekranie spis chowa się do szuflady.
 ///
@@ -31,16 +28,15 @@ class SongBookPage extends StatefulWidget{
   /// działa.
   final String? songSlug;
 
-  /// Funkcje wstrzykiwane do testów: wczytanie śpiewnika (ponawiane po
-  /// błędzie) i zwrot już wczytanego bez czekania. Domyślnie
-  /// [openSongBook] i [songBookOrNull].
-  final Future<SongBook> Function() loadBook;
-  final SongBook? Function() loadedBook;
+  /// Wstrzykiwane do testów: otwarcie śpiewnika (ponawiane po błędzie)
+  /// i już otwarty bez czekania. `null` — [openSongBook] i [songBookOrNull].
+  final Future<SongBook> Function()? openBook;
+  final SongBook? Function()? bookOrNull;
 
   const SongBookPage({
     this.songSlug,
-    this.loadBook = openSongBook,
-    this.loadedBook = _songBookOrNull,
+    this.openBook,
+    this.bookOrNull,
     super.key,
   });
 
@@ -84,7 +80,7 @@ class _SongBookPageState extends State<SongBookPage>{
   @override
   void initState() {
     scaffoldKey = GlobalKey();
-    bookFuture = widget.loadBook();
+    bookFuture = openBook();
 
     // Wąski ekran, nic nie wybrane — od razu spis treści.
     // Szuflada istnieje dopiero po przebudowie z wczytanym spisem.
@@ -103,7 +99,14 @@ class _SongBookPageState extends State<SongBookPage>{
   /// Ponowne wczytanie po błędzie — nieudane otwarcie śpiewnika da się
   /// ponowić ([openSongBook]). Blok w `setState`, bo callback nie może
   /// zwracać `Future`.
-  void retryLoad() => setState((){ bookFuture = widget.loadBook(); });
+  void retryLoad() => setState((){ bookFuture = openBook(); });
+
+  Future<SongBook> openBook() => (widget.openBook ?? openSongBook)();
+
+  SongBook? bookOrNull() => switch(widget.bookOrNull){
+    final bookOrNull? => bookOrNull(),
+    null => songBookOrNull,
+  };
 
   @override
   void dispose() {
@@ -118,7 +121,7 @@ class _SongBookPageState extends State<SongBookPage>{
 
       return FutureBuilder<SongBook>(
         future: bookFuture,
-        initialData: widget.loadedBook(),
+        initialData: bookOrNull(),
         builder: (context, snapshot) {
           final SongBook? book = snapshot.data;
           final SongHeader? song = book == null ? null : selectedSong(book);
