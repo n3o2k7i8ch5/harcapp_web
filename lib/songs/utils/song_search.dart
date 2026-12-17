@@ -39,10 +39,12 @@ bool _matchesWords(SongDraft song, String searchable, bool withId){
   return false;
 }
 
-/// Fraza liczona raz dla całej listy. Pusta fraza albo same znaki
-/// interpunkcyjne zwracają wszystkie piosenki (jak `contributorsMatching`
-/// w aplikacji).
-List<SongDraft> searchSongs(Iterable<SongDraft> songs, String phrase, {bool withId = true}){
+/// Szkice z [songs] pasujące do [phrase] ([songMatchesPhrase]), w ich
+/// kolejności — filtr warsztatu w pamięci (szukanie w bazie śpiewnika to
+/// `searchSongs` w `harcapp_core`). Fraza liczona raz dla całej listy. Pusta
+/// fraza albo same znaki interpunkcyjne zwracają wszystkie piosenki (jak
+/// `contributorsMatching` w aplikacji).
+List<SongDraft> filterSongDrafts(Iterable<SongDraft> songs, String phrase, {bool withId = true}){
   if(withId && _startsWithPoolPrefix(phrase))
     return songs.where((song) => _matchesIdPrefix(song, phrase)).toList();
 

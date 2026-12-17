@@ -1,28 +1,27 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:harcapp_core/comm_classes/app_text_style.dart';
 import 'package:harcapp_core/comm_classes/color_pack.dart';
 import 'package:harcapp_core/comm_widgets/app_card.dart';
-import 'package:harcapp_core/comm_widgets/chord_shifter.dart';
 import 'package:harcapp_core/comm_widgets/simple_button.dart';
 import 'package:harcapp_core/song_book/playback/widgets/song_playback_bar.dart';
 import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
+import 'package:harcapp_core/song_book/song_chord_shift.dart';
 import 'package:harcapp_core/song_book/song_user_state.dart';
+import 'package:harcapp_core/song_book/widgets/displayed_song_loader.dart';
 import 'package:harcapp_core/song_book/widgets/song_widget_template.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/common/show_message.dart';
 
 import 'song_book_search_controller.dart';
 
-/// Piosenka śpiewnika otwierana z bazy ([SongBook.open]); niedawno otwierana
-/// pojawia się od razu. Zmiana [songId] — widok od nowa (bez poprzedniej
-/// piosenki i błędu, przewinięcie od góry). Transpozycję zapisuje
+/// Piosenka śpiewnika otwierana z bazy ([DisplayedSongLoader]); niedawno
+/// otwierana pojawia się od razu. Zmiana [songId] — widok od nowa (bez
+/// poprzedniej piosenki i błędu, przewinięcie od góry). Transpozycję zapisuje
 /// w [SongBook.userStates].
-class SongBookSongView extends StatefulWidget{
+class SongBookSongView extends StatelessWidget{
 
   final SongBook book;
   final String songId;
@@ -31,69 +30,20 @@ class SongBookSongView extends StatefulWidget{
   const SongBookSongView(this.book, this.songId, {required this.onSearch, super.key});
 
   @override
-  State<SongBookSongView> createState() => _SongBookSongViewState();
-
-}
-
-class _SongBookSongViewState extends State<SongBookSongView>{
-
-  /// Piosenka z pamięci [SongBook.opened], jeśli niedawno otwarta; inaczej
-  /// czekamy na [opening].
-  DisplayedSong? opened;
-  Future<DisplayedSong?>? opening;
-
-  @override
-  void initState() {
-    super.initState();
-    _open();
-  }
-
-  @override
-  void didUpdateWidget(SongBookSongView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if(oldWidget.book != widget.book || oldWidget.songId != widget.songId) _open();
-  }
-
-  void _open(){
-    final String songId = widget.songId;
-    opened = widget.book.opened(songId);
-    if(opened != null){
-      opening = null;
-      return;
-    }
-    final Future<DisplayedSong?> future = widget.book.open(songId);
-    // Raz na otwarcie, nie przy każdym przebudowaniu.
-    future.then((_) {}, onError: (Object e) => debugPrint('SongBookSongView: cannot open "$songId": $e'));
-    opening = future;
-  }
-
-  /// Z kluczem: inna piosenka to nowy stan widżetu — przewinięcie od góry.
-  Widget songWidget(DisplayedSong song) => _SongBookSongWidget(
-    song,
-    userStates: widget.book.userStates,
-    onSearch: widget.onSearch,
-    key: ValueKey(song.id),
+  Widget build(BuildContext context) => DisplayedSongLoader(
+    book: book,
+    songId: songId,
+    // Z kluczem: inna piosenka to nowy stan widżetu — przewinięcie od góry.
+    builder: (context, song) => _SongBookSongWidget(
+      song,
+      userStates: book.userStates,
+      onSearch: onSearch,
+      key: ValueKey(song.id),
+    ),
+    loadingBuilder: (context) => const Center(child: CircularProgressIndicator()),
+    missingBuilder: (context) => SongBookMessage('Nie ma takiej piosenki', icon: MdiIcons.musicNoteOff),
+    failedBuilder: (context, _) => SongBookMessage('Nie udało się wczytać piosenki', icon: MdiIcons.alertCircleOutline),
   );
-
-  @override
-  Widget build(BuildContext context) {
-    if(opened case final DisplayedSong song)
-      return songWidget(song);
-    return FutureBuilder<DisplayedSong?>(
-      future: opening,
-      builder: (context, snapshot) {
-        // Po zmianie piosenki FutureBuilder trzyma wynik i błąd poprzedniej,
-        // póki nowa się wczytuje — wtedy kółko.
-        if(snapshot.connectionState != ConnectionState.done)
-          return const Center(child: CircularProgressIndicator());
-        if(snapshot.hasError)
-          return SongBookMessage('Nie udało się wczytać piosenki', icon: MdiIcons.alertCircleOutline);
-        if(snapshot.data case final DisplayedSong song)
-          return songWidget(song);
-        return SongBookMessage('Nie ma takiej piosenki', icon: MdiIcons.musicNoteOff);
-      },
-    );
-  }
 
 }
 
@@ -119,23 +69,9 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
 
   late ScrollController scrollController;
 
-  /// Transpozycja o ton w górę/dół; bez czekania na zapis (jak w apce) — nowa
-  /// wartość jest od razu w stanie, a szablon sam przerysuje chwyty.
-  void shift(TextSizeProvider textSizeProv, {required bool up}){
-    final SongUserStateStore? userStates = widget.userStates;
-    if(userStates == null) return;
-    final int chordShift = song.state.chordShift;
-    unawaited(userStates.setChordShift(
-      song.id,
-      up? ChordShifter.shiftToneUp(chordShift): ChordShifter.shiftToneDown(chordShift),
-    ));
-    // Inne chwyty bywają szersze — tekst trzeba przemierzyć na nowo.
-    textSizeProv.recalculate(
-      song,
-      chordsVisible: ShowChordsProvider.of(context).showChords,
-      textScaler: MediaQuery.textScalerOf(context),
-    );
-  }
+  /// Transpozycja o ton w górę/dół ([shiftSongChords]), jak w apce.
+  void shift(TextSizeProvider textSizeProv, {required bool up}) =>
+      shiftSongChords(context, song, widget.userStates, textSizeProv, up: up);
 
   void onTextSizeChanged(BuildContext context, bool changedSize){
     if(!changedSize) showMessage(context, 'Osiągnięto limit');

@@ -712,7 +712,7 @@ class SearchListProvider extends ChangeNotifier{
   void changeSearchPhrase(String text){
     searchPhrase = text;
     anySearchPhrase = text.length!=0;
-    currSongList = searchSongs(allSongs, text);
+    currSongList = filterSongDrafts(allSongs, text);
 
     notifyListeners();
 

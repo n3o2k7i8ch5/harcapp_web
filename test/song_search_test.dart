@@ -119,19 +119,19 @@ void main(){
       expect(songMatchesPhrase(SongDraft.empty(id: 'o!_x')..title = 'Ocean', 'oc!'), isTrue);
     });
 
-    test('searchSongs: filtruje, zachowuje kolejność, słowa w id puli własnej', (){
+    test('filterSongDrafts: filtruje, zachowuje kolejność, słowa w id puli własnej', (){
       final own = SongDraft.empty(id: '3f2b9c1e-own')..title = 'Ognisko';
       final other = SongDraft.empty(id: 'a1-b2')..title = 'Inna';
       final all = [other, own, kacyk, hidden];
 
-      expect(searchSongs(all, '3f2b9c1e'), [own]);
-      expect(searchSongs(all, 'own'), [own]);
-      expect(searchSongs(all, 'f2b'), isEmpty);
-      expect(searchSongs(all, 'own', withId: false), isEmpty);
-      expect(searchSongs(all, 'kacyk'), [kacyk]);
-      expect(searchSongs(all, 'oc!_'), [hidden]);
-      expect(searchSongs(all, ''), all);
-      expect(searchSongs(all, ' :- '), all);
+      expect(filterSongDrafts(all, '3f2b9c1e'), [own]);
+      expect(filterSongDrafts(all, 'own'), [own]);
+      expect(filterSongDrafts(all, 'f2b'), isEmpty);
+      expect(filterSongDrafts(all, 'own', withId: false), isEmpty);
+      expect(filterSongDrafts(all, 'kacyk'), [kacyk]);
+      expect(filterSongDrafts(all, 'oc!_'), [hidden]);
+      expect(filterSongDrafts(all, ''), all);
+      expect(filterSongDrafts(all, ' :- '), all);
     });
 
     test('withId: false pomija id', (){

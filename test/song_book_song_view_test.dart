@@ -44,6 +44,9 @@ class _FakeSongBook extends Fake implements SongBook{
   SongUserStateStore get userStates => _userStates;
 
   @override
+  Stream<Set<String>> get changes => const Stream.empty();
+
+  @override
   List<SongHeader> headers(SongPool pool) => [
     for(final song in _songs.values)
       if(song.header.pool == pool) song.header,

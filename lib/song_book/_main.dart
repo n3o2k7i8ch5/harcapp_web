@@ -9,18 +9,21 @@ import 'package:harcapp_web/common/base_scaffold.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 
-import 'published_song_book.dart';
 import 'song_book_address.dart';
 import 'song_book_search_controller.dart';
 import 'song_book_song_view.dart';
+import 'song_stores.dart';
 import 'table_of_content_song_book_widget.dart';
 
 export 'song_book_address.dart';
 
+/// [songBookOrNull] jako funkcja — domyślna wartość [SongBookPage.loadedBook].
+SongBook? _songBookOrNull() => songBookOrNull;
+
 /// Śpiewnik: spis treści z boku, otwarta piosenka po prawej. Na wąskim
 /// ekranie spis chowa się do szuflady.
 ///
-/// Spis to same nagłówki ([publishedSongBook]); treść otwartej piosenki
+/// Spis to same nagłówki ([openSongBook]); treść otwartej piosenki
 /// doczytywana z bazy, jak w apce.
 class SongBookPage extends StatefulWidget{
 
@@ -30,14 +33,14 @@ class SongBookPage extends StatefulWidget{
 
   /// Funkcje wstrzykiwane do testów: wczytanie śpiewnika (ponawiane po
   /// błędzie) i zwrot już wczytanego bez czekania. Domyślnie
-  /// [publishedSongBook] i [loadedPublishedSongBook].
+  /// [openSongBook] i [songBookOrNull].
   final Future<SongBook> Function() loadBook;
   final SongBook? Function() loadedBook;
 
   const SongBookPage({
     this.songSlug,
-    this.loadBook = publishedSongBook,
-    this.loadedBook = loadedPublishedSongBook,
+    this.loadBook = openSongBook,
+    this.loadedBook = _songBookOrNull,
     super.key,
   });
 
@@ -98,7 +101,7 @@ class _SongBookPageState extends State<SongBookPage>{
   }
 
   /// Ponowne wczytanie po błędzie — nieudane otwarcie śpiewnika da się
-  /// ponowić ([publishedSongBook]). Blok w `setState`, bo callback nie może
+  /// ponowić ([openSongBook]). Blok w `setState`, bo callback nie może
   /// zwracać `Future`.
   void retryLoad() => setState((){ bookFuture = widget.loadBook(); });
 

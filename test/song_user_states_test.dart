@@ -4,14 +4,14 @@ import 'package:harcapp_core/song_book/displayed_song.dart';
 import 'package:harcapp_core/song_book/song.dart';
 import 'package:harcapp_core/song_book/song_rate.dart';
 import 'package:harcapp_core/song_book/song_user_state.dart';
-import 'package:harcapp_web/song_book/published_song_book.dart';
+import 'package:harcapp_web/song_book/song_stores.dart';
 
-/// Stan użytkownika strony ([songUserStates]): klucze przeglądarki jak
+/// Stan użytkownika strony ([songUserStateStore]): klucze przeglądarki jak
 /// zawsze; skasowane znika.
 void main(){
 
   late Map<String, Object> prefs;
-  final SongUserStateStore states = songUserStates;
+  final SongUserStateStore states = songUserStateStore;
 
   setUp((){
     prefs = {};

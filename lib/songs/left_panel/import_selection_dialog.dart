@@ -50,7 +50,7 @@ class ImportSelectionDialogState extends State<ImportSelectionDialog>{
 
   List<SongDraft> get displayedSongs{
     if(searchPhrase.isEmpty) return songs;
-    return searchSongs(songs, searchPhrase);
+    return filterSongDrafts(songs, searchPhrase);
   }
 
   @override
