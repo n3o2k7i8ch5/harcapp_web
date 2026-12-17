@@ -28,7 +28,18 @@ class SongBookPage extends StatefulWidget{
   /// działa.
   final String? songSlug;
 
-  const SongBookPage({this.songSlug, super.key});
+  /// Wczytanie śpiewnika (ponawiane po błędzie) i śpiewnik już wczytany,
+  /// bez czekania; domyślnie [publishedSongBook]
+  /// i [loadedPublishedSongBook].
+  final Future<SongBook> Function() loadBook;
+  final SongBook? Function() loadedBook;
+
+  const SongBookPage({
+    this.songSlug,
+    this.loadBook = publishedSongBook,
+    this.loadedBook = loadedPublishedSongBook,
+    super.key,
+  });
 
   @override
   State<SongBookPage> createState() => _SongBookPageState();
@@ -70,7 +81,7 @@ class _SongBookPageState extends State<SongBookPage>{
   @override
   void initState() {
     scaffoldKey = GlobalKey();
-    bookFuture = publishedSongBook();
+    bookFuture = widget.loadBook();
 
     // Wąski ekran, nic nie wybrane — od razu spis treści.
     // Szuflada istnieje dopiero po przebudowie z wczytanym spisem.
@@ -87,8 +98,9 @@ class _SongBookPageState extends State<SongBookPage>{
   }
 
   /// Ponowne wczytanie po błędzie — nieudane otwarcie śpiewnika da się
-  /// ponowić ([publishedSongBook]).
-  void retryLoad() => setState(() => bookFuture = publishedSongBook());
+  /// ponowić ([publishedSongBook]). Klamry: `setState` nie przyjmie
+  /// funkcji, która oddaje `Future`.
+  void retryLoad() => setState((){ bookFuture = widget.loadBook(); });
 
   @override
   void dispose() {
@@ -103,7 +115,7 @@ class _SongBookPageState extends State<SongBookPage>{
 
       return FutureBuilder<SongBook>(
         future: bookFuture,
-        initialData: loadedPublishedSongBook,
+        initialData: widget.loadedBook(),
         builder: (context, snapshot) {
           final SongBook? book = snapshot.data;
           final SongHeader? song = book == null ? null : selectedSong(book);

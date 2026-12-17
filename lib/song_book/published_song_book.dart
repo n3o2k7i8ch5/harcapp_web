@@ -29,4 +29,4 @@ Future<SongBook> publishedSongBook() => _loading ??= () async {
 }();
 
 /// [publishedSongBook], jeśli już wczytany — bez czekania.
-SongBook? get loadedPublishedSongBook => _loaded;
+SongBook? loadedPublishedSongBook() => _loaded;

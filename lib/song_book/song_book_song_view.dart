@@ -19,14 +19,18 @@ import 'song_book_search_controller.dart';
 import 'web_song_user_states.dart';
 
 /// Piosenka ze śpiewnika, otwierana z bazy ([SongBook.open]). Niedawno
-/// otwierana jest od razu, bez czekania.
+/// otwierana jest od razu, bez czekania. Po zmianie [songId] — od nowa:
+/// bez poprzedniej piosenki czy jej błędu i od góry.
 class SongBookSongView extends StatefulWidget{
 
   final SongBook book;
   final String songId;
   final void Function(void Function(SongBookSearchController controller) apply) onSearch;
 
-  const SongBookSongView(this.book, this.songId, {required this.onSearch, super.key});
+  /// Zapis transpozycji; `null` — [webSongUserStates].
+  final WebSongUserStates? userStates;
+
+  const SongBookSongView(this.book, this.songId, {required this.onSearch, this.userStates, super.key});
 
   @override
   State<SongBookSongView> createState() => _SongBookSongViewState();
@@ -60,25 +64,34 @@ class _SongBookSongViewState extends State<SongBookSongView>{
     }
     final Future<DisplayedSong?> future = widget.book.open(songId);
     // Raz na otwarcie, nie przy każdym przebudowaniu.
-    future.then((_) {}, onError: (Object e) => debugPrint('Nie udało się wczytać piosenki $songId: $e'));
+    future.then((_) {}, onError: (Object e) => debugPrint('SongBookSongView: cannot open "$songId": $e'));
     opening = future;
   }
+
+  /// Z kluczem: inna piosenka to nowy stan widżetu — przewinięcie od góry.
+  Widget songWidget(DisplayedSong song) => _SongBookSongWidget(
+    song,
+    userStates: widget.userStates ?? webSongUserStates,
+    onSearch: widget.onSearch,
+    key: ValueKey(song.id),
+  );
 
   @override
   Widget build(BuildContext context) {
     if(opened case final DisplayedSong song)
-      return _SongBookSongWidget(song, onSearch: widget.onSearch);
+      return songWidget(song);
     return FutureBuilder<DisplayedSong?>(
       future: opening,
       builder: (context, snapshot) {
-        final DisplayedSong? song = snapshot.data;
-        if(song != null)
-          return _SongBookSongWidget(song, onSearch: widget.onSearch);
+        // Po zmianie piosenki FutureBuilder trzyma wynik i błąd poprzedniej,
+        // póki nowa się wczytuje — wtedy kółko.
+        if(snapshot.connectionState != ConnectionState.done)
+          return const Center(child: CircularProgressIndicator());
         if(snapshot.hasError)
           return SongBookMessage('Nie udało się wczytać piosenki', icon: MdiIcons.alertCircleOutline);
-        if(snapshot.connectionState == ConnectionState.done)
-          return SongBookMessage('Nie ma takiej piosenki', icon: MdiIcons.musicNoteOff);
-        return const Center(child: CircularProgressIndicator());
+        if(snapshot.data case final DisplayedSong song)
+          return songWidget(song);
+        return SongBookMessage('Nie ma takiej piosenki', icon: MdiIcons.musicNoteOff);
       },
     );
   }
@@ -88,9 +101,10 @@ class _SongBookSongViewState extends State<SongBookSongView>{
 class _SongBookSongWidget extends StatefulWidget{
 
   final DisplayedSong song;
+  final WebSongUserStates userStates;
   final void Function(void Function(SongBookSearchController controller) apply) onSearch;
 
-  const _SongBookSongWidget(this.song, {required this.onSearch});
+  const _SongBookSongWidget(this.song, {required this.userStates, required this.onSearch, super.key});
 
   @override
   State<_SongBookSongWidget> createState() => _SongBookSongWidgetState();
@@ -108,7 +122,7 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
   /// po tym sam rysuje chwyty od nowa.
   void shift(TextSizeProvider textSizeProv, {required bool up}){
     final int chordShift = song.state.chordShift;
-    unawaited(webSongUserStates.setChordShift(
+    unawaited(widget.userStates.setChordShift(
       song.id,
       up? ChordShifter.shiftToneUp(chordShift): ChordShifter.shiftToneDown(chordShift),
     ));
