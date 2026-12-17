@@ -52,22 +52,15 @@ class SongPartEditorDialog extends StatefulWidget{
 class _SongPartEditorDialogState extends State<SongPartEditorDialog>{
 
   // The draft: kept only by the check.
-  late String text = widget.part.getText();
+  late String text = widget.part.text;
   late String chords = widget.part.chords;
   late bool shifted = widget.part.shift;
-  late bool isError = widget.part.isError;
-
-  void _onChordsChanged(String newChords, int errCount){
-    chords = newChords;
-    isError = errCount != 0;
-  }
 
   void confirm(){
     SongPart part = widget.part;
-    part.setText(text);
+    part.text = text;
     part.chords = chords;
     part.shift = shifted;
-    part.isError = isError;
 
     // The workshop saves it, the editor under the dialog shows it.
     WorkshopSongsProvider.of(context).edited(widget.song);
@@ -85,15 +78,12 @@ class _SongPartEditorDialogState extends State<SongPartEditorDialog>{
         padding: const EdgeInsets.all(Dimen.sideMarg),
         child: SongPartEditor(
           title: songPartTitle(widget.verseNumber),
-          initText: widget.part.getText(),
+          initText: widget.part.text,
           initChords: widget.part.chords,
           initShifted: widget.part.shift,
           isRefren: widget.isRefren,
-          onTextChanged: (newText, errCount){
-            text = newText;
-            isError = errCount != 0;
-          },
-          onChordsChanged: _onChordsChanged,
+          onTextChanged: (newText, _) => text = newText,
+          onChordsChanged: (newChords, _) => chords = newChords,
           onShiftedChanged: (newShifted) => shifted = newShifted,
           // Back (the app bar's default) drops the changes, the check keeps them.
           onConfirm: confirm,
