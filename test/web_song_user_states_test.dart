@@ -34,10 +34,10 @@ void main(){
   });
 
   test('zapis ogłasza id piosenki', () async {
-    final List<String> changed = [];
+    final List<Set<String>> changed = [];
     states.changes.listen(changed.add);
     await states.setChordShift('o!_ognisko', 2);
-    expect(changed, ['o!_ognisko']);
+    expect(changed, [{'o!_ognisko'}]);
   });
 
   test('ocen strona nie zapisuje', (){

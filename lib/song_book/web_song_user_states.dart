@@ -10,7 +10,7 @@ final class WebSongUserStates implements SongUserStateStore{
 
   static String _chordShiftKey(String songId) => 'SHA_PREF_SONG_BOOK_CHORD_SHIFT_$songId';
 
-  final StreamController<String> _changes = StreamController.broadcast(sync: true);
+  final StreamController<Set<String>> _changes = StreamController.broadcast(sync: true);
 
   @override
   SongUserState of(String songId) => SongUserState(chordShift: ShaPref.getInt(_chordShiftKey(songId), 0));
@@ -24,11 +24,11 @@ final class WebSongUserStates implements SongUserStateStore{
     chordShift %= 12;
     if(chordShift == 0) await ShaPref.remove(_chordShiftKey(songId));
     else await ShaPref.setInt(_chordShiftKey(songId), chordShift);
-    _changes.add(songId);
+    _changes.add({songId});
   }
 
   @override
-  Stream<String> get changes => _changes.stream;
+  Stream<Set<String>> get changes => _changes.stream;
 
 }
 
