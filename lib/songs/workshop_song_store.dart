@@ -42,16 +42,17 @@ class WorkshopSongStore{
   static const String _paramSong = 'song';
   static const String _paramIsHidden = 'isConf';
 
-  /// Rekord piosenki. Piosenka jako tekst JSON — tak samo jak w pliku, więc
-  /// i czytamy ją tak samo jak import pliku. Przeglądarka nie musi wtedy
-  /// niczego tłumaczyć na swoje obiekty i z powrotem.
+  /// Rekord piosenki. Piosenka jako tekst JSON tej samej mapy, co w pliku
+  /// (`SongDraft.toMap` ze śladem piosenkomatu), więc i czytamy ją tak samo jak
+  /// import pliku. Przeglądarka nie musi wtedy niczego tłumaczyć na swoje
+  /// obiekty i z powrotem.
   static Map<String, Object> _recordOf(SongDraft song, bool isHidden) => {
       _paramId: song.id,
       _paramSong: jsonEncode(song.toMap(withPiosenkomatData: true)),
       _paramIsHidden: isHidden,
   };
 
-  /// Piosenka z rekordu — jak w imporcie pliku (`importHrcpsng`): ta sama
+  /// Piosenka z rekordu — jak w imporcie pliku (`HrcpsngFile.decodeDrafts`): ta sama
   /// `SongDraft.fromMap` na mapie prosto z `jsonDecode`. Id zostaje,
   /// jakie było — to stan warsztatu, nie plik do poprawiania.
   static WorkshopSongEntry _entryOf(Object record){

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:harcapp_core/comm_widgets/app_tooltip.dart';
 import 'dart:typed_data';
 
@@ -6,7 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:harcapp_core/comm_widgets/app_dropdown.dart';
 import 'package:harcapp_core/comm_widgets/dialog/base.dart';
-import 'package:harcapp_core/song_book/import_hrcpsng.dart';
+import 'package:harcapp_core/song_book/hrcpsng_file.dart';
 import 'package:harcapp_core/comm_classes/color_pack.dart';
 import 'package:harcapp_core/comm_widgets/app_scaffold.dart';
 import 'package:harcapp_core/comm_widgets/floating_container.dart';
@@ -254,7 +253,8 @@ void handleImportSongsTap(BuildContext context) async {
 
   final PlatformFile? file = await FilePicker.pickFile(
     type: FileType.custom,
-    allowedExtensions: [kSongFileExtension],
+    // `zip` — plik, któremu system dopisał `.zip` (`*.hrcpsng.zip`).
+    allowedExtensions: [kSongFileExtension, 'zip'],
   );
 
   if(file==null)
@@ -344,34 +344,25 @@ void handleSelectedSongsImport(BuildContext context, List<SongDraft> songs, Map<
 /// Wczytuje piosenki z jednego pliku. Nic jeszcze nie dodaje do śpiewnika.
 (List<SongDraft>, Map<SongDraft, bool>) parseSongsFromBytes(BuildContext context, Uint8List bytes) {
 
-  String hrcpsng;
+  HrcpsngSongs<SongDraft> file;
   try {
-    hrcpsng = utf8.decode(bytes);
-  } catch(e, s){
-    AppScaffold.showMessage(context, text: 'Błąd odczytu pliku (błąd kodowania binarnego): $e');
-    debugPrint('Błąd odczytu pliku: $e\n$s');
-    return ([], {});
-  }
-
-  var songsResult;
-  try {
-    songsResult = importHrcpsng(hrcpsng);
+    file = HrcpsngFile.decodeDrafts(bytes);
   } catch(e, s){
     AppScaffold.showMessage(context, text: 'Błąd importu piosenek: $e');
-    debugPrint('Błąd importu piosenek: $e\n$s');
+    debugPrint('parseSongsFromBytes: Błąd importu piosenek: $e\n$s');
     return ([], {});
   }
-  List<SongDraft> offSongs = songsResult.$1;
-  List<SongDraft> hiddenSongs = songsResult.$2;
 
   // Wczytać wolno — zapisać nie, dopóki duplikatów nie usuniesz.
-  final duplicates = hrcpsngDuplicateIds(hrcpsng);
-  if(duplicates.isNotEmpty)
-    AppScaffold.showMessage(context, text: 'W pliku są zdublowane id: ${duplicates.join(', ')}. '
+  if(file.duplicateIds.isNotEmpty)
+    AppScaffold.showMessage(context, text: 'W pliku są zdublowane id: ${file.duplicateIds.join(', ')}. '
         'Zapis będzie zablokowany, dopóki ich nie usuniesz albo nie zmienisz im id.');
 
-  List<SongDraft> songs = hiddenSongs.cast<SongDraft>() + offSongs.cast<SongDraft>();
-  Map<SongDraft, bool> hiddenMap = {for(SongDraft song in songs) song: hiddenSongs.contains(song)};
+  List<SongDraft> songs = [...file.hidden, ...file.official];
+  Map<SongDraft, bool> hiddenMap = Map.identity()..addAll({
+    for(SongDraft song in file.hidden) song: true,
+    for(SongDraft song in file.official) song: false,
+  });
 
   return (songs, hiddenMap);
 

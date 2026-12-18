@@ -57,7 +57,7 @@ class SongIdEditorDialogState extends State<SongIdEditorDialog>{
                   children: [
                     Text(_pool.idPrefix, style: AppTextStyle(fontWeight: weightBold, fontSize: Dimen.textSizeBig),),
                     Expanded(
-                        child: Consumer<SongIdDupErrProvider>(
+                        child: Consumer<SongIdErrProvider>(
                           builder: (context, prov, child) => AppTextFieldHint(
                               hint: 'podaj_nazwę_pliku:',
                               hintTop: prov.hasDup(song)?'Nazwa pliku zajęta':'Nazwa pliku',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
+import 'package:harcapp_core/song_book/song_pool.dart';
 import 'package:harcapp_web/songs/utils/song_search.dart';
 import 'package:provider/provider.dart';
 
@@ -43,19 +44,22 @@ class BindTitleFileNameProvider extends ChangeNotifier{
 
 }
 
-/// Powtórzone id piosenek warsztatu. Liczone od nowa przy
-/// każdej zmianie warsztatu ([WorkshopSongsProvider]), więc nikt nie musi o nie
-/// prosić.
-class SongIdDupErrProvider extends ChangeNotifier{
+/// Id piosenek warsztatu, z którymi nie da się zapisać pliku: powtórzone
+/// i takie, których przedrostek nie zgadza się z przełącznikiem oficjalna/
+/// niejawna (albo go nie ma) — w pliku folder wynika z przedrostka. Liczone
+/// od nowa przy każdej zmianie warsztatu ([WorkshopSongsProvider]), więc nikt
+/// nie musi o nie prosić.
+class SongIdErrProvider extends ChangeNotifier{
 
-  static SongIdDupErrProvider of(BuildContext context) => Provider.of<SongIdDupErrProvider>(context, listen: false);
+  static SongIdErrProvider of(BuildContext context) => Provider.of<SongIdErrProvider>(context, listen: false);
   static notify_(BuildContext context) => of(context).notify();
 
   final WorkshopSongsProvider _workshop;
 
   final Map<String, List<SongDraft>> _map = {};
+  final List<SongDraft> _poolErrs = [];
 
-  SongIdDupErrProvider(this._workshop){
+  SongIdErrProvider(this._workshop){
     _check();
     _workshop.addListener(_onWorkshopChanged);
   }
@@ -74,23 +78,35 @@ class SongIdDupErrProvider extends ChangeNotifier{
   List<String> get songIds => _map.keys.toList();
   List<String> get duplicateIds => songIds.where((id) => _map[id]!.length > 1).toList();
 
+  /// Id bez przedrostka albo z przedrostkiem innej puli niż przełącznik.
+  List<String> get poolErrIds => [for(SongDraft song in _poolErrs) song.id];
+
   List<SongDraft> get(SongDraft song) => _map[song.id]??[];
 
+  /// Ile piosenek blokuje zapis.
   int get count{
-    int num = 0;
+    Set<SongDraft> songs = Set.identity()..addAll(_poolErrs);
     for(String songId in _map.keys)
       if(_map[songId]!.length > 1)
-        num += _map[songId]!.length;
+        songs.addAll(_map[songId]!);
 
-    return num;
+    return songs.length;
   }
 
   bool hasDup(SongDraft song) => _map[song.id] != null && _map[song.id]!.length > 1;
 
+  bool hasPoolErr(SongDraft song) => _poolErrs.any((s) => identical(s, song));
+
+  bool hasErr(SongDraft song) => hasDup(song) || hasPoolErr(song);
+
   void _check(){
     _map.clear();
-    for(SongDraft song in _workshop.songs)
+    _poolErrs.clear();
+    for(SongDraft song in _workshop.songs){
       _map.putIfAbsent(song.id, () => []).add(song);
+      SongPool expected = (_workshop.isHidden(song) ?? song.isHidden)? SongPool.hidden: SongPool.official;
+      if(song.pool != expected) _poolErrs.add(song);
+    }
   }
 
   void notify() => notifyListeners();

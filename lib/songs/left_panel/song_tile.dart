@@ -44,8 +44,8 @@ class SongTileState extends State<SongTile>{
   static const String HINT_FILE_NAME = 'Brak nazwy pliku.';
 
   @override
-  Widget build(BuildContext context) => Consumer2<SongIdDupErrProvider, CurrentItemProvider>(
-    builder: (context, songIdDupErrProv, currItemProv, child){
+  Widget build(BuildContext context) => Consumer2<SongIdErrProvider, CurrentItemProvider>(
+    builder: (context, songIdErrProv, currItemProv, child){
 
       String title = song.title;
       if(title.length==0) title = HINT_FILE_TITLE;
@@ -118,7 +118,7 @@ class SongTileState extends State<SongTile>{
               overflow: TextOverflow.ellipsis,
               style: AppTextStyle(
                 color:
-                id==HINT_FILE_NAME || songIdDupErrProv.hasDup(song)?
+                id==HINT_FILE_NAME || songIdErrProv.hasErr(song)?
                 Colors.red:hintEnab_(context),
                 // Przekreślone razem z tytułem, gdy piosenka odpada.
                 decoration: song.piosenkomatData?.rejected == true
