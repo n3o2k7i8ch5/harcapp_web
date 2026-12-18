@@ -22,11 +22,19 @@ Map _song(String title, {
 
 /// Szukanie bazy śpiewnika w pamięci — te same reguły
 /// ([SongSearchFields.match]; zgodność z bazą pilnuje test w `harcapp_core`).
-Map<String, SongSearchMatch> _search(List<Song> songs, String phrase) => {
+Map<String, SongSearchMatch> _match(List<Song> songs, String phrase) => {
   for(final song in songs)
     if(SongSearchFields.of(song).match(searchableWords(phrase)) case final match?)
       song.id: match,
 };
+
+SongListSearch _inMemorySearch(List<Song> songs) =>
+    (headers, phrase, {where}) => searchSongsIn(
+      headers,
+      phrase: phrase,
+      matchInStore: (p) async => _match(songs, p),
+      where: where,
+    );
 
 List<SongHeader> _headers(List<Song> songs) => [for(final song in songs) song.header];
 
@@ -47,7 +55,7 @@ void main(){
         Song.fromMap('o!_e', _song('Inna', hidTitles: ['Ognisko nocą'], tags: ['ognisko'])),
         Song.fromMap('o!_f', _song('Cisza')),
       ];
-      controller = SongBookSearchController(_headers(songs), search: (phrase) async => _search(songs, phrase));
+      controller = SongBookSearchController(_headers(songs), search: _inMemorySearch(songs));
       addTearDown(controller.dispose);
     });
 
@@ -73,13 +81,20 @@ void main(){
 
     test('wynik starszego szukania, które skończyło się później, przepada', () async {
       final Completer<Map<String, SongSearchMatch>> slow = Completer();
-      final controller = SongBookSearchController(_headers(songs),
-          search: (phrase) => phrase == 'cisza'? slow.future: Future.value(_search(songs, phrase)));
+      final controller = SongBookSearchController(
+        _headers(songs),
+        search: (headers, phrase, {where}) => searchSongsIn(
+          headers,
+          phrase: phrase,
+          matchInStore: (p) => p == 'cisza'? slow.future: Future.value(_match(songs, p)),
+          where: where,
+        ),
+      );
       addTearDown(controller.dispose);
 
       final Future<void> first = controller.setPhrase('cisza');
       await controller.setPhrase('ballada');
-      slow.complete(_search(songs, 'cisza'));
+      slow.complete(_match(songs, 'cisza'));
       await first;
       expect([for(final song in controller.results) song.id], ['o!_d']);
     });

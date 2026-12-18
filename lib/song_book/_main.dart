@@ -127,7 +127,12 @@ class _SongBookPageState extends State<SongBookPage>{
           final SongHeader? song = book == null ? null : selectedSong(book);
           if(book != null) searchController ??= SongBookSearchController(
             book.headers(SongPool.official),
-            search: (phrase) => book.search(phrase, pools: const {SongPool.official}),
+            search: (songs, phrase, {where}) => book.searchIn(
+              songs,
+              phrase: phrase,
+              pools: const {SongPool.official},
+              where: where,
+            ),
           );
 
           Widget toc() => TableOfContentSongBookWidget(
