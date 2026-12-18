@@ -16,8 +16,9 @@ import 'package:harcapp_web/common/show_message.dart';
 import 'song_book_search_controller.dart';
 
 /// Piosenka śpiewnika otwierana z bazy ([DisplayedSongBuilder]); niedawno
-/// otwierana pojawia się od razu. Zmiana [songId] — widok od nowa (bez
-/// poprzedniej piosenki i błędu, przewinięcie od góry). Transpozycja z
+/// otwierana pojawia się od razu, nieudane otwarcie da się ponowić. Zmiana
+/// [songId] — widok od nowa (bez poprzedniej piosenki i błędu, przewinięcie
+/// od góry). Transpozycja z
 /// chwytów trafia do [SongBook.userStates]; bez nich chwyty nie reagują.
 class SongBookSongView extends StatelessWidget{
 
@@ -39,7 +40,11 @@ class SongBookSongView extends StatelessWidget{
     ),
     loadingBuilder: (context) => const Center(child: CircularProgressIndicator()),
     missingBuilder: (context) => SongBookMessage('Nie ma takiej piosenki', icon: MdiIcons.musicNoteOff),
-    failedBuilder: (context, _) => SongBookMessage('Nie udało się wczytać piosenki', icon: MdiIcons.alertCircleOutline),
+    failedBuilder: (context, retry) => SongBookMessage(
+      'Nie udało się otworzyć piosenki. Spróbuj ponownie',
+      icon: MdiIcons.refresh,
+      onTap: retry,
+    ),
   );
 
 }

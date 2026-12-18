@@ -2,22 +2,18 @@ import 'package:flutter/widgets.dart';
 import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/song_book/song_search.dart';
 
-typedef SongListSearch = Future<List<SongHeader>> Function(
-  List<SongHeader> songs,
-  String phrase, {
-  bool Function(SongHeader song)? where,
-});
-
 /// Stan wyszukiwania w spisie treści: fraza i zaznaczone tagi. Trzyma go
 /// strona, nie sam spis — żeby kliknięcie autora czy tagu w otwartej
 /// piosence mogło spis przefiltrować (jak w apce).
 ///
-/// Szukanie robi [search] (zwykle `SongBook.searchIn`, jak w apce), a wynik
-/// szukania, które w międzyczasie zastąpiło nowe, przepada ([SongSearchRunner]).
+/// Wyniki daje [filterAndRankSongs] (jak w apce): frazę znajduje
+/// [findMatches] (zwykle `SongBook.search`), tagi zawężają [songs]. Wynik
+/// szukania, które w międzyczasie zastąpiło nowe, przepada
+/// ([SongSearchRunner]).
 class SongBookSearchController extends ChangeNotifier{
 
   final List<SongHeader> songs;
-  final SongListSearch search;
+  final Future<Map<String, SongSearchMatch>> Function(String phrase) findMatches;
   final TextEditingController textController = TextEditingController();
 
   List<String> _checkedTags = [];
@@ -26,7 +22,7 @@ class SongBookSearchController extends ChangeNotifier{
   late List<SongHeader> _results = songs;
   List<SongHeader> get results => _results;
 
-  SongBookSearchController(this.songs, {required this.search});
+  SongBookSearchController(this.songs, {required this.findMatches});
 
   final SongSearchRunner _runner = SongSearchRunner();
 
@@ -67,10 +63,11 @@ class SongBookSearchController extends ChangeNotifier{
   Future<void> _run(){
     final List<String> checkedTags = _checkedTags;
     return _runner.run(
-      () => search(
+      () => filterAndRankSongs(
         songs,
-        phrase,
-        where: checkedTags.isEmpty? null: (song) => songHasTags(song, checkedTags),
+        phrase: phrase,
+        findMatches: findMatches,
+        filter: checkedTags.isEmpty? null: (song) => songHasTags(song, checkedTags),
       ),
       (results){
         _results = results;
