@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:harcapp_core/comm_classes/app_text_style.dart';
 import 'package:harcapp_core/comm_classes/color_pack.dart';
 import 'package:harcapp_core/comm_widgets/app_card.dart';
-import 'package:harcapp_core/song_book/import_hrcpsng.dart';
+import 'package:harcapp_core/song_book/hrcpsng_file.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:web/web.dart' as web;
@@ -152,7 +152,7 @@ class _SongFileDropScopeState extends State<SongFileDropScope>{
 
     List<Uint8List> filesBytes = [];
     for(web.File file in _files(event)){
-      if(!file.name.toLowerCase().endsWith('.$kSongFileExtension')) continue;
+      if(!isSongFileName(file.name)) continue;
       JSArrayBuffer buffer = await file.arrayBuffer().toDart;
       filesBytes.add(buffer.toDart.asUint8List());
     }

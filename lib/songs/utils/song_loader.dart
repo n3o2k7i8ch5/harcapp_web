@@ -43,7 +43,7 @@ T? _entryOf<T>(Song song, T Function(Song song) entryOf){
   }
 }
 
-/// Cały śpiewnik apki (oficjalne i niejawne) jako indeks podobnych: nagłówki
+/// Cały śpiewnik apki (oficjalne i ukryte) jako indeks podobnych: nagłówki
 /// z odciskami; treści nie trzyma (~2,8 tys. piosenek), podgląd czyta ją
 /// z bazy ([publishedDisplayedSong]). W trakcie liczenia w pamięci jest treść
 /// jednej puli ([SongBook.songs]), potem do sprzątnięcia. Indeks dochodzi

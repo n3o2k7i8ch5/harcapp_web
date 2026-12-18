@@ -1,8 +1,9 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:harcapp_core/comm_classes/text_utils.dart';
-import 'package:harcapp_core/song_book/import_hrcpsng.dart';
+import 'package:harcapp_core/song_book/hrcpsng_file.dart';
 import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/songs/workshop_song_store.dart';
@@ -26,7 +27,7 @@ String songContentSignature(SongDraft s) => [
 /// Zmiany treści przychodzą dwiema drogami:
 /// * z edytora — [followEditor] patrzy na [CurrentItemProvider], przez który
 ///   idzie każda edycja w edytorze;
-/// * spoza edytora (id, kod piosenki, oficjalna/niejawna) — przez [set]
+/// * spoza edytora (id, kod piosenki, oficjalna/ukryta) — przez [set]
 ///   albo [edited].
 ///
 /// Z magazynem ([WorkshopSongStore]) warsztat przetrwa odświeżenie strony:
@@ -158,7 +159,7 @@ class WorkshopSongsProvider extends ChangeNotifier{
   bool? isHidden(SongDraft song) => _hiddenMap[song];
 
   /// [song] zmieniła się w miejscu (kod piosenki, przełącznik oficjalna/
-  /// niejawna) i należy do [isHidden]. Z zapisem do pamięci — to pojedyncza,
+  /// ukryta) i należy do [isHidden]. Z zapisem do pamięci — to pojedyncza,
   /// zamknięta czynność, a nie pisanie.
   void set(SongDraft song, bool isHidden){
     _hiddenMap[song] = isHidden;
@@ -239,21 +240,15 @@ class WorkshopSongsProvider extends ChangeNotifier{
     super.dispose();
   }
 
-  /// Plik piosenek z całego warsztatu. Zdublowane id to
-  /// [HrcpsngDuplicateIdError] — pliku z duplikatami nie zapisujemy.
-  String toHrcpsng(){
-
-    _songs.sort(_byTitle);
-
+  /// Plik piosenek (zip YAML-i) z całego warsztatu. Folder w pliku wynika
+  /// z przedrostka id — zgodność z przełącznikiem pilnuje `SongIdErrProvider`.
+  /// Zdublowane id to [HrcpsngDuplicateIdError], id bez przedrostka —
+  /// [HrcpsngUnprefixedIdError]: takiego pliku nie zapisujemy.
+  Uint8List toHrcpsng() =>
     // Z uwagami piosenkomatu: to ten plik wraca do narzędzia jako
     // `reviewed-*.hrcpsng` i po nich poznaje, co zostało ogarnięte.
-    (String, Map) entryOf(SongDraft song) =>
-        (song.id, song.toMap(withPiosenkomatData: true));
-
-    return encodeHrcpsngEntries(
-      official: [for(SongDraft song in _songs) if(!isHidden(song)!) entryOf(song)],
-      hidden: [for(SongDraft song in _songs) if(isHidden(song)!) entryOf(song)],
-    );
-  }
+    HrcpsngFile.encode([
+      for(SongDraft song in _songs) (song.id, song.toMap(withPiosenkomatData: true)),
+    ]);
 
 }

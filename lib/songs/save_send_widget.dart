@@ -38,7 +38,7 @@ class SaveSendWidget extends StatelessWidget{
         children: [
 
           Expanded(
-              child: Consumer<SongIdDupErrProvider>(
+              child: Consumer<SongIdErrProvider>(
                 builder: (context, prov, child) => SimpleButton(
                     padding: EdgeInsets.all(Dimen.iconMarg),
                     radius: 0,
@@ -63,7 +63,7 @@ class SaveSendWidget extends StatelessWidget{
 
                       WorkshopSongsProvider allSongsProv = WorkshopSongsProvider.of(context);
 
-                      String hrcpsng = allSongsProv.toHrcpsng();
+                      Uint8List hrcpsng = allSongsProv.toHrcpsng();
 
                       int songCount = WorkshopSongsProvider.of(context).length;
                       if(songCount == 1)
@@ -73,9 +73,12 @@ class SaveSendWidget extends StatelessWidget{
 
                       // Paczka z przeglądu pobiera się od razu jako
                       // `reviewed-*`, bez ręcznego przemianowywania.
-                      downloadFileFromString(
-                          content: hrcpsng,
-                          fileName: suggestedSaveFileName(allSongsProv.songs));
+                      // `octet-stream`, nie `zip`: inaczej Safari dopisuje
+                      // `.zip` albo plik rozpakowuje.
+                      downloadFileFromBytes(
+                          bytes: hrcpsng,
+                          fileName: suggestedSaveFileName(allSongsProv.songs),
+                          mimeType: 'application/octet-stream');
 
                       // Paczka z przeglądu wraca do piosenkomatu, nie mejlem —
                       // nie ma o czym instruować.

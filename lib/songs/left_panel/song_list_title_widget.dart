@@ -56,7 +56,7 @@ class SongListTileWidget extends StatelessWidget{
               ),
 
               if(showDuplicated)
-                Consumer<SongIdDupErrProvider>(
+                Consumer<SongIdErrProvider>(
                     builder: (context, prov, child) => AnimatedOpacity(
                       opacity: prov.count==0?0:1,
                       duration: Duration(milliseconds: 300),
@@ -66,8 +66,9 @@ class SongListTileWidget extends StatelessWidget{
                           text: '${prov.count}',
                           onTap: prov.count==0?null:() => AppScaffold.showMessage(
                             context,
-                            text: 'Liczba piosenek o takiej samej nazwie: ${prov.count}.'
-                                '\nMowa o: ${prov.duplicateIds.map((s) => '<b>$s</b>').join(', ')}',
+                            text: 'Liczba piosenek, które blokują zapis: ${prov.count}.'
+                                '${prov.duplicateIds.isEmpty? '': '\nTa sama nazwa: ${prov.duplicateIds.map((s) => '<b>$s</b>').join(', ')}'}'
+                                '${prov.poolErrIds.isEmpty? '': '\nPrzedrostek nie pasuje do przełącznika oficjalna/ukryta: ${prov.poolErrIds.map((s) => '<b>$s</b>').join(', ')}'}',
                           )
                       ),
                     )

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:harcapp_core/comm_widgets/app_tooltip.dart';
 import 'dart:typed_data';
 
@@ -6,7 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:harcapp_core/comm_widgets/app_dropdown.dart';
 import 'package:harcapp_core/comm_widgets/dialog/base.dart';
-import 'package:harcapp_core/song_book/import_hrcpsng.dart';
+import 'package:harcapp_core/song_book/hrcpsng_file.dart';
 import 'package:harcapp_core/comm_classes/color_pack.dart';
 import 'package:harcapp_core/comm_widgets/app_scaffold.dart';
 import 'package:harcapp_core/comm_widgets/floating_container.dart';
@@ -20,6 +19,7 @@ import 'package:harcapp_web/songs/left_panel/song_tile.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/song_address.dart';
+import 'package:harcapp_web/songs/workshop_song_file.dart';
 import 'package:harcapp_web/song_book/song_stores.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:provider/provider.dart';
@@ -264,33 +264,29 @@ void handleImportSongsTap(BuildContext context) async {
 
 }
 
+/// Piosenki z plików do okna importu ([readWorkshopSongFiles]); każdy
+/// komunikat z odczytu (błąd, duplikaty, brak piosenek) jako osobny pasek.
 Future<void> importSongsFromFiles(BuildContext context, List<Uint8List> filesBytes) async {
 
-  List<SongDraft> parsedSongs = [];
-  Map<SongDraft, bool> hiddenMap = {};
-
-  await runWithProgress(
+  WorkshopSongFilesRead read = await runWithProgress(
       context,
       text: filesBytes.length == 1? 'Wczytywanie pliku...': 'Wczytywanie plików...',
-      work: (){
-        for(Uint8List bytes in filesBytes){
-          var (List<SongDraft> songs, Map<SongDraft, bool> map) = parseSongsFromBytes(context, bytes);
-          parsedSongs.addAll(songs);
-          hiddenMap.addAll(map);
-        }
-      }
+      work: () => readWorkshopSongFiles(filesBytes),
   );
 
-  if(parsedSongs.isEmpty) return;
   if(!context.mounted) return;
+  for(String message in read.messages)
+    AppScaffold.showMessage(context, text: message);
+
+  if(read.songs.isEmpty) return;
 
   showImportSelectionDialog(
       context,
-      songs: parsedSongs,
+      songs: read.songs,
       onImport: (selectedSongs) => handleSelectedSongsImport(
           context,
           selectedSongs,
-          {for(SongDraft song in selectedSongs) song: hiddenMap[song]!}
+          {for(SongDraft song in selectedSongs) song: read.hiddenMap[song]!}
       )
   );
 
@@ -341,42 +337,6 @@ void handleSelectedSongsImport(BuildContext context, List<SongDraft> songs, Map<
 
 }
 
-/// Wczytuje piosenki z jednego pliku. Nic jeszcze nie dodaje do śpiewnika.
-(List<SongDraft>, Map<SongDraft, bool>) parseSongsFromBytes(BuildContext context, Uint8List bytes) {
-
-  String hrcpsng;
-  try {
-    hrcpsng = utf8.decode(bytes);
-  } catch(e, s){
-    AppScaffold.showMessage(context, text: 'Błąd odczytu pliku (błąd kodowania binarnego): $e');
-    debugPrint('Błąd odczytu pliku: $e\n$s');
-    return ([], {});
-  }
-
-  var songsResult;
-  try {
-    songsResult = importHrcpsng(hrcpsng);
-  } catch(e, s){
-    AppScaffold.showMessage(context, text: 'Błąd importu piosenek: $e');
-    debugPrint('Błąd importu piosenek: $e\n$s');
-    return ([], {});
-  }
-  List<SongDraft> offSongs = songsResult.$1;
-  List<SongDraft> hiddenSongs = songsResult.$2;
-
-  // Wczytać wolno — zapisać nie, dopóki duplikatów nie usuniesz.
-  final duplicates = hrcpsngDuplicateIds(hrcpsng);
-  if(duplicates.isNotEmpty)
-    AppScaffold.showMessage(context, text: 'W pliku są zdublowane id: ${duplicates.join(', ')}. '
-        'Zapis będzie zablokowany, dopóki ich nie usuniesz albo nie zmienisz im id.');
-
-  List<SongDraft> songs = hiddenSongs.cast<SongDraft>() + offSongs.cast<SongDraft>();
-  Map<SongDraft, bool> hiddenMap = {for(SongDraft song in songs) song: hiddenSongs.contains(song)};
-
-  return (songs, hiddenMap);
-
-}
-
 /// Dodaje do śpiewnika piosenki wybrane w oknie importu. [replaced] to te,
 /// które import zastępuje - znikają z warsztatu, a cofnięcie je przywraca.
 Future<void> addImportedSongs(
@@ -389,7 +349,7 @@ Future<void> addImportedSongs(
 
   WorkshopSongsProvider allSongsProv = WorkshopSongsProvider.of(context);
 
-  // Przynależność (oficjalna/niejawna) zdejmujemy przed usunięciem - po nim
+  // Przynależność (oficjalna/ukryta) zdejmujemy przed usunięciem - po nim
   // provider już jej nie zna, a cofnięcie musi ją oddać.
   Map<SongDraft, bool> replacedHiddenMap = {
     for(SongDraft song in replaced) song: allSongsProv.isHidden(song)??song.isHidden
