@@ -8,7 +8,6 @@ import 'package:harcapp_core/song_book/piosenkomat/piosenkomat_data.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
-import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/song_book/song_origin.dart';
 import 'package:harcapp_web/songs/providers.dart';
@@ -24,13 +23,13 @@ SongDraft song(String id, String title, String lyrics){
   s.title = title;
   s.performers = ['Zespół'];
   s.hasRefren = false;
-  s.songParts = [SongPart.from(SongElement(lyrics, 'a d e\na d e', false))];
+  s.songParts = [SongPart(lyrics, 'a d e\na d e', false)];
   return s;
 }
 
 /// Śpiewnik apki jak na stronie: same nagłówki z odciskami.
 SimilarityIndex<SongHeader> published(List<SongDraft> songs) => SimilarityIndex([
-  for(final song in songs.map((s) => s.asTyped()))
+  for(final song in songs.map((s) => s.asEntered()))
     (song: song.header, profile: SongSimilarityProfile.of(song)),
 ]);
 

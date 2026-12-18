@@ -18,7 +18,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:harcapp_core/song_book/parse_contrib_email_old_app.dart';
 import 'package:harcapp_core/song_book/similarity/similarity_widgets.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
-import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/widgets/song_widget_template.dart';
 import 'package:harcapp_core/values/dimen.dart';
@@ -299,7 +298,6 @@ class EmailSongDialogState extends State<EmailSongDialog> {
     parsedSong.id = parsedSong.idFromTitle(
         withPerformer: BindTitleFileNameProvider.of(context).bindPerformer);
 
-    TagsProvider.of(context).set(parsedSong.tags);
     WorkshopSongsProvider.of(context).addOff(parsedSong);
     widget.onSaved?.call();
     openSong(context, parsedSong);

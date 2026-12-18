@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:harcapp_web/songs/part_editor_panels.dart';
+import 'package:harcapp_core/song_book/song_editor/widgets/song_part_editor_template/part_editor_panels.dart';
 import 'package:harcapp_core/chords/widgets/chord_browser.dart';
 import 'package:harcapp_core/chords/widgets/chord_tile.dart';
 import 'package:harcapp_core/chords/widgets/playable_fretboard.dart';
@@ -13,11 +13,10 @@ import 'package:harcapp_web/common/routed_dialog/routed_dialog.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/song_address.dart';
 import 'package:harcapp_web/songs/song_part_editor.dart';
-import 'package:harcapp_web/songs/part_chord_player.dart';
+import 'package:harcapp_core/song_book/song_editor/widgets/song_part_editor_template/part_chord_player.dart';
 import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
-import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:provider/provider.dart';
 
@@ -101,12 +100,12 @@ Future<(FakeBrowser, GoRouter)> _pumpApp(WidgetTester tester) async {
   _Workshop.created = 0;
   a = _song('o!_a', 'A');
   b = _song('o!_b', 'B')
-    ..refrenPart = SongPart.from(SongElement('ref', '', true))
+    ..refrenPart = SongPart('ref', '', true)
     ..songParts = [];
   b.songParts.addAll([
-    SongPart.from(SongElement('pierwsza', '', false)),
-    SongPart(b.refrenPart.element, false),
-    SongPart.from(SongElement('druga', '', false)),
+    SongPart('pierwsza', '', false),
+    SongPart.repeat(b.refrenPart),
+    SongPart('druga', '', false),
   ]);
   c = _song('o!_c', 'C');
   all = WorkshopSongsProvider([a, b, c]);
@@ -274,7 +273,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Zwrotka 2'), findsNothing);
-    expect(b.songParts[2].getText(), 'druga zmieniona');
+    expect(b.songParts[2].text, 'druga zmieniona');
     expect(all.revisionOf(b), 1, reason: 'the workshop saves it');
     expect(browser.trail, ['/', _at(b)]);
   });
@@ -288,7 +287,7 @@ void main() {
     browser.back();
     await tester.pumpAndSettle();
 
-    expect(b.songParts[0].getText(), 'pierwsza');
+    expect(b.songParts[0].text, 'pierwsza');
     expect(all.revisionOf(b), 0);
   });
 

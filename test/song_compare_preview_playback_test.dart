@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/playback/song_audio.dart';
 import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
-import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:harcapp_web/color_pack.dart';
 import 'package:harcapp_web/songs/song_compare_preview.dart';
 import 'package:harcapp_web/songs/song_preview_widget.dart';
@@ -14,7 +13,7 @@ SongDraft song(String id, {String? yt}) {
   s.title = 'Piosenka';
   s.youtubeVideoId = yt;
   s.hasRefren = false;
-  s.songParts = [SongPart.from(SongElement('Ala ma kota', 'a d e', false))];
+  s.songParts = [SongPart('Ala ma kota', 'a d e', false)];
   return s;
 }
 

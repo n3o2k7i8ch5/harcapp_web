@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
-import 'package:harcapp_core/song_book/song_element.dart';
 import 'package:harcapp_web/color_pack.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/similar_song_viewer.dart';
@@ -16,7 +15,7 @@ SongDraft song(String id, String title, String lyrics){
   final s = SongDraft.empty(id: id);
   s.title = title;
   s.hasRefren = false;
-  s.songParts = [SongPart.from(SongElement(lyrics, 'a d e', false))];
+  s.songParts = [SongPart(lyrics, 'a d e', false)];
   return s;
 }
 
@@ -34,7 +33,7 @@ void main(){
   final morze = song('o!_morze', 'Morze', _morze);
   final ognisko = song('o!_ognisko', 'Płonie ognisko', _ognisko);
 
-  SongSimilarityProfile profileOf(SongDraft s) => SongSimilarityProfile.of(s.asTyped());
+  SongSimilarityProfile profileOf(SongDraft s) => SongSimilarityProfile.of(s.asEntered());
 
   List<SongMatch<SongDraft>> matchesFor(SongDraft probe, List<SongDraft> songs) =>
       SimilarityIndex<SongDraft>([for(final s in songs) (song: s, profile: profileOf(s))]).matches(profileOf(probe));

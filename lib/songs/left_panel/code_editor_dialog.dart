@@ -7,7 +7,6 @@ import 'package:harcapp_core/comm_widgets/app_button.dart';
 import 'package:harcapp_core/comm_widgets/app_scaffold.dart';
 import 'package:harcapp_core/comm_widgets/dialog/base.dart';
 import 'package:harcapp_core/values/dimen.dart';
-import 'package:harcapp_core/song_book/song_editor/providers.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:harcapp_web/songs/left_panel/song_from_code.dart';
@@ -106,8 +105,6 @@ class CodeEditorDialogState extends State<CodeEditorDialog> {
       AppScaffold.showMessage(context, text: 'Błędny kod piosenki.');
       return;
     }
-
-    TagsProvider.of(context).set(parsedSong.tags);
 
     SongDraft? existing = song;
     if(existing == null){
