@@ -10,14 +10,14 @@ import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
 import 'package:harcapp_core/song_book/song_chord_shift.dart';
 import 'package:harcapp_core/song_book/song_user_state.dart';
-import 'package:harcapp_core/song_book/widgets/displayed_song_loader.dart';
+import 'package:harcapp_core/song_book/widgets/displayed_song_builder.dart';
 import 'package:harcapp_core/song_book/widgets/song_widget_template.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/common/show_message.dart';
 
 import 'song_book_search_controller.dart';
 
-/// Piosenka śpiewnika otwierana z bazy ([DisplayedSongLoader]); niedawno
+/// Piosenka śpiewnika otwierana z bazy ([DisplayedSongBuilder]); niedawno
 /// otwierana pojawia się od razu. Zmiana [songId] — widok od nowa (bez
 /// poprzedniej piosenki i błędu, przewinięcie od góry). Transpozycję zapisuje
 /// w [SongBook.userStates].
@@ -30,7 +30,7 @@ class SongBookSongView extends StatelessWidget{
   const SongBookSongView(this.book, this.songId, {required this.onSearch, super.key});
 
   @override
-  Widget build(BuildContext context) => DisplayedSongLoader(
+  Widget build(BuildContext context) => DisplayedSongBuilder(
     book: book,
     songId: songId,
     // Z kluczem: inna piosenka to nowy stan widżetu — przewinięcie od góry.
