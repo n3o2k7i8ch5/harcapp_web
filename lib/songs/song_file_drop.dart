@@ -13,7 +13,7 @@ import 'package:harcapp_core/values/dimen.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:web/web.dart' as web;
 
-// Przeciąganie plików z piosenkami (.hrcpsng, .hrcpsng.zip) na stronę.
+// Przeciąganie plików z piosenkami (.hrcpsng) na stronę.
 //
 // Przeglądarka mówi o przeciąganiu całemu oknu, nie widżetom. Dlatego słucha
 // go jedno miejsce na stronę ([SongFileDropScope]), a widżety tylko mówią,

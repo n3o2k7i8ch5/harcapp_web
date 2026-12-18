@@ -253,8 +253,7 @@ void handleImportSongsTap(BuildContext context) async {
 
   final PlatformFile? file = await FilePicker.pickFile(
     type: FileType.custom,
-    // `zip` — plik, któremu system dopisał `.zip` (`*.hrcpsng.zip`).
-    allowedExtensions: [kSongFileExtension, 'zip'],
+    allowedExtensions: [kSongFileExtension],
   );
 
   if(file==null)

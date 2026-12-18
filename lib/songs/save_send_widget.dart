@@ -73,8 +73,8 @@ class SaveSendWidget extends StatelessWidget{
 
                       // Paczka z przeglądu pobiera się od razu jako
                       // `reviewed-*`, bez ręcznego przemianowywania.
-                      // `octet-stream`, nie `zip`: Safari potrafi wtedy dopisać
-                      // `.zip` albo plik rozpakować.
+                      // `octet-stream`, nie `zip`: inaczej Safari dopisuje
+                      // `.zip` albo plik rozpakowuje.
                       downloadFileFromBytes(
                           bytes: hrcpsng,
                           fileName: suggestedSaveFileName(allSongsProv.songs),
