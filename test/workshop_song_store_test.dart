@@ -171,7 +171,7 @@ void main(){
 
   group('zapis i odczyt:', (){
 
-    test('oficjalne i niejawne, ze śladem piosenkomatu, tytułami ukrytymi i zdublowanym id', () async {
+    test('oficjalne i ukryte, ze śladem piosenkomatu, tytułami ukrytymi i zdublowanym id', () async {
       final prov = await restoredProvider();
       final official = fullSong('o!_barka', 'Barka');
       final duplicate = song('o!_barka', 'Barka druga');
@@ -284,7 +284,7 @@ void main(){
       prov.dispose();
     });
 
-    testWidgets('przełącznik oficjalna/niejawna przepisuje rekord od razu, zamiast czekającej edycji', (tester) async {
+    testWidgets('przełącznik oficjalna/ukryta przepisuje rekord od razu, zamiast czekającej edycji', (tester) async {
       final store = RecordingStore();
       final prov = WorkshopSongsProvider.restored(const {}, store: store);
       final s = song('o!_a', 'A');

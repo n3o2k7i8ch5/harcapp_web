@@ -18,7 +18,7 @@ String newWorkshopSongKey() => base64Url
     .encode(List<int>.generate(16, (_) => _keyRandom.nextInt(256)))
     .replaceAll('=', '');
 
-/// Piosenka warsztatu w przeglądarce: ona sama i to, czy jest niejawna.
+/// Piosenka warsztatu w przeglądarce: ona sama i to, czy jest ukryta.
 /// Zapisywana i czytana po kluczu z [newWorkshopSongKey].
 typedef WorkshopSongEntry = ({SongDraft song, bool isHidden});
 

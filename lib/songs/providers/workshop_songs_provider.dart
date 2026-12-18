@@ -9,25 +9,6 @@ import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/songs/workshop_song_store.dart';
 import 'package:provider/provider.dart';
 
-/// Piosenki z pliku `.hrcpsng` do okna importu: ukryte, potem oficjalne,
-/// z położeniem przełącznika oficjalna/niejawna ([hiddenMap]) i zdublowanymi
-/// id — te wczytują się jako osobne piosenki, ale blokują zapis.
-typedef WorkshopSongFile = ({List<SongDraft> songs, Map<SongDraft, bool> hiddenMap, List<String> duplicateIds});
-
-/// [WorkshopSongFile] z bajtów pliku: zip albo stary JSON
-/// ([HrcpsngFile.decodeDrafts]). Rzuca [HrcpsngImportError].
-WorkshopSongFile readWorkshopSongFile(List<int> bytes){
-  final HrcpsngSongs<SongDraft> file = HrcpsngFile.decodeDrafts(bytes);
-  return (
-    songs: [...file.hidden, ...file.official],
-    hiddenMap: {
-      for(SongDraft song in file.hidden) song: true,
-      for(SongDraft song in file.official) song: false,
-    },
-    duplicateIds: file.duplicateIds,
-  );
-}
-
 /// Wszystko, co czyta `SongSimilarityProfile` — po tym poznajemy, że piosenka
 /// zmieniła się naprawdę, a nie tylko ktoś coś powiadomił.
 String songContentSignature(SongDraft s) => [
@@ -46,7 +27,7 @@ String songContentSignature(SongDraft s) => [
 /// Zmiany treści przychodzą dwiema drogami:
 /// * z edytora — [followEditor] patrzy na [CurrentItemProvider], przez który
 ///   idzie każda edycja w edytorze;
-/// * spoza edytora (id, kod piosenki, oficjalna/niejawna) — przez [set]
+/// * spoza edytora (id, kod piosenki, oficjalna/ukryta) — przez [set]
 ///   albo [edited].
 ///
 /// Z magazynem ([WorkshopSongStore]) warsztat przetrwa odświeżenie strony:
@@ -178,7 +159,7 @@ class WorkshopSongsProvider extends ChangeNotifier{
   bool? isHidden(SongDraft song) => _hiddenMap[song];
 
   /// [song] zmieniła się w miejscu (kod piosenki, przełącznik oficjalna/
-  /// niejawna) i należy do [isHidden]. Z zapisem do pamięci — to pojedyncza,
+  /// ukryta) i należy do [isHidden]. Z zapisem do pamięci — to pojedyncza,
   /// zamknięta czynność, a nie pisanie.
   void set(SongDraft song, bool isHidden){
     _hiddenMap[song] = isHidden;

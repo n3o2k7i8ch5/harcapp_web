@@ -45,7 +45,7 @@ class BindTitleFileNameProvider extends ChangeNotifier{
 
 /// Id piosenek warsztatu, z którymi nie da się zapisać pliku: powtórzone
 /// i takie, których przedrostek nie zgadza się z przełącznikiem oficjalna/
-/// niejawna (albo go nie ma) — w pliku folder wynika z przedrostka. Liczone
+/// ukryta (albo go nie ma) — w pliku folder wynika z przedrostka. Liczone
 /// od nowa przy każdej zmianie warsztatu ([WorkshopSongsProvider]), więc nikt
 /// nie musi o nie prosić.
 class SongIdErrProvider extends ChangeNotifier{
@@ -56,7 +56,7 @@ class SongIdErrProvider extends ChangeNotifier{
   final WorkshopSongsProvider _workshop;
 
   final Map<String, List<SongDraft>> _map = {};
-  final List<SongDraft> _poolErrs = [];
+  final Set<SongDraft> _poolErrs = Set.identity();
 
   SongIdErrProvider(this._workshop){
     _check();
@@ -94,7 +94,7 @@ class SongIdErrProvider extends ChangeNotifier{
 
   bool hasDup(SongDraft song) => _map[song.id] != null && _map[song.id]!.length > 1;
 
-  bool hasPoolErr(SongDraft song) => _poolErrs.any((s) => identical(s, song));
+  bool hasPoolErr(SongDraft song) => _poolErrs.contains(song);
 
   bool hasErr(SongDraft song) => hasDup(song) || hasPoolErr(song);
 

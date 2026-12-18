@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/hrcpsng_file.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/songs/providers.dart';
+import 'package:harcapp_web/songs/workshop_song_file.dart';
 
 SongDraft _song(String id, String title) => SongDraft.empty(id: id)..title = title;
 
@@ -16,7 +17,7 @@ void main() {
     expect(SongIdErrProvider(prov).count, 2);
   });
 
-  test('bez duplikatów: zip z oficjalnymi i niejawnymi, wczytuje się z powrotem', () {
+  test('bez duplikatów: zip z oficjalnymi i ukrytymi, wczytuje się z powrotem', () {
     final prov = WorkshopSongsProvider([_song('o!_barka', 'Barka'), _song('oc!_tajna', 'Tajna')]);
     final file = HrcpsngFile.decodeDrafts(prov.toHrcpsng());
     expect(file.official.map((s) => s.id), ['o!_barka']);
@@ -73,5 +74,34 @@ void main() {
   test('otwarcie pliku: ucięty zip → HrcpsngImportError, nie pusty import', () {
     final bytes = WorkshopSongsProvider([_song('o!_barka', 'Barka')]).toHrcpsng();
     expect(() => readWorkshopSongFile(bytes.sublist(0, bytes.length - 10)), throwsA(isA<HrcpsngImportError>()));
+  });
+
+  test('import kilku plików: pusty plik → „W pliku nie ma piosenek”', () {
+    final empty = WorkshopSongsProvider([]).toHrcpsng();
+    final read = readWorkshopSongFiles([empty]);
+    expect(read.songs, isEmpty);
+    expect(read.messages, ['W pliku nie ma piosenek']);
+  });
+
+  test('import kilku plików: zły plik nie zatrzymuje dobrych, komunikat bez nazw klas', () {
+    final good = WorkshopSongsProvider([_song('o!_barka', 'Barka')]).toHrcpsng();
+    final read = readWorkshopSongFiles([utf8.encode('to nie zip'), good]);
+    expect(read.songs.map((s) => s.id), ['o!_barka']);
+    expect(read.hiddenMap.values, [false]);
+    expect(read.messages, hasLength(1));
+    expect(read.messages.single, startsWith('Nie da się otworzyć pliku piosenek: '));
+    expect(read.messages.single, isNot(contains('Hrcpsng')));
+  });
+
+  test('import kilku plików: sam zły plik — tylko jego komunikat, bez „nie ma piosenek”', () {
+    expect(readWorkshopSongFiles([utf8.encode('to nie zip')]).messages, hasLength(1));
+  });
+
+  test('import kilku plików: zdublowane id — piosenki wczytane, komunikat o blokadzie zapisu', () {
+    String entry(String title) => '{"song":${jsonEncode(_song('x', title).toMap())},"index":0}';
+    final bytes = utf8.encode('{"official":{"o!_barka":${entry('Barka')},"o!_barka":${entry('Barka 2')}},"conf":{}}');
+    final read = readWorkshopSongFiles([bytes]);
+    expect(read.songs, hasLength(2));
+    expect(read.messages.single, contains('o!_barka'));
   });
 }
