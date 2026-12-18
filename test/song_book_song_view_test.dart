@@ -207,12 +207,25 @@ void main(){
     expect(_book.opens, 1);
   });
 
-  testWidgets('błąd odczytu: „Nie udało się wczytać piosenki”', (tester) async {
+  testWidgets('błąd odczytu: „Nie udało się otworzyć piosenki”', (tester) async {
     _book.failing.add('o!_zepsuta');
     await _pumpSongView(tester, 'o!_zepsuta');
 
-    expect(find.text('Nie udało się wczytać piosenki'), findsOneWidget);
+    expect(find.text('Nie udało się otworzyć piosenki. Spróbuj ponownie'), findsOneWidget);
     expect(find.text('Płonie ognisko i szumią knieje'), findsNothing);
+  });
+
+  testWidgets('błąd odczytu: dotknięcie komunikatu otwiera ponownie', (tester) async {
+    _book.failing.add('o!_zepsuta');
+    await _pumpSongView(tester, 'o!_zepsuta');
+    expect(_book.opens, 1);
+
+    _book.failing.clear();
+    await tester.tap(find.text('Nie udało się otworzyć piosenki. Spróbuj ponownie'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), anyOf(isNull, isA<FlutterError>()));
+    expect(_book.opens, 2);
+    expect(find.text('Nie udało się otworzyć piosenki. Spróbuj ponownie'), findsNothing);
   });
 
   group('zmiana piosenki bez klucza, nowa jeszcze się wczytuje: kółko', (){
@@ -222,7 +235,7 @@ void main(){
       await _pumpSongView(tester, 'o!_wolna', settle: false);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.text('Płonie ognisko i szumią knieje'), findsNothing);
-      expect(find.text('Nie udało się wczytać piosenki'), findsNothing);
+      expect(find.text('Nie udało się otworzyć piosenki. Spróbuj ponownie'), findsNothing);
 
       reading.complete();
       await tester.pumpAndSettle();
@@ -241,7 +254,7 @@ void main(){
     testWidgets('z błędnej — bez starego błędu', (tester) async {
       _book.failing.add('o!_zepsuta');
       await _pumpSongView(tester, 'o!_zepsuta');
-      expect(find.text('Nie udało się wczytać piosenki'), findsOneWidget);
+      expect(find.text('Nie udało się otworzyć piosenki. Spróbuj ponownie'), findsOneWidget);
       await expectWaitingThenLoaded(tester);
     });
 

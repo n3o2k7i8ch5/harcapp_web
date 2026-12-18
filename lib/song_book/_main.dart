@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:harcapp_core/comm_classes/color_pack.dart';
 import 'package:harcapp_core/comm_classes/common.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
+import 'package:harcapp_core/song_book/song_book_holder.dart';
 import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/common/base_scaffold.dart';
@@ -20,7 +21,7 @@ export 'song_book_address.dart';
 /// Śpiewnik: spis treści z boku, otwarta piosenka po prawej. Na wąskim
 /// ekranie spis chowa się do szuflady.
 ///
-/// Spis to same nagłówki ([openSongBook]); treść otwartej piosenki
+/// Spis to same nagłówki ([webSongBookHolder]); treść otwartej piosenki
 /// doczytywana z bazy, jak w apce.
 class SongBookPage extends StatefulWidget{
 
@@ -28,15 +29,13 @@ class SongBookPage extends StatefulWidget{
   /// działa.
   final String? songSlug;
 
-  /// Wstrzykiwane do testów: otwarcie śpiewnika (ponawiane po błędzie)
-  /// i już otwarty bez czekania. `null` — [openSongBook] i [songBookOrNull].
-  final Future<SongBook> Function()? openBook;
-  final SongBook? Function()? bookOrNull;
+  /// Skąd śpiewnik; `null` — śpiewnik strony ([webSongBookHolder]). Inny
+  /// podają testy.
+  final SongBookHolder? songBookHolder;
 
   const SongBookPage({
     this.songSlug,
-    this.openBook,
-    this.bookOrNull,
+    this.songBookHolder,
     super.key,
   });
 
@@ -80,7 +79,7 @@ class _SongBookPageState extends State<SongBookPage>{
   @override
   void initState() {
     scaffoldKey = GlobalKey();
-    bookFuture = openBook();
+    bookFuture = _songBookHolder.open();
 
     // Wąski ekran, nic nie wybrane — od razu spis treści.
     // Szuflada istnieje dopiero po przebudowie z wczytanym spisem.
@@ -96,17 +95,12 @@ class _SongBookPageState extends State<SongBookPage>{
     super.initState();
   }
 
+  SongBookHolder get _songBookHolder => widget.songBookHolder ?? webSongBookHolder;
+
   /// Ponowne wczytanie po błędzie — nieudane otwarcie śpiewnika da się
-  /// ponowić ([openSongBook]). Blok w `setState`, bo callback nie może
+  /// ponowić ([SongBookHolder.open]). Blok w `setState`, bo callback nie może
   /// zwracać `Future`.
-  void retryLoad() => setState((){ bookFuture = openBook(); });
-
-  Future<SongBook> openBook() => (widget.openBook ?? openSongBook)();
-
-  SongBook? bookOrNull() => switch(widget.bookOrNull){
-    final bookOrNull? => bookOrNull(),
-    null => songBookOrNull,
-  };
+  void retryLoad() => setState((){ bookFuture = _songBookHolder.open(); });
 
   @override
   void dispose() {
@@ -121,18 +115,13 @@ class _SongBookPageState extends State<SongBookPage>{
 
       return FutureBuilder<SongBook>(
         future: bookFuture,
-        initialData: bookOrNull(),
+        initialData: _songBookHolder.bookOrNull,
         builder: (context, snapshot) {
           final SongBook? book = snapshot.data;
           final SongHeader? song = book == null ? null : selectedSong(book);
           if(book != null) searchController ??= SongBookSearchController(
             book.headers(SongPool.official),
-            search: (songs, phrase, {where}) => book.searchIn(
-              songs,
-              phrase: phrase,
-              pools: const {SongPool.official},
-              where: where,
-            ),
+            findMatches: (phrase) => book.search(phrase, pools: const {SongPool.official}),
           );
 
           Widget toc() => TableOfContentSongBookWidget(

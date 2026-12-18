@@ -28,14 +28,6 @@ Map<String, SongSearchMatch> _match(List<Song> songs, String phrase) => {
       song.id: match,
 };
 
-SongListSearch _inMemorySearch(List<Song> songs) =>
-    (headers, phrase, {where}) => searchSongsIn(
-      headers,
-      phrase: phrase,
-      matchInStore: (p) async => _match(songs, p),
-      where: where,
-    );
-
 List<SongHeader> _headers(List<Song> songs) => [for(final song in songs) song.header];
 
 void main(){
@@ -55,7 +47,7 @@ void main(){
         Song.fromMap('o!_e', _song('Inna', hidTitles: ['Ognisko nocą'], tags: ['ognisko'])),
         Song.fromMap('o!_f', _song('Cisza')),
       ];
-      controller = SongBookSearchController(_headers(songs), search: _inMemorySearch(songs));
+      controller = SongBookSearchController(_headers(songs), findMatches: (phrase) async => _match(songs, phrase));
       addTearDown(controller.dispose);
     });
 
@@ -83,12 +75,7 @@ void main(){
       final Completer<Map<String, SongSearchMatch>> slow = Completer();
       final controller = SongBookSearchController(
         _headers(songs),
-        search: (headers, phrase, {where}) => searchSongsIn(
-          headers,
-          phrase: phrase,
-          matchInStore: (p) => p == 'cisza'? slow.future: Future.value(_match(songs, p)),
-          where: where,
-        ),
+        findMatches: (phrase) => phrase == 'cisza'? slow.future: Future.value(_match(songs, phrase)),
       );
       addTearDown(controller.dispose);
 
