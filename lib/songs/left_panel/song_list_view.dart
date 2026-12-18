@@ -341,12 +341,13 @@ void handleSelectedSongsImport(BuildContext context, List<SongDraft> songs, Map<
 
 }
 
-/// Wczytuje piosenki z jednego pliku. Nic jeszcze nie dodaje do śpiewnika.
+/// Wczytuje piosenki z jednego pliku ([readWorkshopSongFile]). Nic jeszcze
+/// nie dodaje do śpiewnika.
 (List<SongDraft>, Map<SongDraft, bool>) parseSongsFromBytes(BuildContext context, Uint8List bytes) {
 
-  HrcpsngSongs<SongDraft> file;
+  final WorkshopSongFile file;
   try {
-    file = HrcpsngFile.decodeDrafts(bytes);
+    file = readWorkshopSongFile(bytes);
   } catch(e, s){
     AppScaffold.showMessage(context, text: 'Błąd importu piosenek: $e');
     debugPrint('parseSongsFromBytes: Błąd importu piosenek: $e\n$s');
@@ -358,13 +359,7 @@ void handleSelectedSongsImport(BuildContext context, List<SongDraft> songs, Map<
     AppScaffold.showMessage(context, text: 'W pliku są zdublowane id: ${file.duplicateIds.join(', ')}. '
         'Zapis będzie zablokowany, dopóki ich nie usuniesz albo nie zmienisz im id.');
 
-  List<SongDraft> songs = [...file.hidden, ...file.official];
-  Map<SongDraft, bool> hiddenMap = Map.identity()..addAll({
-    for(SongDraft song in file.hidden) song: true,
-    for(SongDraft song in file.official) song: false,
-  });
-
-  return (songs, hiddenMap);
+  return (file.songs, file.hiddenMap);
 
 }
 

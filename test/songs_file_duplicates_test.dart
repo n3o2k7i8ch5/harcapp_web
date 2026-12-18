@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harcapp_core/song_book/hrcpsng_file.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
@@ -47,5 +49,29 @@ void main() {
 
     expect(() => prov.toHrcpsng(),
         throwsA(isA<HrcpsngUnprefixedIdError>().having((e) => e.ids, 'ids', ['moja'])));
+  });
+
+  test('otwarcie pliku: zip ze strony — ukryte pierwsze, z położeniem przełącznika', () {
+    final bytes = WorkshopSongsProvider([_song('o!_barka', 'Barka'), _song('oc!_tajna', 'Tajna')]).toHrcpsng();
+    final file = readWorkshopSongFile(bytes);
+    expect(file.songs.map((s) => s.id), ['oc!_tajna', 'o!_barka']);
+    expect([for (final s in file.songs) file.hiddenMap[s]], [true, false]);
+    expect(file.duplicateIds, isEmpty);
+  });
+
+  test('otwarcie pliku: stary JSON, także ze zdublowanym id — wczytany, duplikat zgłoszony', () {
+    String entry(String title, int index) => '{"song":${jsonEncode(_song('x', title).toMap())},"index":$index}';
+    final bytes = utf8.encode('{"official":{"o!_barka":${entry('Barka', 0)},"o!_barka":${entry('Barka 2', 1)}},'
+        '"conf":{"tajna":${entry('Tajna', 0)}}}');
+    final file = readWorkshopSongFile(bytes);
+    expect(file.songs.map((s) => s.title), ['Tajna', 'Barka', 'Barka 2']);
+    expect(file.songs.first.id, 'oc!_tajna');
+    expect([for (final s in file.songs) file.hiddenMap[s]], [true, false, false]);
+    expect(file.duplicateIds, ['o!_barka']);
+  });
+
+  test('otwarcie pliku: ucięty zip → HrcpsngImportError, nie pusty import', () {
+    final bytes = WorkshopSongsProvider([_song('o!_barka', 'Barka')]).toHrcpsng();
+    expect(() => readWorkshopSongFile(bytes.sublist(0, bytes.length - 10)), throwsA(isA<HrcpsngImportError>()));
   });
 }

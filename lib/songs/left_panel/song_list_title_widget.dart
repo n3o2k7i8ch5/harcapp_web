@@ -68,7 +68,7 @@ class SongListTileWidget extends StatelessWidget{
                             context,
                             text: 'Liczba piosenek, które blokują zapis: ${prov.count}.'
                                 '${prov.duplicateIds.isEmpty? '': '\nTa sama nazwa: ${prov.duplicateIds.map((s) => '<b>$s</b>').join(', ')}'}'
-                                '${prov.poolErrIds.isEmpty? '': '\nNazwa nie pasuje do oficjalna/ukryta: ${prov.poolErrIds.map((s) => '<b>$s</b>').join(', ')}'}',
+                                '${prov.poolErrIds.isEmpty? '': '\nPrzedrostek nie pasuje do przełącznika oficjalna/ukryta: ${prov.poolErrIds.map((s) => '<b>$s</b>').join(', ')}'}',
                           )
                       ),
                     )

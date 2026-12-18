@@ -9,6 +9,25 @@ import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/songs/workshop_song_store.dart';
 import 'package:provider/provider.dart';
 
+/// Piosenki z pliku `.hrcpsng` do okna importu: ukryte, potem oficjalne,
+/// z położeniem przełącznika oficjalna/niejawna ([hiddenMap]) i zdublowanymi
+/// id — te wczytują się jako osobne piosenki, ale blokują zapis.
+typedef WorkshopSongFile = ({List<SongDraft> songs, Map<SongDraft, bool> hiddenMap, List<String> duplicateIds});
+
+/// [WorkshopSongFile] z bajtów pliku: zip albo stary JSON
+/// ([HrcpsngFile.decodeDrafts]). Rzuca [HrcpsngImportError].
+WorkshopSongFile readWorkshopSongFile(List<int> bytes){
+  final HrcpsngSongs<SongDraft> file = HrcpsngFile.decodeDrafts(bytes);
+  return (
+    songs: [...file.hidden, ...file.official],
+    hiddenMap: {
+      for(SongDraft song in file.hidden) song: true,
+      for(SongDraft song in file.official) song: false,
+    },
+    duplicateIds: file.duplicateIds,
+  );
+}
+
 /// Wszystko, co czyta `SongSimilarityProfile` — po tym poznajemy, że piosenka
 /// zmieniła się naprawdę, a nie tylko ktoś coś powiadomił.
 String songContentSignature(SongDraft s) => [
