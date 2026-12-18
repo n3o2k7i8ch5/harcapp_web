@@ -37,6 +37,7 @@ import 'package:provider/provider.dart';
 
 part 'email_song_dialog/preview_panel.dart';
 part 'email_song_dialog/contributor_blocks.dart';
+part 'email_song_dialog/contributor_compare.dart';
 part 'email_song_dialog/song_blocks.dart';
 part 'email_song_dialog/section_widgets.dart';
 
