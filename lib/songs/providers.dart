@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_core/song_book/song_pool.dart';
+import 'package:harcapp_web/songs/providers/workshop_songs_provider.dart';
 import 'package:harcapp_web/songs/utils/song_search.dart';
 import 'package:provider/provider.dart';
 
-import 'providers/workshop_songs_provider.dart';
-
-export 'providers/similar_song_provider.dart';
-export 'providers/workshop_songs_provider.dart';
+export 'package:harcapp_web/songs/providers/similar_song_provider.dart';
+export 'package:harcapp_web/songs/providers/workshop_songs_provider.dart';
 
 class BindTitleFileNameProvider extends ChangeNotifier{
 
