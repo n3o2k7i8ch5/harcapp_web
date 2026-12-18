@@ -1,5 +1,4 @@
 import 'package:flutter/widgets.dart';
-import 'package:harcapp_core/comm_classes/text_utils.dart';
 import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/song_book/song_search.dart';
 
@@ -7,14 +6,14 @@ import 'package:harcapp_core/song_book/song_search.dart';
 /// strona, nie sam spis — żeby kliknięcie autora czy tagu w otwartej
 /// piosence mogło spis przefiltrować (jak w apce).
 ///
-/// Frazę sprawdza [search] (baza śpiewnika, jak w apce), kolejność —
-/// [orderByMatch]. Wynik szukania, które w międzyczasie zastąpiło nowe,
-/// przepada.
+/// Wyniki daje [filterAndRankSongs] (jak w apce): frazę znajduje
+/// [findMatches] (zwykle `SongBook.search`), tagi zawężają [songs]. Wynik
+/// szukania, które w międzyczasie zastąpiło nowe, przepada
+/// ([SongSearchRunner]).
 class SongBookSearchController extends ChangeNotifier{
 
   final List<SongHeader> songs;
-  /// Piosenki pasujące do frazy: id → jak pasuje.
-  final Future<Map<String, SongSearchMatch>> Function(String phrase) search;
+  final Future<Map<String, SongSearchMatch>> Function(String phrase) findMatches;
   final TextEditingController textController = TextEditingController();
 
   List<String> _checkedTags = [];
@@ -23,9 +22,9 @@ class SongBookSearchController extends ChangeNotifier{
   late List<SongHeader> _results = songs;
   List<SongHeader> get results => _results;
 
-  SongBookSearchController(this.songs, {required this.search});
+  SongBookSearchController(this.songs, {required this.findMatches});
 
-  int _lastRunId = 0;
+  final SongSearchRunner _runner = SongSearchRunner();
 
   String get phrase => textController.text;
 
@@ -61,27 +60,25 @@ class SongBookSearchController extends ChangeNotifier{
     return _run();
   }
 
-  Future<void> _run() async {
-    final int runId = ++_lastRunId;
+  Future<void> _run(){
     final List<String> checkedTags = _checkedTags;
-    final Map<String, SongSearchMatch>? hits = searchableWords(phrase).isEmpty?
-      null:
-      await search(phrase);
-    if(runId != _lastRunId) return;
-
-    if(hits == null && checkedTags.isEmpty)
-      _results = songs;
-    else
-      _results = orderByMatch(songs, (song) {
-        if(!songHasTags(song, checkedTags)) return null;
-        return hits == null? SongSearchMatch.titleStart: hits[song.id];
-      });
-    notifyListeners();
+    return _runner.run(
+      () => filterAndRankSongs(
+        songs,
+        phrase: phrase,
+        findMatches: findMatches,
+        filter: checkedTags.isEmpty? null: (song) => songHasTags(song, checkedTags),
+      ),
+      (results){
+        _results = results;
+        notifyListeners();
+      },
+    );
   }
 
   @override
   void dispose() {
-    _lastRunId++; // trwające szukanie nie trafi już do nikogo
+    _runner.cancel(); // trwające szukanie nie trafi już do nikogo
     textController.dispose();
     super.dispose();
   }

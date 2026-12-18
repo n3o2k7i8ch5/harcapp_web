@@ -3,16 +3,17 @@ import 'package:go_router/go_router.dart';
 import 'package:harcapp_core/comm_classes/color_pack.dart';
 import 'package:harcapp_core/comm_classes/common.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
+import 'package:harcapp_core/song_book/song_book_holder.dart';
 import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_web/common/base_scaffold.dart';
 import 'package:harcapp_web/consts.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 
-import 'published_song_book.dart';
 import 'song_book_address.dart';
 import 'song_book_search_controller.dart';
 import 'song_book_song_view.dart';
+import 'song_stores.dart';
 import 'table_of_content_song_book_widget.dart';
 
 export 'song_book_address.dart';
@@ -20,7 +21,7 @@ export 'song_book_address.dart';
 /// Śpiewnik: spis treści z boku, otwarta piosenka po prawej. Na wąskim
 /// ekranie spis chowa się do szuflady.
 ///
-/// Spis to same nagłówki ([publishedSongBook]); treść otwartej piosenki
+/// Spis to same nagłówki ([webSongBookHolder]); treść otwartej piosenki
 /// doczytywana z bazy, jak w apce.
 class SongBookPage extends StatefulWidget{
 
@@ -28,16 +29,13 @@ class SongBookPage extends StatefulWidget{
   /// działa.
   final String? songSlug;
 
-  /// Funkcje wstrzykiwane do testów: wczytanie śpiewnika (ponawiane po
-  /// błędzie) i zwrot już wczytanego bez czekania. Domyślnie
-  /// [publishedSongBook] i [loadedPublishedSongBook].
-  final Future<SongBook> Function() loadBook;
-  final SongBook? Function() loadedBook;
+  /// Skąd śpiewnik; `null` — śpiewnik strony ([webSongBookHolder]). Inny
+  /// podają testy.
+  final SongBookHolder? songBookHolder;
 
   const SongBookPage({
     this.songSlug,
-    this.loadBook = publishedSongBook,
-    this.loadedBook = loadedPublishedSongBook,
+    this.songBookHolder,
     super.key,
   });
 
@@ -81,7 +79,7 @@ class _SongBookPageState extends State<SongBookPage>{
   @override
   void initState() {
     scaffoldKey = GlobalKey();
-    bookFuture = widget.loadBook();
+    bookFuture = _songBookHolder.open();
 
     // Wąski ekran, nic nie wybrane — od razu spis treści.
     // Szuflada istnieje dopiero po przebudowie z wczytanym spisem.
@@ -97,10 +95,12 @@ class _SongBookPageState extends State<SongBookPage>{
     super.initState();
   }
 
+  SongBookHolder get _songBookHolder => widget.songBookHolder ?? webSongBookHolder;
+
   /// Ponowne wczytanie po błędzie — nieudane otwarcie śpiewnika da się
-  /// ponowić ([publishedSongBook]). Blok w `setState`, bo callback nie może
+  /// ponowić ([SongBookHolder.open]). Blok w `setState`, bo callback nie może
   /// zwracać `Future`.
-  void retryLoad() => setState((){ bookFuture = widget.loadBook(); });
+  void retryLoad() => setState((){ bookFuture = _songBookHolder.open(); });
 
   @override
   void dispose() {
@@ -115,13 +115,13 @@ class _SongBookPageState extends State<SongBookPage>{
 
       return FutureBuilder<SongBook>(
         future: bookFuture,
-        initialData: widget.loadedBook(),
+        initialData: _songBookHolder.bookOrNull,
         builder: (context, snapshot) {
           final SongBook? book = snapshot.data;
           final SongHeader? song = book == null ? null : selectedSong(book);
           if(book != null) searchController ??= SongBookSearchController(
             book.headers(SongPool.official),
-            search: (phrase) => book.search(phrase, pools: const {SongPool.official}),
+            findMatches: (phrase) => book.search(phrase, pools: const {SongPool.official}),
           );
 
           Widget toc() => TableOfContentSongBookWidget(

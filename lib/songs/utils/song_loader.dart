@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:harcapp_core/song_book/similarity/similarity.dart';
 import 'package:harcapp_core/song_book/song.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
-import 'package:harcapp_web/song_book/published_song_book.dart';
+import 'package:harcapp_web/song_book/song_stores.dart';
 
 /// Co tyle strona oddaje wątek przy wczytywaniu śpiewnika — na webie
 /// `compute` nie ma osobnego wątku, więc długie wczytywanie idzie kawałkami.
@@ -50,7 +50,7 @@ T? _entryOf<T>(Song song, T Function(Song song) entryOf){
 /// w tle (do tego czasu `SimilarSongProvider.loaded` jest `false`).
 Future<SimilarityIndex<SongHeader>> loadPublishedSongsSimilarityIndex() async {
   final List<SimilarityEntry<SongHeader>> entries = await readPublishedSongs(
-    await publishedSongBook(),
+    await openSongBook(),
     const [SongPool.official, SongPool.hidden],
     publishedSongSimilarityEntry,
   );
@@ -68,6 +68,6 @@ SimilarityEntry<SongHeader> publishedSongSimilarityEntry(Song song) =>
 /// tak, jak jest w śpiewniku — bez transpozycji czytelnika z przeglądarki —
 /// i nie wypycha piosenek czytelnika z pamięci ostatnio otwieranych.
 Future<DisplayedSong?> publishedDisplayedSong(SongHeader header) async {
-  final Song? song = await (await publishedSongBook()).song(header.id);
+  final Song? song = await (await openSongBook()).song(header.id);
   return song == null? null: DisplayedSong(song);
 }
