@@ -2,18 +2,22 @@ import 'package:flutter/widgets.dart';
 import 'package:harcapp_core/song_book/song_header.dart';
 import 'package:harcapp_core/song_book/song_search.dart';
 
+typedef SongListSearch = Future<List<SongHeader>> Function(
+  List<SongHeader> songs,
+  String phrase, {
+  bool Function(SongHeader song)? where,
+});
+
 /// Stan wyszukiwania w spisie treści: fraza i zaznaczone tagi. Trzyma go
 /// strona, nie sam spis — żeby kliknięcie autora czy tagu w otwartej
 /// piosence mogło spis przefiltrować (jak w apce).
 ///
-/// Frazę sprawdza [search] (baza śpiewnika, jak w apce), wynik daje
-/// [selectSongs] — tak samo jak w apce ([SongSearchRunner]: wynik szukania,
-/// które w międzyczasie zastąpiło nowe, przepada).
+/// Szukanie robi [search] (zwykle `SongBook.searchIn`, jak w apce), a wynik
+/// szukania, które w międzyczasie zastąpiło nowe, przepada ([SongSearchRunner]).
 class SongBookSearchController extends ChangeNotifier{
 
   final List<SongHeader> songs;
-  /// Piosenki pasujące do frazy: id → jak pasuje.
-  final Future<Map<String, SongSearchMatch>> Function(String phrase) search;
+  final SongListSearch search;
   final TextEditingController textController = TextEditingController();
 
   List<String> _checkedTags = [];
@@ -24,7 +28,7 @@ class SongBookSearchController extends ChangeNotifier{
 
   SongBookSearchController(this.songs, {required this.search});
 
-  late final SongSearchRunner _search = SongSearchRunner(search);
+  final SongSearchRunner _runner = SongSearchRunner();
 
   String get phrase => textController.text;
 
@@ -62,19 +66,22 @@ class SongBookSearchController extends ChangeNotifier{
 
   Future<void> _run(){
     final List<String> checkedTags = _checkedTags;
-    return _search.run(phrase, (hits){
-      _results = selectSongs(
+    return _runner.run(
+      () => search(
         songs,
-        hits,
-        filter: checkedTags.isEmpty? null: (song) => songHasTags(song, checkedTags),
-      );
-      notifyListeners();
-    });
+        phrase,
+        where: checkedTags.isEmpty? null: (song) => songHasTags(song, checkedTags),
+      ),
+      (results){
+        _results = results;
+        notifyListeners();
+      },
+    );
   }
 
   @override
   void dispose() {
-    _search.cancel(); // trwające szukanie nie trafi już do nikogo
+    _runner.cancel(); // trwające szukanie nie trafi już do nikogo
     textController.dispose();
     super.dispose();
   }
