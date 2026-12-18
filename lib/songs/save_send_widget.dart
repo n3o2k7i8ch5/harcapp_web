@@ -38,7 +38,7 @@ class SaveSendWidget extends StatelessWidget{
         children: [
 
           Expanded(
-              child: Consumer<SongFileNameDupErrProvider>(
+              child: Consumer<SongIdDupErrProvider>(
                 builder: (context, prov, child) => SimpleButton(
                     padding: EdgeInsets.all(Dimen.iconMarg),
                     radius: 0,
@@ -63,7 +63,7 @@ class SaveSendWidget extends StatelessWidget{
 
                       WorkshopSongsProvider allSongsProv = WorkshopSongsProvider.of(context);
 
-                      String code = allSongsProv.convertAllToCode();
+                      String hrcpsng = allSongsProv.toHrcpsng();
 
                       int songCount = WorkshopSongsProvider.of(context).length;
                       if(songCount == 1)
@@ -74,7 +74,7 @@ class SaveSendWidget extends StatelessWidget{
                       // Paczka z przeglądu pobiera się od razu jako
                       // `reviewed-*`, bez ręcznego przemianowywania.
                       downloadFileFromString(
-                          content: code,
+                          content: hrcpsng,
                           fileName: suggestedSaveFileName(allSongsProv.songs));
 
                       // Paczka z przeglądu wraca do piosenkomatu, nie mejlem —

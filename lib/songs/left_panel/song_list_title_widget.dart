@@ -56,7 +56,7 @@ class SongListTileWidget extends StatelessWidget{
               ),
 
               if(showDuplicated)
-                Consumer<SongFileNameDupErrProvider>(
+                Consumer<SongIdDupErrProvider>(
                     builder: (context, prov, child) => AnimatedOpacity(
                       opacity: prov.count==0?0:1,
                       duration: Duration(milliseconds: 300),
@@ -67,7 +67,7 @@ class SongListTileWidget extends StatelessWidget{
                           onTap: prov.count==0?null:() => AppScaffold.showMessage(
                             context,
                             text: 'Liczba piosenek o takiej samej nazwie: ${prov.count}.'
-                                '\nMowa o: ${prov.dupLclIds.map((s) => '<b>$s</b>').join(', ')}',
+                                '\nMowa o: ${prov.duplicateIds.map((s) => '<b>$s</b>').join(', ')}',
                           )
                       ),
                     )

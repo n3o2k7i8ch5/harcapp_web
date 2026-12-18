@@ -16,7 +16,7 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 import 'dart:convert';
 import 'package:provider/provider.dart';
 
-const JsonEncoder _songCodeEncoder = JsonEncoder.withIndent('  ');
+const JsonEncoder _songJsonEncoder = JsonEncoder.withIndent('  ');
 
 class SongPreviewWidget extends StatefulWidget{
 
@@ -71,16 +71,16 @@ class SongPreviewWidgetState extends State<SongPreviewWidget>{
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(MdiIcons.eyeOutline, color: songPrevProv.code?iconDisab_(context):iconEnab_(context)),
+                          Icon(MdiIcons.eyeOutline, color: songPrevProv.showJson?iconDisab_(context):iconEnab_(context)),
                           SizedBox(width: Dimen.iconMarg),
                           Text('Podgląd', style: AppTextStyle(
                               fontWeight: weightHalfBold,
-                              color: songPrevProv.code?iconDisab_(context):iconEnab_(context)
+                              color: songPrevProv.showJson?iconDisab_(context):iconEnab_(context)
                           ))
                         ],
                       ),
                       onTap: (){
-                        songPrevProv.code = false;
+                        songPrevProv.showJson = false;
                       }
                   ),
                 ),
@@ -92,16 +92,16 @@ class SongPreviewWidgetState extends State<SongPreviewWidget>{
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(MdiIcons.codeTags, color: songPrevProv.code?iconEnab_(context):iconDisab_(context)),
+                          Icon(MdiIcons.codeTags, color: songPrevProv.showJson?iconEnab_(context):iconDisab_(context)),
                           SizedBox(width: Dimen.iconMarg),
                           Text('Kod', style: AppTextStyle(
                               fontWeight: weightHalfBold,
-                              color: songPrevProv.code?iconEnab_(context):iconDisab_(context)
+                              color: songPrevProv.showJson?iconEnab_(context):iconDisab_(context)
                           ))
                         ],
                       ),
                       onTap: (){
-                        songPrevProv.code = true;
+                        songPrevProv.showJson = true;
                       }
                   ),
                 )
@@ -114,9 +114,9 @@ class SongPreviewWidgetState extends State<SongPreviewWidget>{
           Expanded(
               child: SizedBox(
                 width: 400,
-                child: songPrevProv.code?
+                child: songPrevProv.showJson?
                 SelectableText(
-                    _songCodeEncoder.convert({currItemProv.song.id: currItemProv.song.toMap(withPiosenkomatData: true)})
+                    _songJsonEncoder.convert({currItemProv.song.id: currItemProv.song.toMap(withPiosenkomatData: true)})
                 ):
                 SongWidgetTemplate(
                   currItemProv.song.preview,

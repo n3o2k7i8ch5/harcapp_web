@@ -9,13 +9,13 @@ void main() {
   test('plik z warsztatu: zdublowanego id nie zapisze', () {
     final prov = WorkshopSongsProvider([_song('o!_barka', 'Barka'), _song('o!_barka', 'Barka druga')]);
 
-    expect(() => prov.convertAllToCode(),
+    expect(() => prov.toHrcpsng(),
         throwsA(isA<HrcpsngDuplicateIdError>().having((e) => e.ids, 'ids', ['o!_barka'])));
   });
 
   test('bez duplikatów: oficjalne i niejawne jak dotąd', () {
     final prov = WorkshopSongsProvider([_song('o!_barka', 'Barka'), _song('oc!_tajna', 'Tajna')]);
-    final (official, hidden) = importHrcpsng(prov.convertAllToCode());
+    final (official, hidden) = importHrcpsng(prov.toHrcpsng());
     expect(official.map((s) => s.id), ['o!_barka']);
     expect(hidden.map((s) => s.id), ['oc!_tajna']);
   });

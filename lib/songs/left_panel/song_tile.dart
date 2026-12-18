@@ -18,7 +18,7 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 import 'package:provider/provider.dart';
 
 import '../similar_song_banner.dart';
-import 'code_editor_dialog.dart';
+import 'song_json_editor_dialog.dart';
 import '../providers.dart';
 import '../song_address.dart';
 import 'contrib_rules_dialog.dart';
@@ -44,14 +44,14 @@ class SongTileState extends State<SongTile>{
   static const String HINT_FILE_NAME = 'Brak nazwy pliku.';
 
   @override
-  Widget build(BuildContext context) => Consumer2<SongFileNameDupErrProvider, CurrentItemProvider>(
-    builder: (context, songFileNameDupErrProv, currItemProv, child){
+  Widget build(BuildContext context) => Consumer2<SongIdDupErrProvider, CurrentItemProvider>(
+    builder: (context, songIdDupErrProv, currItemProv, child){
 
       String title = song.title;
       if(title.length==0) title = HINT_FILE_TITLE;
 
-      String lclId = song.id;
-      if(lclId.length==0) lclId = HINT_FILE_NAME;
+      String id = song.id;
+      if(id.length==0) id = HINT_FILE_NAME;
 
       return ListTile(
         onTap: () {
@@ -113,12 +113,12 @@ class SongTileState extends State<SongTile>{
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              lclId,
+              id,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyle(
                 color:
-                lclId==HINT_FILE_NAME || songFileNameDupErrProv.hasDup(song)?
+                id==HINT_FILE_NAME || songIdDupErrProv.hasDup(song)?
                 Colors.red:hintEnab_(context),
                 // Przekreślone razem z tytułem, gdy piosenka odpada.
                 decoration: song.piosenkomatData?.rejected == true
@@ -143,7 +143,7 @@ class SongTileState extends State<SongTile>{
 
 enum _MoreButtonItem implements IconTextEnum {
   editId,
-  editCode,
+  editJson,
   makeHidden,
   makeNotHidden,
   confirmContribRules,
@@ -153,7 +153,7 @@ enum _MoreButtonItem implements IconTextEnum {
   IconData get icon {
     switch(this){
       case _MoreButtonItem.editId: return MdiIcons.formTextbox;
-      case _MoreButtonItem.editCode: return MdiIcons.codeTags;
+      case _MoreButtonItem.editJson: return MdiIcons.codeTags;
       case _MoreButtonItem.makeHidden: return MdiIcons.eyeOffOutline;
       case _MoreButtonItem.makeNotHidden: return MdiIcons.eyeOutline;
       case _MoreButtonItem.confirmContribRules: return MdiIcons.scriptTextKeyOutline;
@@ -166,7 +166,7 @@ enum _MoreButtonItem implements IconTextEnum {
     switch(this){
       case _MoreButtonItem.editId:
         return 'Edytuj identyfikator';
-      case _MoreButtonItem.editCode:
+      case _MoreButtonItem.editJson:
         return 'Edytuj kod';
       case _MoreButtonItem.makeHidden:
         return 'Ukryj';
@@ -222,8 +222,8 @@ class _MoreButton extends StatelessWidget{
         case _MoreButtonItem.editId:
           showSongIdEditorDialog(context, song);
           break;
-        case _MoreButtonItem.editCode:
-          showCodeEditorDialog(context, song);
+        case _MoreButtonItem.editJson:
+          showSongJsonEditorDialog(context, song);
           break;
         case _MoreButtonItem.makeHidden:
         case _MoreButtonItem.makeNotHidden:
@@ -239,7 +239,7 @@ class _MoreButton extends StatelessWidget{
     },
     items: [
       _MoreButtonItem.editId,
-      _MoreButtonItem.editCode,
+      _MoreButtonItem.editJson,
       song.isHidden?_MoreButtonItem.makeNotHidden:_MoreButtonItem.makeHidden,
       _MoreButtonItem.confirmContribRules,
       _MoreButtonItem.delete,

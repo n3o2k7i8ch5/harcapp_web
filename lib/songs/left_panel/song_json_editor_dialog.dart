@@ -9,28 +9,28 @@ import 'package:harcapp_core/comm_widgets/dialog/base.dart';
 import 'package:harcapp_core/values/dimen.dart';
 import 'package:harcapp_core/song_book/song_editor/song_draft.dart';
 import 'package:harcapp_web/consts.dart';
-import 'package:harcapp_web/songs/left_panel/song_from_code.dart';
+import 'package:harcapp_web/songs/left_panel/song_from_editor_text.dart';
 import 'package:harcapp_web/songs/providers.dart';
 import 'package:harcapp_web/songs/song_address.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 
-/// Kod piosenki pokazujemy z wcięciem 4 spacji - tak samo przy pierwszym
+/// JSON piosenki pokazujemy z wcięciem 4 spacji - tak samo przy pierwszym
 /// wypełnieniu pola, jak i przy "wyczyść".
-const JsonEncoder _songCodeEncoder = JsonEncoder.withIndent('    ');
+const JsonEncoder _songJsonEncoder = JsonEncoder.withIndent('    ');
 
-class CodeEditorDialog extends StatefulWidget{
+class SongJsonEditorDialog extends StatefulWidget{
 
   final SongDraft? song;
   final void Function()? onSaved;
 
-  const CodeEditorDialog(this.song, {this.onSaved, super.key});
+  const SongJsonEditorDialog(this.song, {this.onSaved, super.key});
 
   @override
-  State<StatefulWidget> createState() => CodeEditorDialogState();
+  State<StatefulWidget> createState() => SongJsonEditorDialogState();
 
 }
 
-class CodeEditorDialogState extends State<CodeEditorDialog> {
+class SongJsonEditorDialogState extends State<SongJsonEditorDialog> {
 
   SongDraft? get song => widget.song;
 
@@ -41,7 +41,7 @@ class CodeEditorDialogState extends State<CodeEditorDialog> {
     controller = TextEditingController(
         text: song == null
             ? ''
-            : _songCodeEncoder.convert(song!.toMap(withPiosenkomatData: true))
+            : _songJsonEncoder.convert(song!.toMap(withPiosenkomatData: true))
     );
     super.initState();
   }
@@ -89,7 +89,7 @@ class CodeEditorDialogState extends State<CodeEditorDialog> {
 
   void cleanupText(){
     try {
-      String prettyText = _songCodeEncoder.convert(jsonDecode(controller.text));
+      String prettyText = _songJsonEncoder.convert(jsonDecode(controller.text));
       controller.text = prettyText;
     } catch(e){
       AppScaffold.showMessage(context, text: 'Błędny kod piosenki.');
@@ -98,7 +98,7 @@ class CodeEditorDialogState extends State<CodeEditorDialog> {
 
   void save(){
 
-    final parsedSong = songFromCode(controller.text,
+    final parsedSong = songFromEditorText(controller.text,
         editedId: song?.id,
         withPerformer: BindTitleFileNameProvider.of(context).bindPerformer);
     if(parsedSong == null){
@@ -123,8 +123,8 @@ class CodeEditorDialogState extends State<CodeEditorDialog> {
 
 }
 
-void showCodeEditorDialog(BuildContext context, SongDraft song) => openBaseDialog(
+void showSongJsonEditorDialog(BuildContext context, SongDraft song) => openBaseDialog(
   context: context,
   maxWidth: songDialogWidth,
-  builder: (context) => CodeEditorDialog(song)
+  builder: (context) => SongJsonEditorDialog(song)
 );

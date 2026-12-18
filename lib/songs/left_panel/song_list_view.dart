@@ -24,7 +24,7 @@ import 'package:harcapp_web/song_book/song_stores.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:provider/provider.dart';
 
-import 'code_editor_dialog.dart';
+import 'song_json_editor_dialog.dart';
 import 'import_conflict_dialog.dart';
 import 'import_selection_dialog.dart';
 import 'progress_dialog.dart';
@@ -36,7 +36,7 @@ enum NewSongType implements IconTextEnum{
   importSongs,
   newSong,
   newSongExample,
-  newSongFromCode,
+  newSongFromJson,
   newSongEmpty,
   newSongFromEmail;
 
@@ -45,7 +45,7 @@ enum NewSongType implements IconTextEnum{
       case NewSongType.importSongs: return MdiIcons.trayArrowUp;
       case NewSongType.newSong: return MdiIcons.musicNotePlus;
       case NewSongType.newSongExample: return MdiIcons.musicCircleOutline;
-      case NewSongType.newSongFromCode: return MdiIcons.codeBraces;
+      case NewSongType.newSongFromJson: return MdiIcons.codeBraces;
       case NewSongType.newSongEmpty: return MdiIcons.squareRoundedOutline;
       case NewSongType.newSongFromEmail: return MdiIcons.emailOutline;
     }
@@ -56,7 +56,7 @@ enum NewSongType implements IconTextEnum{
       case NewSongType.importSongs: return 'Importuj piosenki';
       case NewSongType.newSong: return 'Nowa piosenka';
       case NewSongType.newSongExample: return 'Przykładowa piosenka';
-      case NewSongType.newSongFromCode: return 'Piosenka z kodu';
+      case NewSongType.newSongFromJson: return 'Piosenka z kodu';
       case NewSongType.newSongEmpty: return 'Pusta piosenka';
       case NewSongType.newSongFromEmail: return 'Piosenka z mejla';
     }
@@ -69,7 +69,7 @@ enum NewSongType implements IconTextEnum{
       case NewSongType.importSongs: handleImportSongsTap(context); break;
       case NewSongType.newSong: break;
       case NewSongType.newSongExample: handleExampleSongTap(context); break;
-      case NewSongType.newSongFromCode: handleNewSongFromCode(context); break;
+      case NewSongType.newSongFromJson: handleNewSongFromJson(context); break;
       case NewSongType.newSongEmpty: handleNewSongEmptyTap(context); break;
       case NewSongType.newSongFromEmail: handleNewSongFromEmail(context); break;
     }
@@ -187,7 +187,7 @@ class SongListViewState extends State<SongListView>{
                                 onSelected: (value) => value.handle(context),
                                 items: [
                                   NewSongType.newSongExample,
-                                  NewSongType.newSongFromCode,
+                                  NewSongType.newSongFromJson,
                                   NewSongType.newSongEmpty,
                                   if(emailUnlockProv.unlocked)
                                     NewSongType.newSongFromEmail,
@@ -242,7 +242,7 @@ class NoSongsWidget extends StatelessWidget{
           const SizedBox.shrink(),
         ),
 
-        NewSongButton(NewSongType.newSongFromCode),
+        NewSongButton(NewSongType.newSongFromJson),
 
       ],
     ),
@@ -344,9 +344,9 @@ void handleSelectedSongsImport(BuildContext context, List<SongDraft> songs, Map<
 /// Wczytuje piosenki z jednego pliku. Nic jeszcze nie dodaje do śpiewnika.
 (List<SongDraft>, Map<SongDraft, bool>) parseSongsFromBytes(BuildContext context, Uint8List bytes) {
 
-  String code;
+  String hrcpsng;
   try {
-    code = utf8.decode(bytes);
+    hrcpsng = utf8.decode(bytes);
   } catch(e, s){
     AppScaffold.showMessage(context, text: 'Błąd odczytu pliku (błąd kodowania binarnego): $e');
     debugPrint('Błąd odczytu pliku: $e\n$s');
@@ -355,7 +355,7 @@ void handleSelectedSongsImport(BuildContext context, List<SongDraft> songs, Map<
 
   var songsResult;
   try {
-    songsResult = importHrcpsng(code);
+    songsResult = importHrcpsng(hrcpsng);
   } catch(e, s){
     AppScaffold.showMessage(context, text: 'Błąd importu piosenek: $e');
     debugPrint('Błąd importu piosenek: $e\n$s');
@@ -365,7 +365,7 @@ void handleSelectedSongsImport(BuildContext context, List<SongDraft> songs, Map<
   List<SongDraft> hiddenSongs = songsResult.$2;
 
   // Wczytać wolno — zapisać nie, dopóki duplikatów nie usuniesz.
-  final duplicates = hrcpsngDuplicateIds(code);
+  final duplicates = hrcpsngDuplicateIds(hrcpsng);
   if(duplicates.isNotEmpty)
     AppScaffold.showMessage(context, text: 'W pliku są zdublowane id: ${duplicates.join(', ')}. '
         'Zapis będzie zablokowany, dopóki ich nie usuniesz albo nie zmienisz im id.');
@@ -478,10 +478,10 @@ Future<void> handleExampleSongTap(BuildContext context) async {
 
 }
 
-void handleNewSongFromCode(BuildContext context) => openBaseDialog(
+void handleNewSongFromJson(BuildContext context) => openBaseDialog(
     context: context,
     maxWidth: songDialogWidth,
-    builder: (context) => CodeEditorDialog(null)
+    builder: (context) => SongJsonEditorDialog(null)
 );
 
 void handleNewSongFromEmail(BuildContext context) => openBaseDialog(

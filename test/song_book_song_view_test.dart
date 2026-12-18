@@ -40,8 +40,11 @@ class _FakeSongBook extends Fake implements SongBook{
   final Set<String> failing = {};
   int opens = 0;
 
+  /// `false` — śpiewnik bez magazynu stanu użytkownika.
+  bool hasUserStates = true;
+
   @override
-  SongUserStateStore get userStates => _userStates;
+  SongUserStateStore? get userStates => hasUserStates? _userStates: null;
 
   @override
   Stream<Set<String>> get changes => const Stream.empty();
@@ -65,7 +68,7 @@ class _FakeSongBook extends Fake implements SongBook{
     if(failing.contains(id)) throw StateError('zepsuta piosenka $id');
     final Song? song = _songs[id];
     if(song == null) return null;
-    return _opened[id] = DisplayedSong(song, _userStates);
+    return _opened[id] = DisplayedSong(song, userStates);
   }
 
   @override
@@ -118,6 +121,7 @@ void main(){
     _book.pending.clear();
     _book.failing.clear();
     _book.opens = 0;
+    _book.hasUserStates = true;
   });
 
   group('adres piosenki:', (){
@@ -156,6 +160,20 @@ void main(){
     expect(find.text('b Cis'), findsOneWidget);
 
     await tester.longPress(find.text('b Cis'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(prefs.containsKey(_shiftKey), isFalse);
+    expect(find.text('a C'), findsOneWidget);
+  });
+
+  testWidgets('śpiewnik bez magazynu stanu: chwyty nie reagują na klik ani przytrzymanie', (tester) async {
+    _book.hasUserStates = false;
+    await _pumpSongView(tester, 'o!_ognisko');
+    expect(tester.takeException(), anyOf(isNull, isA<FlutterError>()));
+
+    await tester.tap(find.text('a C'));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('a C'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(prefs.containsKey(_shiftKey), isFalse);
