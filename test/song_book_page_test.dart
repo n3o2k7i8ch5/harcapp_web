@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_core/song_book/song.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
+import 'package:harcapp_core/song_book/song_book_holder.dart';
 import 'package:harcapp_core/song_book/song_search_fields.dart';
 import 'package:harcapp_web/color_pack.dart';
 import 'package:harcapp_web/song_book/_main.dart';
@@ -21,12 +22,23 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
 /// Śpiewnik bez bazy: tyle, ile czyta strona bez wybranej piosenki.
+/// Wczytanie czeka na [loading].
 class _FakeSongBook extends Fake implements SongBook{
+
+  _FakeSongBook(this.loading);
+
+  final Future<void> loading;
 
   final SongHeader _header = Song.fromMap('o!_ognisko', {
     'title': 'Płonie ognisko',
     'parts': [{'text': 'Płonie ognisko i szumią knieje', 'chords': 'a C', 'shift': false}],
   }).header;
+
+  @override
+  Future<void> load() => loading;
+
+  @override
+  Future<void> close() async {}
 
   @override
   List<SongHeader> headers(SongPool pool) => pool == SongPool.official? [_header]: const [];
@@ -48,11 +60,13 @@ void main(){
     addTearDown(tester.view.reset);
 
     int loads = 0;
-    final Completer<SongBook> retried = Completer();
-    Future<SongBook> openBook() => loads++ == 0? Future.error(StateError('brak sieci')): retried.future;
+    final Completer<void> retried = Completer();
+    final SongBookHolder songBookHolder = SongBookHolder(() => _FakeSongBook(
+      loads++ == 0? Future.error(StateError('brak sieci')): retried.future,
+    ));
 
     final GoRouter router = GoRouter(routes: [
-      GoRoute(path: '/', builder: (context, state) => SongBookPage(openBook: openBook, bookOrNull: () => null)),
+      GoRoute(path: '/', builder: (context, state) => SongBookPage(songBookHolder: songBookHolder)),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(ChangeNotifierProvider(
@@ -75,7 +89,7 @@ void main(){
     expect(find.text(retryText), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-    retried.complete(_FakeSongBook());
+    retried.complete();
     await tester.pumpAndSettle();
     // Kafelek piosenki w spisie przelewa się pod testową czcionką — nie
     // sprawa tej strony.
