@@ -8,8 +8,6 @@ import 'package:harcapp_core/comm_widgets/simple_button.dart';
 import 'package:harcapp_core/song_book/playback/widgets/song_playback_bar.dart';
 import 'package:harcapp_core/song_book/providers.dart';
 import 'package:harcapp_core/song_book/song_book.dart';
-import 'package:harcapp_core/song_book/song_chord_shift.dart';
-import 'package:harcapp_core/song_book/song_user_state.dart';
 import 'package:harcapp_core/song_book/widgets/displayed_song_builder.dart';
 import 'package:harcapp_core/song_book/widgets/song_widget_template.dart';
 import 'package:harcapp_core/values/dimen.dart';
@@ -19,8 +17,8 @@ import 'song_book_search_controller.dart';
 
 /// Piosenka śpiewnika otwierana z bazy ([DisplayedSongBuilder]); niedawno
 /// otwierana pojawia się od razu. Zmiana [songId] — widok od nowa (bez
-/// poprzedniej piosenki i błędu, przewinięcie od góry). Transpozycję zapisuje
-/// w [SongBook.userStates].
+/// poprzedniej piosenki i błędu, przewinięcie od góry). Transpozycja z
+/// chwytów trafia do [SongBook.userStates]; bez nich chwyty nie reagują.
 class SongBookSongView extends StatelessWidget{
 
   final SongBook book;
@@ -36,7 +34,6 @@ class SongBookSongView extends StatelessWidget{
     // Z kluczem: inna piosenka to nowy stan widżetu — przewinięcie od góry.
     builder: (context, song) => _SongBookSongWidget(
       song,
-      userStates: book.userStates,
       onSearch: onSearch,
       key: ValueKey(song.id),
     ),
@@ -50,13 +47,9 @@ class SongBookSongView extends StatelessWidget{
 class _SongBookSongWidget extends StatefulWidget{
 
   final DisplayedSong song;
-
-  /// Zapis transpozycji; `null` — bez zapisu (śpiewnik bez stanu
-  /// użytkownika).
-  final SongUserStateStore? userStates;
   final void Function(void Function(SongBookSearchController controller) apply) onSearch;
 
-  const _SongBookSongWidget(this.song, {required this.userStates, required this.onSearch, super.key});
+  const _SongBookSongWidget(this.song, {required this.onSearch, super.key});
 
   @override
   State<_SongBookSongWidget> createState() => _SongBookSongWidgetState();
@@ -68,13 +61,6 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
   DisplayedSong get song => widget.song;
 
   late ScrollController scrollController;
-
-  /// Transpozycja o ton w górę/dół ([shiftSongChords]), jak w apce; bez
-  /// magazynu ([_SongBookSongWidget.userStates]) chwyty nie reagują.
-  void Function(TextSizeProvider textSizeProv)? shift({required bool up}) => switch(widget.userStates){
-    final userStates? => (textSizeProv) => shiftSongChords(context, song, userStates, textSizeProv, up: up),
-    null => null,
-  };
 
   void onTextSizeChanged(BuildContext context, bool changedSize){
     if(!changedSize) showMessage(context, 'Osiągnięto limit');
@@ -115,9 +101,6 @@ class _SongBookSongWidgetState extends State<_SongBookSongWidget>{
     // „Schowaj chwyty, by powiększyć” zostaje sam komunikat o limicie.
     onMinusTap: onTextSizeChanged,
     onPlusTap: onTextSizeChanged,
-
-    onChordsTap: shift(up: true),
-    onChordsLongPress: shift(up: false),
 
     footer: (context, _) => const SizedBox(height: 4*Dimen.sideMarg),
   );
