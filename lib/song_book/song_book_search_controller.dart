@@ -7,7 +7,7 @@ import 'package:harcapp_core/song_book/song_search.dart';
 /// piosence mogło spis przefiltrować (jak w apce).
 ///
 /// Frazę sprawdza [search] (baza śpiewnika, jak w apce), wynik daje
-/// [selectSongs] — tak samo jak w apce ([LatestSongSearch]: wynik szukania,
+/// [selectSongs] — tak samo jak w apce ([SongSearchRunner]: wynik szukania,
 /// które w międzyczasie zastąpiło nowe, przepada).
 class SongBookSearchController extends ChangeNotifier{
 
@@ -24,7 +24,7 @@ class SongBookSearchController extends ChangeNotifier{
 
   SongBookSearchController(this.songs, {required this.search});
 
-  late final LatestSongSearch _search = LatestSongSearch(search);
+  late final SongSearchRunner _search = SongSearchRunner(search);
 
   String get phrase => textController.text;
 
